@@ -229,6 +229,14 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
     let help = concise()?;
 
     assert!(
+        help.starts_with(concat!(
+            "gitserious v",
+            env!("CARGO_PKG_VERSION"),
+            "\n\nStructured commits that keep what the diff leaves out.\n\n"
+        )),
+        "{help}"
+    );
+    assert!(
         help.ends_with("\n\nUse `gitserious help` for more details.\n"),
         "{help}"
     );
@@ -276,10 +284,15 @@ fn the_help_command_prints_the_concise_help_pointing_to_command_help() -> Result
     );
     assert_eq!(
         help,
-        concise()?.replace(
-            "Use `gitserious help` for more details.",
-            "Use `gitserious help <COMMAND>` for more information on a specific command."
-        )
+        concise()?
+            .replace(
+                concat!("gitserious v", env!("CARGO_PKG_VERSION"), "\n\n"),
+                ""
+            )
+            .replace(
+                "Use `gitserious help` for more details.",
+                "Use `gitserious help <COMMAND>` for more information on a specific command."
+            )
     );
     Ok(())
 }
