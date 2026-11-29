@@ -15,6 +15,15 @@ const HELP_WIDTH: usize = 100;
 const OVERVIEW_FOOTER: &str =
     "Use `gitserious help <COMMAND>` for more information on a specific command.";
 
+/// Clap's help template with the version above the description, a blank line between them.
+const CONCISE_TEMPLATE: &str = "\
+{name} v{version}
+
+{about-with-newline}
+{usage-heading} {usage}
+
+{all-args}{after-help}";
+
 #[derive(Debug, Parser)]
 #[command(
     name = "gitserious",
@@ -158,7 +167,8 @@ fn with_root_usage(root: clap::Command) -> clap::Command {
 /// A help text the CLI prints and Help shows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum HelpText<'a> {
-    /// What `-h` and `--help` print: the root's summary, which points to `gitserious help`.
+    /// What `-h` and `--help` print: the version, then the root's summary, which points to
+    /// `gitserious help`.
     Concise,
     /// What `help` prints and the Help Overview shows: the concise help, which points to each
     /// command's documentation instead.
@@ -176,7 +186,7 @@ impl<'a> HelpText<'a> {
     /// The text as `root` renders it.
     fn render(self, mut root: clap::Command) -> StyledStr {
         match self {
-            Self::Concise => root.render_help(),
+            Self::Concise => root.help_template(CONCISE_TEMPLATE).render_help(),
             Self::Overview => root.after_help(OVERVIEW_FOOTER).render_help(),
             Self::Command(name) => {
                 root.build();
