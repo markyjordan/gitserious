@@ -58,6 +58,13 @@ crates/gitserious-tui/src/
 │           └── render.rs
 ├── config/
 ├── help/
+│   ├── mod.rs
+│   ├── page.rs
+│   └── pager/
+│       ├── mod.rs
+│       ├── render.rs
+│       ├── search.rs
+│       └── selection.rs
 ├── shared/
 │   └── components/
 │       └── confirmation_dialog.rs
@@ -65,16 +72,16 @@ crates/gitserious-tui/src/
 └── theme.rs
 ```
 
-`lib.rs` exports `RatatuiInteractiveUi` from `adapter`, `HelpPage` from `help`, and `Capabilities` and `InitialPage` from `root`.
+`lib.rs` exports `RatatuiInteractiveUi` from `adapter`, `HelpPage`, `HelpSection`, `HelpBody`, and `HelpEntry` from `help`, and `Capabilities` and `InitialPage` from `root`. The executable maps the CLI's Help documents to these Help types, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
 
 ## Ownership
 
 | Module | Owns | Does not own |
 |---|---|---|
-| [`adapter.rs`](../../../crates/gitserious-tui/src/adapter.rs) | `RatatuiInteractiveUi`, the interactive-terminal check, and the event loop. It sees only `SessionRequest`: submit or quit. | Application services, which the executable builds. Root's actions and page state. |
+| [`adapter.rs`](../../../crates/gitserious-tui/src/adapter.rs) | `RatatuiInteractiveUi`, the event loop, and handing the Help pages to `Root` once. It sees only `SessionRequest`: submit, edit policy, copy, or quit. Its interactive-terminal check is a backup for library callers. | Application services, which the executable builds. Whether to open the TUI, which the executable decides. Root's actions and page state. |
 | [`root/mod.rs`](../../../crates/gitserious-tui/src/root/mod.rs) | `Root`'s state, `Capabilities`, `InitialPage`, page entry, and `execute`, which carries out every root action and page request | Page workflows |
 | [`root/navigation.rs`](../../../crates/gitserious-tui/src/root/navigation.rs) | `Section`, page order and wraparound, the tab strip, and which tab a click hits | Entering a page |
-| [`root/input.rs`](../../../crates/gitserious-tui/src/root/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. | Any page's keys |
+| [`root/input.rs`](../../../crates/gitserious-tui/src/root/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. Home's editor and Help's pager take the keys they capture before the root's keys. | Any page's keys |
 | [`root/commands.rs`](../../../crates/gitserious-tui/src/root/commands.rs) | The palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
 | [`root/overlay.rs`](../../../crates/gitserious-tui/src/root/overlay.rs) | The palette overlay, the quit confirmation, and the popup frame | Page modals |
 | [`root/render.rs`](../../../crates/gitserious-tui/src/root/render.rs) | The frame: background, too-small message, header band and version, page body and footer (with the EDIT badge while Commit's editor is open), and overlays on top | Any page's drawing |
@@ -92,7 +99,8 @@ crates/gitserious-tui/src/
 | `commit/author/composer/layout.rs` | Wrapped rows, vertical cursor movement, message columns, and `ComposerLayout`: the wrap width, scroll offset, and cursor row the last frame measured, which up and down and the citation picker read | Terminal drawing |
 | `commit/author/composer/render.rs` | Field markers, requirement words, guidance, counters, validation feedback, and scrolling | Draft validation rules |
 | [`config/`](../../../crates/gitserious-tui/src/config/mod.rs) | Library editing, the read-only Project view, its own palette, its modals, and which keys it gives the root (`RootKeys`) | Opening Home's editor |
-| [`help/`](../../../crates/gitserious-tui/src/help/mod.rs) | Help pages, the sidebar, scrolling, keys, and clicks | Which page opens first |
+| [`help/`](../../../crates/gitserious-tui/src/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the line above each page, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` holds `HelpPage` as plain data and lays it out as a man page. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
+| [`help/pager/`](../../../crates/gitserious-tui/src/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::help`. |
 | [`shared/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/shared/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's discard and remove prompts, and the root's quit prompt share | When to ask |
 | [`runtime.rs`](../../../crates/gitserious-tui/src/runtime.rs) | Terminal setup, restoration, and suspension | The event loop |
 | [`theme.rs`](../../../crates/gitserious-tui/src/theme.rs) | Colors, minimum size, footer layout, and the EDIT badge for every page | Theme preferences |
@@ -108,6 +116,7 @@ Name a module or type after the job it does on screen, not after how it happens 
 | Editor or composer | `Editor`, `Composer` | An aggregate that edits one document | `InitEditor`, `MessageComposer` |
 | Field | `Field`, `FieldState` | One editable value in a form or message, apart from how it is drawn | `MessageFieldId`, `BodyFieldState` |
 | Picker | `Picker` | A component that chooses one item and acts on the choice | `CitationPickerState` |
+| Pager | `Pager` | A component that scrolls, selects, copies, and searches lines that its view lays out | `Pager` |
 | Panel, outline, inspector, list | `Panel`, `Outline`, `Inspector`, `List` | A distinct region of a view | `SelectionPanel`, `config/taxonomies/outline.rs`, `inspector.rs` |
 | Dialog | `Dialog` | A modal choice | `ConfirmationDialog` |
 | Layout, viewport, marker, feedback | `Layout`, `Viewport`, `Marker`, `Feedback` | State that exists only for drawing | |
@@ -123,7 +132,7 @@ A component lives in the feature that uses it. A component that two parts of one
 - It reads no feature session or domain state.
 - A small, explicit render and input contract configures it.
 
-A component used inside one workflow stays there, however many smaller drawing helpers it has. `src/shared/` holds only code more than one feature uses, and nothing in it imports a feature module. It has no folder until it has code to put there.
+A component used inside one workflow stays there, however many smaller drawing helpers it has. `Pager` stays in `help/pager/` until a second feature reads with it. `the_pager_uses_nothing_from_help` fails if a file under `help/pager/` names `crate::help` or reaches above the pager through `super`, so that move stays a plain move. `src/shared/` holds only code more than one feature uses, and nothing in it imports a feature module. It has no folder until it has code to put there.
 
 ## Page requests
 

@@ -110,7 +110,7 @@ The executable assembles FS adapters, a standalone configuration editor, and a C
 
 Direct `initialize_project` requires a repository and returns `AlreadyInitialized` without rewriting an existing policy. Interactive `initialize` can create Git after a classified missing repository, then attempts project creation from an explicit selection. Repeated interactive creation fails without overwriting the file. These are separate preserved contracts, not one workflow yet.
 
-Help content is created by CLI, represented by App `HelpPage`, `HelpLine`, and `HelpSpan`, and rendered by TUI. Width-dependent rendering and strong styling belong to presentation despite currently passing through App. No relocation is performed by this inventory.
+At `b8c03d1`, Help content was created by CLI, represented by App `HelpPage`, `HelpLine`, and `HelpSpan`, and rendered by TUI. Width-dependent rendering and strong styling belonged to presentation despite passing through App. App no longer has any Help type, so its three Help exports above no longer exist. The CLI builds each page as a `HelpDocument`, the executable maps it to the TUI's own `HelpPage` once before the TUI starts, and each adapter lays the page out itself. [The CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) records that contract.
 
 ## Test ownership and source coupling
 
@@ -127,12 +127,12 @@ This section describes `f6a082c`, the last code change of the test architecture 
 
 ## Baseline behavior evidence
 
-The following cases exist in source at the recorded baseline. Several names no longer exist at `f6a082c`, and this table is not rebaselined, except that the tests #478 moved from the executable to FS name their current crate. Existence is not a passing test receipt. Each later PR records its checked head and command results. New AX test names should be added here when their implementations land rather than guessed ahead of time.
+The following cases exist in source at the recorded baseline. Several names no longer exist at `f6a082c`, and this table is not rebaselined, except that the tests #478 moved from the executable to FS name their current crate and the A04 Help row names its tests after the Help refactor. Existence is not a passing test receipt. Each later PR records its checked head and command results. New AX test names should be added here when their implementations land rather than guessed ahead of time.
 
 | Plan item | Owning layer and existing evidence | Gap or limit |
 |---|---|---|
 | A03 routing | CLI `commands_select_a_shell_page_and_commit_does_not_author`, `commit_opens_the_shell_on_the_commit_page`, `unknown_commands_and_extra_arguments_are_usage_errors` | Launcher-error presentation needs focused tests. |
-| A04 Help | CLI `help_opens_the_shell_on_a_terminal_and_prints_when_redirected`; executable `help_wraps_each_paragraph_to_the_terminal_width_up_to_100_columns`, `each_help_page_shows_what_its_help_command_prints_at_the_same_width` | Injected terminal flags and redirected output do not prove actual PTY routing or pager-spawn fallback. |
+| A04 Help | CLI `the_help_command_opens_help_on_a_terminal_and_prints_when_redirected`; executable `help_wraps_each_paragraph_to_the_terminal_width_up_to_100_columns`, `each_help_page_shows_what_its_help_command_prints_at_the_same_width`; Unix-only executable `either_redirected_stream_prints_help_without_paging_or_starting_the_tui`, `terminal_help_command_opens_the_tui_without_paging`, `opting_out_of_the_tui_prints_help_on_a_terminal` | The pseudo-terminal tests cover actual PTY routing and check that no external pager starts. They run only on Unix. |
 | A05 entry | TUI `opening_commit_matches_navigating_there_and_does_not_author`, `a_help_entry_opens_help_in_the_sidebar_on_its_command_page`; executable nonterminal Commit tests | PR #278 already covers deterministic Commit equivalence. Real executable initial selection still needs evidence. |
 | A06 eligibility | FS `commit_services_gate_staging_validate_review_and_retry_git_rejection` in `tests/app_services.rs`, named `shell_services_gate_staging_validate_review_and_retry_git_rejection` in the executable at `b8c03d1`; FS `real_status_preserves_index_and_reports_partial_staging_rename_untracked_and_detached`, `real_conflict_is_reported_without_refreshing_the_index` | Isolate the active application rejection matrix and eligibility loss before submission. |
 | A07 freshness | App `missing_or_mismatched_reviewed_bytes_never_reach_git` protects the older use case | Active callback submission must observe policy changes. `approved_message_uses_the_captured_policy_even_if_the_project_changes` intentionally proves another contract. |
