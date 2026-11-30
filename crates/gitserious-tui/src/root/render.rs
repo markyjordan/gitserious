@@ -66,7 +66,12 @@ impl Root {
                 if self.section == Section::Commit && self.commit.editing() {
                     render_edit_footer(frame, footer, hints);
                 } else {
-                    render_footer(frame, footer, hints, &ROOT_HINTS);
+                    let root_hints = if self.section == Section::Help {
+                        self.help.root_hints()
+                    } else {
+                        ROOT_HINTS.to_vec()
+                    };
+                    render_footer(frame, footer, hints, &root_hints);
                 }
             }
         }

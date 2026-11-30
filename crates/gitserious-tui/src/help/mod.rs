@@ -1,11 +1,11 @@
 use ratatui::Frame;
-use ratatui::crossterm::event::{KeyCode, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 
-use crate::theme::theme;
+use crate::theme::{ROOT_HINTS, theme};
 
 mod page;
 mod pager;
@@ -63,7 +63,13 @@ impl HelpView {
 
     /// Arriving at Help always starts in the sidebar, on the page left last.
     pub(crate) fn enter(&mut self) {
+        self.browse();
+    }
+
+    /// Focuses the sidebar, which drops a query being typed.
+    fn browse(&mut self) {
         self.focus = HelpFocus::Pages;
+        self.pager.stop_typing();
     }
 
     fn select(&mut self, page: usize) {
@@ -73,12 +79,20 @@ impl HelpView {
         }
     }
 
-    pub(crate) fn key(&mut self, code: KeyCode) {
+    /// Whether Help takes `key` before the root's keys, which only the pager does, while reading.
+    pub(crate) fn captures(&self, key: &KeyEvent) -> bool {
+        self.focus == HelpFocus::Reading && self.pager.captures(key)
+    }
+
+    pub(crate) fn key(&mut self, key: KeyEvent) {
+        if self.captures(&key) {
+            return self.pager.key(key);
+        }
         let count = self.pages.len();
         let Some(last) = count.checked_sub(1) else {
             return;
         };
-        match (self.focus, code) {
+        match (self.focus, key.code) {
             (HelpFocus::Pages, KeyCode::Up) => self.select(self.page.saturating_sub(1)),
             (HelpFocus::Pages, KeyCode::Down) => self.select((self.page + 1).min(last)),
             (HelpFocus::Pages, KeyCode::Char(digit)) => {
@@ -93,8 +107,8 @@ impl HelpView {
             (HelpFocus::Pages, KeyCode::Right | KeyCode::Enter) => {
                 self.focus = HelpFocus::Reading;
             }
-            (HelpFocus::Reading, KeyCode::Left) => self.focus = HelpFocus::Pages,
-            (HelpFocus::Reading, code) => self.pager.key(code),
+            (HelpFocus::Reading, KeyCode::Left) => self.browse(),
+            (HelpFocus::Reading, _) => self.pager.key(key),
             (HelpFocus::Pages, _) => {}
         }
     }
@@ -118,7 +132,7 @@ impl HelpView {
             .position(|rect| rect.contains((column, row).into()))
         {
             self.select(page);
-            self.focus = HelpFocus::Pages;
+            self.browse();
         }
     }
 
@@ -139,14 +153,23 @@ impl HelpView {
                         .map(|last| (JUMP[last], "jump")),
                 )
                 .collect(),
-            HelpFocus::Reading => {
-                let mut hints = self.pager.hints();
-                hints.push(("←", "pages"));
-                hints
-            }
+            HelpFocus::Reading => self.pager.hints(("←", "pages")),
         };
         hints.extend(self.pager.copy_hint());
         hints
+    }
+
+    /// The root keys that still work: none while a query is typed, and all but `/` while
+    /// reading, where `/` searches.
+    pub(crate) fn root_hints(&self) -> Vec<(&'static str, &'static str)> {
+        match self.focus {
+            HelpFocus::Pages => ROOT_HINTS.to_vec(),
+            HelpFocus::Reading if self.pager.typing() => Vec::new(),
+            HelpFocus::Reading => ROOT_HINTS
+                .into_iter()
+                .filter(|&(key, _)| key != "/")
+                .collect(),
+        }
     }
 
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect) {

@@ -1,14 +1,19 @@
-use ratatui::crossterm::event::{KeyCode, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::crossterm::event::{
+    KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use ratatui::layout::Rect;
 
 mod render;
+mod search;
 mod selection;
 #[cfg(test)]
 mod tests;
 
+use search::Search;
 use selection::{Cell, Selection};
 
-/// Lines to read: where they scroll to, what the mouse selects of them, and what copies.
+/// Lines to read: where they scroll to, what the mouse selects of them, what copies, and what
+/// a search finds in them.
 #[derive(Debug, Default)]
 pub(crate) struct Pager {
     scroll: u16,
@@ -20,18 +25,78 @@ pub(crate) struct Pager {
     text: Rect,
     lines: Vec<String>,
     selection: Selection,
+    search: Search,
 }
 
 impl Pager {
-    /// Back to the top, with nothing selected.
+    /// Back to the top, with nothing selected or searched.
     pub(crate) fn reset(&mut self) {
         self.scroll = 0;
         self.selection = Selection::None;
+        self.search = Search::Closed;
     }
 
-    pub(crate) fn key(&mut self, code: KeyCode) {
+    /// Whether the pager takes `key` before its holder's keys: every key while a query is typed,
+    /// `/` to start one, and n, N and esc while a search is open.
+    pub(crate) fn captures(&self, key: &KeyEvent) -> bool {
+        match self.search {
+            Search::Closed => key.code == KeyCode::Char('/'),
+            Search::Typing(_) => true,
+            Search::Open { .. } => {
+                matches!(key.code, KeyCode::Char('/' | 'n' | 'N') | KeyCode::Esc)
+            }
+        }
+    }
+
+    /// Whether a query is being typed, which takes every key.
+    pub(crate) fn typing(&self) -> bool {
+        self.search.typing()
+    }
+
+    /// Drops a query being typed, keeping a search already made.
+    pub(crate) fn stop_typing(&mut self) {
+        if self.search.typing() {
+            self.search = Search::Closed;
+        }
+    }
+
+    pub(crate) fn key(&mut self, key: KeyEvent) {
+        if let Search::Typing(query) = &mut self.search {
+            match key.code {
+                KeyCode::Enter => {
+                    let from = usize::from(self.scroll);
+                    self.search = Search::open(std::mem::take(query), &self.lines, from);
+                    self.reveal();
+                }
+                KeyCode::Esc => self.search = Search::Closed,
+                KeyCode::Backspace => {
+                    query.pop();
+                }
+                KeyCode::Char(character)
+                    if !key
+                        .modifiers
+                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+                {
+                    query.push(character);
+                }
+                _ => {}
+            }
+            return;
+        }
         let screen = self.height.max(1);
-        let scroll = match code {
+        let scroll = match key.code {
+            KeyCode::Char('/') => {
+                self.search = Search::Typing(String::new());
+                return;
+            }
+            KeyCode::Char(next @ ('n' | 'N')) => {
+                self.search.step(next == 'n');
+                return self.reveal();
+            }
+            KeyCode::Esc => {
+                self.search = Search::Closed;
+                return;
+            }
             KeyCode::Up | KeyCode::Char('k') => self.scroll.saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => self.scroll.saturating_add(1),
             KeyCode::PageUp | KeyCode::Char('b') => self.scroll.saturating_sub(screen),
@@ -41,6 +106,17 @@ impl Pager {
             _ => return,
         };
         self.scroll = scroll.min(self.end());
+    }
+
+    /// Scrolls the current match to the top when it is off screen, as far as the last line lets.
+    fn reveal(&mut self) {
+        let Some(&(line, _)) = self.search.current() else {
+            return;
+        };
+        let top = usize::from(self.scroll);
+        if !(top..top + usize::from(self.height.max(1))).contains(&line) {
+            self.scroll = u16::try_from(line).unwrap_or(u16::MAX).min(self.end());
+        }
     }
 
     /// The scroll that shows the last line at the bottom of the last render.
@@ -106,13 +182,25 @@ impl Pager {
         self.selection.copy(&self.lines)
     }
 
-    /// The reading keys.
-    pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        vec![
+    /// The reading keys with `back`, the holder's way out, after the moves and before `/`, which
+    /// a crowded footer drops first. Typing a query offers only searching and cancelling.
+    pub(crate) fn hints(
+        &self,
+        back: (&'static str, &'static str),
+    ) -> Vec<(&'static str, &'static str)> {
+        if self.search.typing() {
+            return vec![("enter", "search"), ("esc", "cancel")];
+        }
+        let mut hints = vec![
             ("↑↓/jk", "scroll"),
             ("b/space", "screen"),
             ("g/G", "top/end"),
-        ]
+        ];
+        if matches!(self.search, Search::Open { .. }) {
+            hints.extend([("n/N", "match"), ("esc", "close")]);
+        }
+        hints.extend([back, ("/", "search")]);
+        hints
     }
 
     /// Copying, while something is selected.

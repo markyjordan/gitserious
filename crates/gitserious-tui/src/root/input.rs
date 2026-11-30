@@ -29,7 +29,8 @@ impl Root {
     /// Routes `event` in order: key releases are dropped, then an open root overlay,
     /// an open page modal, a too-small terminal, tab clicks, the root's keys, and
     /// finally the page take it. Commit's open editor takes every key but tab and
-    /// shift+tab before the root's keys, so `q`, `/`, and esc reach it.
+    /// shift+tab before the root's keys, so `q`, `/`, and esc reach it. Help's pager
+    /// takes the keys it captures the same way, so a query can be typed with `q` in it.
     pub(super) fn handle_event(
         &mut self,
         event: Event,
@@ -110,6 +111,10 @@ impl Root {
                     let request = self.home.key(*key, capabilities.project)?;
                     return self.execute(Action::Home(request), capabilities);
                 }
+                if self.section == Section::Help && self.help.captures(key) {
+                    self.help.key(*key);
+                    return None;
+                }
                 if self.section == Section::Commit
                     && self.commit.editing()
                     && !matches!(key.code, KeyCode::Tab | KeyCode::BackTab)
@@ -144,7 +149,7 @@ impl Root {
                         let request = self.commit.key(key.code)?;
                         return self.execute(Action::Commit(request), capabilities);
                     }
-                    Section::Help => self.help.key(key.code),
+                    Section::Help => self.help.key(*key),
                     Section::Config => {}
                 }
             }
