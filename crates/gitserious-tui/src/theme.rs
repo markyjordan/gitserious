@@ -243,10 +243,11 @@ pub(crate) fn render_footer(
     let right_width = u16::try_from(right.width()).unwrap_or(u16::MAX);
     let left_width = area.width.saturating_sub(right_width.saturating_add(2));
     let mut visible = left.to_vec();
-    // Keep the action hints readable on compact terminals. Paging and arrow
+    // Keep the action hints readable on compact terminals. Paging, jump and arrow
     // controls are also documented in contextual Help and can be omitted from a
-    // crowded footer, paging first because the arrows reach the same lines.
-    for key in ["pgup/pgdn", "↑/↓", "←/→"] {
+    // crowded footer, jumps and paging first because the arrows reach the same
+    // lines.
+    for key in ["g/G", "b/space", "pgup/pgdn", "↑/↓", "←/→"] {
         if footer_hints(&visible).width() <= usize::from(left_width) {
             break;
         }

@@ -320,7 +320,8 @@ fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
 }
 
 #[test]
-fn reading_focus_scrolls_by_line_and_by_screen() -> Result<(), Box<dyn std::error::Error>> {
+fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
+-> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
@@ -339,6 +340,20 @@ fn reading_focus_scrolls_by_line_and_by_screen() -> Result<(), Box<dyn std::erro
     assert_eq!(press(KeyCode::PageUp)?, Some(1));
     assert_eq!(press(KeyCode::Up)?, Some(0));
     assert_eq!(press(KeyCode::Up)?, Some(0), "the top stops scrolling");
+    assert_eq!(press(KeyCode::Char('j'))?, Some(1));
+    assert_eq!(press(KeyCode::Char('k'))?, Some(0));
+    assert_eq!(press(KeyCode::Char(' '))?, Some(27));
+    assert_eq!(press(KeyCode::Char('b'))?, Some(0));
+    // 103 page lines less the 27 on screen.
+    assert_eq!(press(KeyCode::Char('G'))?, Some(76));
+    assert_eq!(
+        press(KeyCode::Char('j'))?,
+        Some(76),
+        "the last line stops scrolling"
+    );
+    assert_eq!(press(KeyCode::Char('g'))?, Some(0));
+    assert_eq!(press(KeyCode::End)?, Some(76));
+    assert_eq!(press(KeyCode::Home)?, Some(0));
 
     let buffer = terminal.backend().buffer();
     let (x, y) = position(&terminal, "1  Overview").ok_or("missing Overview")?;
@@ -355,7 +370,7 @@ fn reading_focus_scrolls_by_line_and_by_screen() -> Result<(), Box<dyn std::erro
     let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
     assert_eq!(buffer[(x, y)].fg, theme().dim);
     assert!(
-        footer(&terminal).starts_with(" ↑↓ scroll  pgup/pgdn screen  ← pages "),
+        footer(&terminal).starts_with(" ↑↓/jk scroll  b/space screen  g/G top/end  ← pages "),
         "{}",
         footer(&terminal)
     );
@@ -365,7 +380,10 @@ fn reading_focus_scrolls_by_line_and_by_screen() -> Result<(), Box<dyn std::erro
     assert!(footer(&terminal).contains("→ read  ↑↓ pages  1-4 jump"));
     root.handle_event(key(KeyCode::Enter), of(&services));
     terminal.draw(|frame| root.render(frame))?;
-    assert!(footer(&terminal).contains("↑↓ scroll"), "enter reads too");
+    assert!(
+        footer(&terminal).contains("↑↓/jk scroll"),
+        "enter reads too"
+    );
     Ok(())
 }
 
@@ -389,7 +407,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
     let last = MINIMUM_HEIGHT - FOOTER_HEIGHT - 1;
     assert_eq!(position(&terminal, "line 40"), Some((left, last)));
     let hints = footer(&terminal);
-    assert!(hints.contains("↑↓ scroll  ← pages"), "{hints}");
+    assert!(hints.contains("↑↓/jk scroll  ← pages"), "{hints}");
     assert!(hints.contains("tab nav bar  / commands  q quit"), "{hints}");
 
     root.handle_event(key(KeyCode::Up), of(&services));
@@ -528,7 +546,7 @@ fn dragging_across_the_page_selects_its_text_but_not_the_rail()
 
     assert_eq!(highlighted(&terminal), ["ne 1", "    line 2", "    line"]);
     assert!(
-        footer(&terminal).starts_with(" ↑↓ scroll "),
+        footer(&terminal).starts_with(" ↑↓/jk scroll "),
         "pressing the page reads it: {}",
         footer(&terminal)
     );
