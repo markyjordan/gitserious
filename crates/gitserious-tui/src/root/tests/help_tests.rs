@@ -408,7 +408,10 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
     assert_eq!(position(&terminal, "line 40"), Some((left, last)));
     let hints = footer(&terminal);
     assert!(hints.contains("↑↓/jk scroll  ← pages"), "{hints}");
-    assert!(hints.contains("tab nav bar  / commands  q quit"), "{hints}");
+    assert!(
+        hints.ends_with("tab nav bar  q quit "),
+        "/ searches: {hints}"
+    );
 
     root.handle_event(key(KeyCode::Up), of(&services));
     terminal.draw(|frame| root.render(frame))?;

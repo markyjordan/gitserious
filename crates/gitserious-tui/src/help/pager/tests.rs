@@ -36,7 +36,7 @@ impl Reading {
 
     /// Presses `code` and returns the top line on screen after.
     fn press(&mut self, code: KeyCode) -> Result<String, Box<dyn std::error::Error>> {
-        self.pager.key(code);
+        self.pager.key(code.into());
         self.draw()?;
         let buffer = self.terminal.backend().buffer();
         let row = (0..buffer.area.width).map(|x| buffer[(x, 1)].symbol());

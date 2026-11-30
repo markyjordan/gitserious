@@ -83,6 +83,19 @@ pub(crate) fn popup_hints(hints: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
+/// Every match of a search in a page: dark text on the dim color.
+pub(crate) fn search_match_style() -> Style {
+    Style::new().fg(theme().ground).bg(theme().dim)
+}
+
+/// The match a search is on: dark bold text on the pending accent.
+pub(crate) fn search_current_style() -> Style {
+    Style::new()
+        .fg(theme().ground)
+        .bg(theme().pending)
+        .add_modifier(Modifier::BOLD)
+}
+
 pub(crate) fn block_title(title: &str) -> String {
     format!(" {} ", title.trim())
 }
