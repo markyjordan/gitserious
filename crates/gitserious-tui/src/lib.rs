@@ -22,5 +22,5 @@ mod shared;
 mod theme;
 
 pub use adapter::RatatuiInteractiveUi;
-pub use help::HelpPage;
+pub use help::{HelpBody, HelpEntry, HelpPage, HelpSection};
 pub use root::{Capabilities, InitialPage};

@@ -1,158 +1,181 @@
-use std::fmt::{self, Debug, Formatter};
-use std::sync::Arc;
+use ratatui::style::{Modifier, Style};
+use ratatui::text::{Line, Span};
+use unicode_width::UnicodeWidthStr;
 
-/// A run of help text; `strong` marks a heading or a command or flag name.
+use crate::theme::theme;
+
+/// How far each section's body sits right of its heading.
+const INDENT: usize = 4;
+
+/// The room between an entry's term and its detail, from the widest term in its section.
+const GAP: usize = 4;
+
+/// One page of the Help section: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpSpan {
-    pub text: String,
-    pub strong: bool,
+pub struct HelpPage {
+    /// The command the page documents; the overview documents none.
+    pub topic: Option<String>,
+    pub sections: Vec<HelpSection>,
 }
 
-/// One line of help, already wrapped to the width it was rendered at.
-pub type HelpLine = Vec<HelpSpan>;
+/// A man-page section.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HelpSection {
+    pub heading: String,
+    pub body: HelpBody,
+}
 
-/// One page of the Help section, rendered at the width the frame gives it.
-#[derive(Clone)]
-pub struct HelpPage {
-    pub title: String,
-    /// The command whose help the page shows; the overview documents none.
-    pub command: Option<String>,
-    render: Arc<dyn Fn(u16) -> Vec<HelpLine> + Send + Sync>,
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum HelpBody {
+    /// Lines shown as they are, never wrapped.
+    Lines(Vec<String>),
+    /// Prose, each wrapped to the page and set apart by a blank line.
+    Paragraphs(Vec<String>),
+    /// Terms with their details aligned in a column.
+    Entries(Vec<HelpEntry>),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HelpEntry {
+    pub term: String,
+    pub detail: String,
 }
 
 impl HelpPage {
-    pub fn new(
-        title: impl Into<String>,
-        command: Option<&str>,
-        render: impl Fn(u16) -> Vec<HelpLine> + Send + Sync + 'static,
-    ) -> Self {
-        Self {
-            title: title.into(),
-            command: command.map(str::to_owned),
-            render: Arc::new(render),
-        }
-    }
-
-    /// A page whose `render` returns text in which SGR bold marks the strong spans.
-    pub fn styled(
-        title: impl Into<String>,
-        command: Option<&str>,
-        render: impl Fn(u16) -> String + Send + Sync + 'static,
-    ) -> Self {
-        Self::new(title, command, move |width| help_lines(&render(width)))
-    }
-
-    /// The page wrapped to `width` columns.
+    /// The page laid out as a man page `width` columns wide: headings and entry terms bold,
+    /// bodies in the text color, and entry details dim.
     #[must_use]
-    pub fn lines(&self, width: u16) -> Vec<HelpLine> {
-        (self.render)(width)
-    }
-}
-
-impl Debug for HelpPage {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("HelpPage")
-            .field("title", &self.title)
-            .field("command", &self.command)
-            .finish_non_exhaustive()
-    }
-}
-
-/// Splits rendered help into lines of spans that are strong while SGR bold is on.
-fn help_lines(ansi: &str) -> Vec<HelpLine> {
-    let mut pieces = ansi.split('\x1b');
-    let mut lines = Lines::default();
-    lines.push(pieces.next().unwrap_or_default());
-    for piece in pieces {
-        let Some(sequence) = piece.strip_prefix('[') else {
-            lines.push(piece);
-            continue;
-        };
-        let end = sequence
-            .find(|character| ('@'..='~').contains(&character))
-            .unwrap_or(sequence.len());
-        let (parameters, rest) = sequence.split_at(end);
-        let mut text = rest.chars();
-        if text.next() == Some('m') {
-            for parameter in parameters.split(';') {
-                match parameter {
-                    "1" => lines.strong = true,
-                    "" | "0" | "22" => lines.strong = false,
-                    _ => {}
+    pub fn lines(&self, width: u16) -> Vec<Line<'static>> {
+        let text = Style::new().fg(theme().text);
+        let strong = text.add_modifier(Modifier::BOLD);
+        let dim = Style::new().fg(theme().dim);
+        let room = usize::from(width).saturating_sub(INDENT);
+        let mut lines = Vec::new();
+        for (index, section) in self.sections.iter().enumerate() {
+            if index > 0 {
+                lines.push(Line::default());
+            }
+            lines.push(Line::from(Span::styled(section.heading.clone(), strong)));
+            match &section.body {
+                HelpBody::Lines(rows) => {
+                    lines.extend(rows.iter().map(|row| body(Span::styled(row.clone(), text))));
+                }
+                HelpBody::Paragraphs(paragraphs) => {
+                    for (index, paragraph) in paragraphs.iter().enumerate() {
+                        if index > 0 {
+                            lines.push(Line::default());
+                        }
+                        lines.extend(
+                            wrap(paragraph, room)
+                                .into_iter()
+                                .map(|row| body(Span::styled(row, text))),
+                        );
+                    }
+                }
+                HelpBody::Entries(entries) => {
+                    let column = entries
+                        .iter()
+                        .map(|entry| entry.term.width())
+                        .max()
+                        .unwrap_or_default()
+                        + GAP;
+                    for entry in entries {
+                        let mut details =
+                            wrap(&entry.detail, room.saturating_sub(column)).into_iter();
+                        let mut first = body(Span::styled(entry.term.clone(), strong));
+                        if let Some(detail) = details.next() {
+                            first.push_span(" ".repeat(column - entry.term.width()));
+                            first.push_span(Span::styled(detail, dim));
+                        }
+                        lines.push(first);
+                        lines.extend(details.map(|detail| {
+                            let mut line = body(" ".repeat(column).into());
+                            line.push_span(Span::styled(detail, dim));
+                            line
+                        }));
+                    }
                 }
             }
         }
-        lines.push(text.as_str());
+        lines
     }
-    lines.finish()
 }
 
-#[derive(Default)]
-struct Lines {
-    done: Vec<HelpLine>,
-    current: HelpLine,
-    strong: bool,
+/// A line of a section's body, indented under its heading.
+fn body(span: Span<'static>) -> Line<'static> {
+    Line::from(vec![Span::raw(" ".repeat(INDENT)), span])
 }
 
-impl Lines {
-    fn push(&mut self, text: &str) {
-        for (index, part) in text.split('\n').enumerate() {
-            if index > 0 {
-                self.done.push(std::mem::take(&mut self.current));
+/// `text` in lines of at most `width` columns, breaking only between words; a longer word gets
+/// a line of its own.
+fn wrap(text: &str, width: usize) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        match lines.last_mut() {
+            Some(line) if line.width() + 1 + word.width() <= width => {
+                line.push(' ');
+                line.push_str(word);
             }
-            if part.is_empty() {
-                continue;
-            }
-            match self.current.last_mut() {
-                Some(span) if span.strong == self.strong => span.text.push_str(part),
-                _ => self.current.push(HelpSpan {
-                    text: part.into(),
-                    strong: self.strong,
-                }),
-            }
+            _ => lines.push(word.to_owned()),
         }
     }
-
-    /// The lines without trailing blank ones, as `printed` trims them.
-    fn finish(mut self) -> Vec<HelpLine> {
-        self.done.push(self.current);
-        while self
-            .done
-            .last()
-            .is_some_and(|line| line.iter().all(|span| span.text.trim().is_empty()))
-        {
-            self.done.pop();
-        }
-        self.done
-    }
+    lines
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn span(text: &str, strong: bool) -> HelpSpan {
-        HelpSpan {
-            text: text.into(),
-            strong,
-        }
+    fn plain_data<T: Clone + std::fmt::Debug + Eq + Send + Sync + 'static>() {}
+
+    #[test]
+    fn a_page_is_plain_data_that_holds_no_closure() {
+        plain_data::<HelpPage>();
     }
 
     #[test]
-    fn help_spans_are_strong_only_while_sgr_bold_is_on() {
-        let help = "\x1b[1mUsage:\x1b[m a\x1b[1;4mb\x1b[22mc\x1b[1m\nd\x1b[0me\x1b[32mf\x1b[1m\n\n";
+    fn headings_and_terms_are_bold_bodies_text_and_details_dim() {
+        let page = HelpPage {
+            topic: None,
+            sections: vec![
+                HelpSection {
+                    heading: "USAGE".into(),
+                    body: HelpBody::Lines(vec!["gitserious [COMMAND]".into()]),
+                },
+                HelpSection {
+                    heading: "COMMANDS".into(),
+                    body: HelpBody::Entries(vec![HelpEntry {
+                        term: "init".into(),
+                        detail: "Initialize repository-local gitserious policy".into(),
+                    }]),
+                },
+            ],
+        };
+        let text = Style::new().fg(theme().text);
+        let strong = text.add_modifier(Modifier::BOLD);
+        let styled: Vec<Vec<(String, Style)>> = page
+            .lines(30)
+            .into_iter()
+            .map(|line| {
+                line.spans
+                    .into_iter()
+                    .filter(|span| !span.content.trim().is_empty())
+                    .map(|span| (span.content.into_owned(), span.style))
+                    .collect()
+            })
+            .collect();
 
+        let dim = Style::new().fg(theme().dim);
         assert_eq!(
-            help_lines(help),
+            styled,
             [
-                vec![
-                    span("Usage:", true),
-                    span(" a", false),
-                    span("b", true),
-                    span("c", false),
-                ],
-                vec![span("d", true), span("ef", false)],
+                vec![("USAGE".into(), strong)],
+                vec![("gitserious [COMMAND]".into(), text)],
+                vec![],
+                vec![("COMMANDS".into(), strong)],
+                vec![("init".into(), strong), ("Initialize".into(), dim),],
+                vec![("repository-local".into(), dim)],
+                vec![("gitserious policy".into(), dim)],
             ]
         );
     }

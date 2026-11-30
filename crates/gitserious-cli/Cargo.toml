@@ -13,6 +13,7 @@ repository = { workspace = true }
 clap = { workspace = true }
 gitserious-app = { workspace = true }
 gitserious-core = { workspace = true }
+terminal_size = { workspace = true }
 
 [lints]
 workspace = true

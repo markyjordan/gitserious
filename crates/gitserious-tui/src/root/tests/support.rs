@@ -237,17 +237,15 @@ pub(super) fn new_taxonomy_keys() -> Vec<Event> {
         .collect()
 }
 
-pub(super) fn span(text: &str, strong: bool) -> HelpSpan {
-    HelpSpan {
-        text: text.into(),
-        strong,
+/// A page on `topic` whose one section, LINES, lists `count` numbered lines.
+pub(super) fn numbered(topic: Option<&str>, count: usize) -> HelpPage {
+    HelpPage {
+        topic: topic.map(str::to_owned),
+        sections: vec![HelpSection {
+            heading: "LINES".into(),
+            body: HelpBody::Lines((1..=count).map(|number| format!("line {number}")).collect()),
+        }],
     }
-}
-
-pub(super) fn numbered(count: usize) -> Vec<HelpLine> {
-    (1..=count)
-        .map(|number| vec![span(&format!("line {number}"), false)])
-        .collect()
 }
 
 /// The column and row where `needle` first appears on screen.
@@ -279,11 +277,24 @@ pub(super) fn rendered(terminal: &Terminal<TestBackend>) -> String {
 /// The four root pages, with `overview` numbered lines on the first.
 pub(super) fn pages(overview: usize) -> Vec<HelpPage> {
     vec![
-        HelpPage::new("Overview", None, move |_| numbered(overview)),
-        HelpPage::new("Init", Some("init"), |_| numbered(1)),
-        HelpPage::new("Config", Some("config"), |_| numbered(1)),
-        HelpPage::new("Commit", Some("commit"), |_| numbered(1)),
+        numbered(None, overview),
+        numbered(Some("init"), 1),
+        numbered(Some("config"), 1),
+        numbered(Some("commit"), 1),
     ]
+}
+
+/// How many rows a `numbered` page is scrolled, from the first numbered line on screen. Its
+/// top line, the blank row under it, and its heading come before `line 1`.
+pub(super) fn page_scroll(terminal: &Terminal<TestBackend>) -> Option<usize> {
+    rendered(terminal)
+        .lines()
+        .skip(2)
+        .enumerate()
+        .find_map(|(row, content)| {
+            let line = content.split('│').nth(1)?.trim().strip_prefix("line ")?;
+            (line.parse::<usize>().ok()? + 2).checked_sub(row)
+        })
 }
 
 /// The first content row, right of the sidebar's rule.

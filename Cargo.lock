@@ -439,6 +439,7 @@ dependencies = [
  "gitserious-fs",
  "gitserious-tui",
  "portable-pty",
+ "ratatui",
  "tempfile",
  "vt100",
 ]
@@ -460,6 +461,7 @@ dependencies = [
  "clap",
  "gitserious-app",
  "gitserious-core",
+ "terminal_size",
 ]
 
 [[package]]

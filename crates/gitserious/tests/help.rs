@@ -6,8 +6,10 @@ mod support;
 use std::error::Error;
 use std::process::Output;
 
+use gitserious_cli::help::{catalog, print};
 use gitserious_tui::HelpPage;
 use help::help_pages;
+use ratatui::style::Modifier;
 use support::Home;
 
 const DOCUMENTED: [&str; 3] = ["init", "config", "commit"];
@@ -19,6 +21,15 @@ const COMMANDS: [Option<&str>; 5] = [
     Some("help"),
 ];
 const COLUMNS: usize = 100;
+/// Every section a `help` page can have, in the order it has them.
+const SECTIONS: [&str; 6] = [
+    "NAME",
+    "USAGE",
+    "DESCRIPTION",
+    "COMMANDS",
+    "ARGUMENTS",
+    "OPTIONS",
+];
 
 /// Every stream of the child is a pipe, so clap takes the terminal width from `COLUMNS`.
 fn run(columns: usize, arguments: &[&str]) -> Result<Output, Box<dyn Error>> {
@@ -63,11 +74,11 @@ fn every_help() -> Result<Vec<Printed>, Box<dyn Error>> {
     Ok(helps)
 }
 
-/// The flags listed under `heading` in `help`.
-fn flags(help: &str, heading: &str) -> Vec<String> {
+/// The flags listed under the concise help's `Options:` or a page's `OPTIONS`.
+fn flags(help: &str) -> Vec<String> {
     sections(help)
         .into_iter()
-        .filter(|(name, _)| *name == heading)
+        .filter(|(name, _)| matches!(*name, "Options:" | "OPTIONS"))
         .flat_map(|(_, body)| body)
         .filter(|line| line.trim_start().starts_with('-'))
         .filter_map(|line| line.trim().split("  ").next())
@@ -75,12 +86,20 @@ fn flags(help: &str, heading: &str) -> Vec<String> {
         .collect()
 }
 
+/// A line at column 0 that ends in a colon, as clap writes them, or is in capitals, as a page
+/// writes them.
+fn is_heading(line: &str) -> bool {
+    !line.starts_with(' ')
+        && (line.ends_with(':')
+            || (line.chars().any(char::is_alphabetic) && line.to_uppercase() == line))
+}
+
 /// Each heading with the lines below it, up to the next line at column 0.
 fn sections(help: &str) -> Vec<(&str, Vec<&str>)> {
     let mut sections: Vec<(&str, Vec<&str>)> = Vec::new();
     let mut open = false;
     for line in help.lines() {
-        if line.ends_with(':') && !line.starts_with(' ') {
+        if is_heading(line) {
             sections.push((line, Vec::new()));
             open = true;
         } else if !line.is_empty() && !line.starts_with(' ') {
@@ -90,6 +109,24 @@ fn sections(help: &str) -> Vec<(&str, Vec<&str>)> {
         }
     }
     sections
+}
+
+/// The usage lines below the concise help's `Usage:` or a page's `USAGE`.
+fn usage(help: &str) -> Vec<String> {
+    if let Some((_, rest)) = help.split_once("Usage: ") {
+        let usage = rest.split("\n\n").next().unwrap_or_default();
+        return usage.lines().map(|line| line.trim().to_owned()).collect();
+    }
+    sections(help)
+        .into_iter()
+        .find(|(heading, _)| *heading == "USAGE")
+        .map(|(_, body)| {
+            body.iter()
+                .take_while(|line| !line.is_empty())
+                .map(|line| line.trim().to_owned())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn command_lines(help: &str) -> impl Iterator<Item = &str> {
@@ -183,16 +220,15 @@ fn the_help_command_takes_no_pager_option() -> Result<(), Box<dyn Error>> {
 fn every_usage_shows_what_its_command_takes() -> Result<(), Box<dyn Error>> {
     for (command, help) in every_help()? {
         let expected = match command {
-            None => "Usage: gitserious [COMMAND]\n       gitserious [OPTIONS]".to_owned(),
-            Some("help") => "Usage: gitserious help [COMMAND]".to_owned(),
-            Some(command) => format!("Usage: gitserious {command}"),
+            None => vec![
+                "gitserious [COMMAND]".to_owned(),
+                "gitserious [OPTIONS]".to_owned(),
+            ],
+            Some("help") => vec!["gitserious help [COMMAND]".to_owned()],
+            Some(command) => vec![format!("gitserious {command}")],
         };
-        let usage = help
-            .split_once("Usage: ")
-            .and_then(|(_, rest)| rest.split("\n\n").next())
-            .map(|usage| format!("Usage: {}", usage.trim_end()));
 
-        assert_eq!(usage, Some(expected), "{help}");
+        assert_eq!(usage(&help), expected, "{help}");
     }
     Ok(())
 }
@@ -205,7 +241,7 @@ fn only_the_root_lists_options() -> Result<(), Box<dyn Error>> {
             Some(_) => &[],
         };
 
-        assert_eq!(flags(&help, "Options:"), expected, "{help}");
+        assert_eq!(flags(&help), expected, "{help}");
         assert!(!help.contains("Global options:"), "{help}");
     }
     Ok(())
@@ -242,7 +278,7 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
     );
     let rail: Vec<String> = help_pages()
         .into_iter()
-        .filter_map(|page| page.command)
+        .filter_map(|page| page.topic)
         .collect();
     assert_eq!(
         command_names(&help),
@@ -261,7 +297,7 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
     let pointer = "Use `gitserious help` for more details.";
     let overview = help_pages()
         .into_iter()
-        .find(|page| page.command.is_none())
+        .find(|page| page.topic.is_none())
         .ok_or("no Overview page")?;
 
     assert!(concise()?.contains(pointer));
@@ -272,51 +308,88 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
 }
 
 #[test]
-fn the_help_command_prints_the_concise_help_pointing_to_command_help() -> Result<(), Box<dyn Error>>
-{
-    let help = detailed(None)?;
-
-    assert!(
-        help.ends_with(
-            "\n\nUse `gitserious help <COMMAND>` for more information on a specific command.\n"
-        ),
-        "{help}"
-    );
+fn the_help_command_prints_the_overview_listing_every_command_and_option()
+-> Result<(), Box<dyn Error>> {
     assert_eq!(
-        help,
-        concise()?
-            .replace(
-                concat!("gitserious v", env!("CARGO_PKG_VERSION"), "\n\n"),
-                ""
-            )
-            .replace(
-                "Use `gitserious help` for more details.",
-                "Use `gitserious help <COMMAND>` for more information on a specific command."
-            )
+        detailed(None)?,
+        "\
+NAME
+    gitserious - Structured commits that keep what the diff leaves out
+
+USAGE
+    gitserious [COMMAND]
+    gitserious [OPTIONS]
+
+COMMANDS
+    commit    Author and create a durable commit from the staged index
+    config    Interactively configure taxonomy policy
+    help      Open a command's documentation in Help
+    init      Initialize repository-local gitserious policy
+
+OPTIONS
+    -h, --help       Print the concise help
+    -V, --version    Print the version
+"
     );
     Ok(())
 }
 
 #[test]
-fn command_help_is_the_description_then_the_usage() -> Result<(), Box<dyn Error>> {
+fn every_help_page_has_its_sections_in_order_with_bodies_indented_four_columns()
+-> Result<(), Box<dyn Error>> {
+    for command in COMMANDS {
+        let help = detailed(command)?;
+        let sections = sections(&help);
+        let headings: Vec<&str> = sections.iter().map(|(heading, _)| *heading).collect();
+        let mut ordered = headings.clone();
+        ordered.sort_by_key(|heading| SECTIONS.iter().position(|known| known == heading));
+
+        assert_eq!(headings.get(..2), Some(&["NAME", "USAGE"][..]), "{help}");
+        assert!(
+            headings.iter().all(|heading| SECTIONS.contains(heading)),
+            "{help}"
+        );
+        assert_eq!(headings, ordered, "{help}");
+        for (heading, body) in sections {
+            assert!(
+                body.iter()
+                    .filter(|line| !line.is_empty())
+                    .all(|line| line.starts_with("    ")),
+                "{heading}: {help}"
+            );
+            assert!(
+                body.first()
+                    .is_some_and(|line| line.trim_start().len() + 4 == line.len()),
+                "{heading} starts at column 4: {help}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn command_help_is_a_man_page_named_after_its_command() -> Result<(), Box<dyn Error>> {
     for command in DOCUMENTED {
         let help = detailed(Some(command))?;
-        let (description, sections) = help.split_once("\n\nUsage: ").unwrap_or_default();
+        let sections = sections(&help);
+        let headings: Vec<&str> = sections.iter().map(|(heading, _)| *heading).collect();
+        let name = sections
+            .first()
+            .and_then(|(_, body)| body.first())
+            .map(|line| line.trim());
 
-        assert!(description.contains("\n\n"), "{command}: {help}");
-        assert!(
-            description
-                .lines()
-                .all(|line| !line.ends_with(':') && line.trim() == line),
+        assert_eq!(
+            headings,
+            ["NAME", "USAGE", "DESCRIPTION"],
             "{command}: {help}"
         );
-        assert_eq!(
-            sections,
-            format!("gitserious {command}\n"),
+        assert!(
+            name.is_some_and(|name| name.starts_with(&format!("gitserious-{command} - "))
+                && !name.ends_with('.')),
             "{command}: {help}"
         );
         assert!(!help.contains("gitserious help"), "{command}: {help}");
-        for heading in ["Examples", "NAME", "SYNOPSIS", "DESCRIPTION", "EXIT STATUS"] {
+        for heading in ["Usage:", "Examples", "SYNOPSIS", "EXIT STATUS"] {
             assert!(!help.contains(heading), "{command}: {help}");
         }
     }
@@ -324,11 +397,11 @@ fn command_help_is_the_description_then_the_usage() -> Result<(), Box<dyn Error>
 }
 
 #[test]
-fn command_help_puts_each_description_below_its_name() -> Result<(), Box<dyn Error>> {
+fn command_help_puts_each_argument_beside_its_description() -> Result<(), Box<dyn Error>> {
     let help = detailed(Some("help"))?;
 
     assert!(
-        help.ends_with("\nArguments:\n  [COMMAND]\n          The command to document\n"),
+        help.ends_with("\nARGUMENTS\n    [COMMAND]    The command to document\n"),
         "{help}"
     );
     Ok(())
@@ -347,12 +420,14 @@ fn help_wraps_each_paragraph_to_the_terminal_width_up_to_100_columns() -> Result
     for (columns, help) in [(60, succeed_at(60, &arguments)?), (100, wide)] {
         let lines: Vec<_> = help
             .lines()
-            .skip_while(|line| !line.starts_with("Commit opens"))
+            .skip_while(|line| !line.starts_with("    Commit opens"))
             .take_while(|line| !line.is_empty())
             .collect();
 
         assert!(lines.len() > 1, "{columns}: {help}");
-        assert_eq!(lines.join(" "), paragraph, "{columns}: {help}");
+        assert!(lines.iter().all(|line| line.starts_with("    ")), "{help}");
+        let words: Vec<&str> = lines.iter().map(|line| line.trim()).collect();
+        assert_eq!(words.join(" "), paragraph, "{columns}: {help}");
         assert!(
             help.lines().all(|line| line.chars().count() <= columns),
             "{columns}: {help}"
@@ -379,11 +454,7 @@ fn help_for_an_unknown_command_is_a_usage_error_naming_the_valid_ones() -> Resul
 fn page_text(page: &HelpPage, width: u16) -> String {
     page.lines(width)
         .iter()
-        .map(|line| {
-            let mut text: String = line.iter().map(|span| span.text.as_str()).collect();
-            text.push('\n');
-            text
-        })
+        .map(|line| line.to_string() + "\n")
         .collect()
 }
 
@@ -391,29 +462,34 @@ fn page_text(page: &HelpPage, width: u16) -> String {
 fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
 -> Result<(), Box<dyn Error>> {
     let pages = help_pages();
-    let shown: Vec<_> = pages
-        .iter()
-        .map(|page| (page.title.as_str(), page.command.as_deref()))
-        .collect();
+    let documents = catalog();
+    let topics: Vec<_> = pages.iter().map(|page| page.topic.as_deref()).collect();
 
     assert_eq!(
-        shown,
+        topics,
         [
-            ("Overview", None),
-            ("Commit", Some("commit")),
-            ("Config", Some("config")),
-            ("Help", Some("help")),
-            ("Init", Some("init")),
+            None,
+            Some("commit"),
+            Some("config"),
+            Some("help"),
+            Some("init")
         ]
     );
-    for page in &pages {
-        let arguments = [&["help"][..], page.command.as_deref().as_slice()].concat();
+    for (page, document) in pages.iter().zip(&documents) {
+        let arguments = [&["help"][..], page.topic.as_deref().as_slice()].concat();
         for width in [50, 80, 120] {
             assert_eq!(
                 page_text(page, width),
-                succeed_at(usize::from(width), &arguments)?,
-                "{} at {width}",
-                page.title
+                print(document, usize::from(width)),
+                "{topics:?} at {width}",
+                topics = page.topic
+            );
+        }
+        for width in [50, 80] {
+            assert_eq!(
+                succeed_at(width, &arguments)?,
+                print(document, width),
+                "{arguments:?} at {width}"
             );
         }
     }
@@ -423,42 +499,42 @@ fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
 #[test]
 fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
     for page in help_pages() {
-        let spans = page.lines(80).concat();
-        let strong: Vec<_> = spans
-            .iter()
-            .filter(|span| span.strong)
-            .map(|span| span.text.as_str())
+        let spans: Vec<_> = page
+            .lines(80)
+            .into_iter()
+            .flat_map(|line| line.spans)
+            .filter(|span| !span.content.trim().is_empty())
             .collect();
-        let names: Vec<String> = match page.command.as_deref() {
-            None => [
-                "Usage:",
-                "Commands:",
+        let strong: Vec<&str> = spans
+            .iter()
+            .filter(|span| span.style.add_modifier.contains(Modifier::BOLD))
+            .map(|span| span.content.as_ref())
+            .collect();
+        let names: &[&str] = match page.topic.as_deref() {
+            None => &[
+                "NAME",
+                "USAGE",
+                "COMMANDS",
+                "commit",
+                "config",
+                "help",
                 "init",
-                "Options:",
-                "-h",
-                "--help",
-                "-V",
-                "--version",
-            ]
-            .map(str::to_owned)
-            .to_vec(),
-            Some(command) => vec!["Usage:".to_owned(), format!("gitserious {command}")],
+                "OPTIONS",
+                "-h, --help",
+                "-V, --version",
+            ],
+            Some("help") => &["NAME", "USAGE", "DESCRIPTION", "ARGUMENTS", "[COMMAND]"],
+            Some(_) => &["NAME", "USAGE", "DESCRIPTION"],
         };
 
-        for name in &names {
-            assert!(
-                strong.contains(&name.as_str()),
-                "{}: {strong:?}",
-                page.title
-            );
-        }
-        if page.command.is_none() {
+        assert_eq!(strong, names, "{:?}", page.topic);
+        if page.topic.is_none() {
             assert!(
                 spans
                     .iter()
-                    .any(|span| !span.strong && span.text.trim() == "Print the concise help"),
-                "{}: {spans:?}",
-                page.title
+                    .any(|span| span.content == "Print the concise help"
+                        && !span.style.add_modifier.contains(Modifier::BOLD)),
+                "{spans:?}"
             );
         }
     }

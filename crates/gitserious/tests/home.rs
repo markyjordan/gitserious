@@ -78,7 +78,7 @@ fn help_names_gitserious_whatever_the_executable_is_called() -> Result<(), Box<d
             &["--help"][..],
             "Usage: gitserious [COMMAND]\n       gitserious [OPTIONS]\n",
         ),
-        (&["help", "commit"][..], "Usage: gitserious commit\n"),
+        (&["help", "commit"][..], "USAGE\n    gitserious commit\n"),
     ] {
         let output = home
             .command_for(&renamed, directory.path())
