@@ -4,32 +4,32 @@ use super::*;
 fn config_overview_tab_switches_sections_and_keeps_menu_selection()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
-    root.handle_event(key(KeyCode::Tab), of(&services), &[]);
+    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
+    root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Commit);
     assert!(root.commit.snapshot().is_some());
-    root.handle_event(key(KeyCode::Tab), of(&services), &[]);
+    root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Config);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     assert!(text.contains("1  Project"));
     assert!(text.contains("tab nav bar  / commands  q quit"));
-    root.handle_event(key(KeyCode::Down), of(&services), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::Down), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
     assert!(!rendered(&terminal).contains("saves as you go"));
     assert!(rendered(&terminal).contains("config.toml"));
-    root.handle_event(key(KeyCode::BackTab), of(&services), &[]);
+    root.handle_event(key(KeyCode::BackTab), of(&services));
     assert_eq!(root.section, Section::Commit);
-    root.handle_event(key(KeyCode::Tab), of(&services), &[]);
-    root.handle_event(key(KeyCode::Tab), of(&services), &[]);
+    root.handle_event(key(KeyCode::Tab), of(&services));
+    root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Help);
-    root.handle_event(key(KeyCode::BackTab), of(&services), &[]);
+    root.handle_event(key(KeyCode::BackTab), of(&services));
     assert_eq!(root.section, Section::Config);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(!rendered(&terminal).contains("saves as you go"));
     assert!(rendered(&terminal).contains("config.toml"));
-    root.handle_event(key(KeyCode::Esc), of(&services), &[]);
+    root.handle_event(key(KeyCode::Esc), of(&services));
     assert_eq!(root.section, Section::Home);
     Ok(())
 }
@@ -38,8 +38,8 @@ fn config_overview_tab_switches_sections_and_keeps_menu_selection()
 fn embedded_config_places_the_library_inspector_by_terminal_shape()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), &[]);
-    root.handle_event(key(KeyCode::Char('2')), of(&services), &[]);
+    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+    root.handle_event(key(KeyCode::Char('2')), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     // Content starts right of the 13-column rail and its rule.
     let content = 14;
@@ -58,7 +58,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
     ] {
         terminal.backend_mut().resize(width, height);
         terminal.resize(Rect::new(0, 0, width, height))?;
-        terminal.draw(|frame| root.render(frame, &[]))?;
+        terminal.draw(|frame| root.render(frame))?;
         let buffer = terminal.backend().buffer();
         let text = |x: u16, y: u16, end: u16| {
             (x..end)
@@ -110,14 +110,14 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
 #[test]
 fn the_config_tab_has_no_library_change_badge() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), &[]);
+    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(!rendered(&terminal).contains('●'));
     for event in new_taxonomy_keys() {
-        root.handle_event(event, of(&services), &[]);
+        root.handle_event(event, of(&services));
     }
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     let header = rendered(&terminal)
         .lines()
         .next()
@@ -142,27 +142,24 @@ fn the_config_tab_has_no_library_change_badge() -> Result<(), Box<dyn std::error
 fn hidden_config_edit_pauses(event: Event) -> Result<(), Box<dyn std::error::Error>> {
     for (width, height) in [(MINIMUM_WIDTH - 1, 40), (87, MINIMUM_HEIGHT - 1)] {
         let services = Services;
-        let mut root = Root::new(InitialPage::Config, of(&services), &[]);
+        let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
         for event in new_taxonomy_keys().into_iter().chain([
             Event::Paste("Paused taxonomy".into()),
             key(KeyCode::Enter),
             Event::Paste("Paused purpose".into()),
         ]) {
-            assert!(root.handle_event(event, of(&services), &[]).is_none());
+            assert!(root.handle_event(event, of(&services)).is_none());
         }
         let mut large = Terminal::new(TestBackend::new(87, 40))?;
-        large.draw(|frame| root.render(frame, &[]))?;
+        large.draw(|frame| root.render(frame))?;
         let original = rendered(&large);
         assert!(original.contains("Paused taxonomy"));
         assert!(original.contains("Paused purpose"));
         let mut small = Terminal::new(TestBackend::new(width, height))?;
-        small.draw(|frame| root.render(frame, &[]))?;
+        small.draw(|frame| root.render(frame))?;
         let warning = rendered(&small);
-        assert!(
-            root.handle_event(event.clone(), of(&services), &[])
-                .is_none()
-        );
-        large.draw(|frame| root.render(frame, &[]))?;
+        assert!(root.handle_event(event.clone(), of(&services)).is_none());
+        large.draw(|frame| root.render(frame))?;
         let resumed = rendered(&large);
         assert!(
             !resumed.contains("Test save unavailable"),
@@ -187,12 +184,11 @@ fn hidden_config_edit_pauses(event: Event) -> Result<(), Box<dyn std::error::Err
         assert!(
             root.handle_event(
                 Event::Key(KeyEvent::new(KeyCode::Char('w'), KeyModifiers::CONTROL)),
-                of(&services),
-                &[]
+                of(&services)
             )
             .is_none()
         );
-        large.draw(|frame| root.render(frame, &[]))?;
+        large.draw(|frame| root.render(frame))?;
         assert!(rendered(&large).contains("Test save unavailable"));
     }
     Ok(())
@@ -229,28 +225,28 @@ fn hidden_config_edit_pauses_paste() -> Result<(), Box<dyn std::error::Error>> {
 #[test]
 fn config_edit_locks_tabs_and_gives_esc_and_q_to_the_field() {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), &[]);
+    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
     for event in new_taxonomy_keys() {
-        root.handle_event(event, of(&services), &[]);
+        root.handle_event(event, of(&services));
     }
     assert_eq!(root.config.root_keys(), RootKeys::None);
-    root.handle_event(key(KeyCode::Char('q')), of(&services), &[]);
+    root.handle_event(key(KeyCode::Char('q')), of(&services));
     assert_eq!(root.section, Section::Config);
     assert!(root.overlay.is_none());
     for code in [KeyCode::Tab, KeyCode::BackTab] {
-        root.handle_event(key(code), of(&services), &[]);
+        root.handle_event(key(code), of(&services));
         assert_eq!(root.section, Section::Config);
         assert_eq!(root.config.root_keys(), RootKeys::None);
     }
-    root.handle_event(key(KeyCode::Esc), of(&services), &[]);
+    root.handle_event(key(KeyCode::Esc), of(&services));
     assert_eq!(root.section, Section::Config);
     assert_eq!(root.config.root_keys(), RootKeys::Navigation);
-    root.handle_event(key(KeyCode::Tab), of(&services), &[]);
+    root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Help);
-    root.handle_event(key(KeyCode::BackTab), of(&services), &[]);
+    root.handle_event(key(KeyCode::BackTab), of(&services));
     assert_eq!(root.section, Section::Config);
     assert_eq!(
-        root.handle_event(key(KeyCode::Char('q')), of(&services), &[]),
+        root.handle_event(key(KeyCode::Char('q')), of(&services)),
         Some(Action::Quit)
     );
 }
@@ -259,13 +255,13 @@ fn config_edit_locks_tabs_and_gives_esc_and_q_to_the_field() {
 fn config_palette_quit_uses_one_root_discard_confirmation() {
     let services = Services;
     let mut root = rejected_review_on(Section::Config);
-    root.handle_event(key(KeyCode::Char('/')), of(&services), &[]);
-    root.handle_event(Event::Paste("quit".into()), of(&services), &[]);
-    root.handle_event(key(KeyCode::Enter), of(&services), &[]);
+    root.handle_event(key(KeyCode::Char('/')), of(&services));
+    root.handle_event(Event::Paste("quit".into()), of(&services));
+    root.handle_event(key(KeyCode::Enter), of(&services));
     assert!(matches!(root.overlay, Some(Overlay::QuitConfirm)));
     assert_eq!(root.config.root_keys(), RootKeys::Navigation);
     assert_eq!(
-        root.handle_event(key(KeyCode::Char('y')), of(&services), &[]),
+        root.handle_event(key(KeyCode::Char('y')), of(&services)),
         Some(Action::Quit)
     );
 }
@@ -273,11 +269,11 @@ fn config_palette_quit_uses_one_root_discard_confirmation() {
 #[test]
 fn config_palette_quit_without_a_pending_review_quits() {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), &[]);
-    root.handle_event(key(KeyCode::Char('/')), of(&services), &[]);
-    root.handle_event(Event::Paste("quit".into()), of(&services), &[]);
+    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+    root.handle_event(key(KeyCode::Char('/')), of(&services));
+    root.handle_event(Event::Paste("quit".into()), of(&services));
     assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&services), &[]),
+        root.handle_event(key(KeyCode::Enter), of(&services)),
         Some(Action::Quit)
     );
 }

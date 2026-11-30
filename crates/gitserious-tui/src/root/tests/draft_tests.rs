@@ -68,13 +68,13 @@ impl CommitWorkspace for Drafts {
 
 fn send(root: &mut Root, drafts: &Drafts, events: impl IntoIterator<Item = Event>) {
     for event in events {
-        root.session_event(event, of(drafts), &[]);
+        root.session_event(event, of(drafts));
     }
 }
 
 /// Launches Commit, which opens the picker on the staged changes, and writes a feat draft.
 fn written(drafts: &Drafts) -> Root {
-    let mut root = Root::new(InitialPage::Commit, of(drafts), &[]);
+    let mut root = Root::new(InitialPage::Commit, of(drafts), Vec::new());
     send(
         &mut root,
         drafts,
@@ -96,7 +96,6 @@ fn quitting_mid_draft_keeps_it_and_the_next_commit_offers_it_back_intact()
     let quit = root.session_event(
         modified(KeyCode::Char('c'), KeyModifiers::CONTROL),
         of(&drafts),
-        &[],
     );
     assert_eq!(quit, Some(SessionRequest::Quit), "no discard question");
     let saved = drafts.slot.borrow().clone().ok_or("the draft was saved")?;
@@ -106,13 +105,13 @@ fn quitting_mid_draft_keeps_it_and_the_next_commit_offers_it_back_intact()
         "Leaving should not lose a message."
     );
 
-    let mut next = Root::new(InitialPage::Commit, of(&drafts), &[]);
+    let mut next = Root::new(InitialPage::Commit, of(&drafts), Vec::new());
     assert!(
         !next.commit.editing(),
         "the offer waits instead of the picker"
     );
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| next.render(frame, &[]))?;
+    terminal.draw(|frame| next.render(frame))?;
     let page = rendered(&terminal);
     assert!(page.contains("[enter] resume draft"), "{page}");
     assert!(
@@ -121,7 +120,7 @@ fn quitting_mid_draft_keeps_it_and_the_next_commit_offers_it_back_intact()
     );
 
     send(&mut next, &drafts, [key(KeyCode::Enter)]);
-    terminal.draw(|frame| next.render(frame, &[]))?;
+    terminal.draw(|frame| next.render(frame))?;
     let composer = rendered(&terminal);
     assert!(composer.contains("feat(tui): keep drafts"), "{composer}");
     assert!(

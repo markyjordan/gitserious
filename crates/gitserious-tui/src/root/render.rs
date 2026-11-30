@@ -5,14 +5,13 @@ use ratatui::widgets::{Block, Paragraph};
 
 use super::Root;
 use super::navigation::{Section, Tabs};
-use crate::help::HelpPage;
 use crate::theme::{
     FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, centered_rect, edit_footer_height,
     normalize_background, render_edit_footer, render_footer, render_footer_block, theme,
 };
 
 impl Root {
-    pub(crate) fn render(&mut self, frame: &mut Frame<'_>, help: &[HelpPage]) {
+    pub(crate) fn render(&mut self, frame: &mut Frame<'_>) {
         let area = frame.area();
         self.too_small = area.width < MINIMUM_WIDTH || area.height < MINIMUM_HEIGHT;
         self.tabs = Tabs::default();
@@ -53,11 +52,11 @@ impl Root {
                 match self.section {
                     Section::Home => self.home.render(frame, content),
                     Section::Commit => self.commit.render(frame, content),
-                    Section::Help => self.help.render(frame, content, help),
+                    Section::Help => self.help.render(frame, content),
                     Section::Config => {}
                 }
                 let home_hints = self.home.hints();
-                let help_hints = self.help.hints(help.len());
+                let help_hints = self.help.hints();
                 let hints: &[(&str, &str)] = match self.section {
                     Section::Commit => &commit_hints,
                     Section::Help => &help_hints,

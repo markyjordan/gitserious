@@ -125,7 +125,7 @@ fn hinted(root: &Root) -> Vec<&'static str> {
 }
 
 fn press(root: &mut Root, workspace: &Staging, code: KeyCode) -> Option<Action> {
-    root.handle_event(key(code), of(workspace), &[])
+    root.handle_event(key(code), of(workspace))
 }
 
 #[test]
@@ -207,7 +207,7 @@ fn a_stages_tracked_changes_only_when_some_exist() -> Result<(), Box<dyn std::er
     let mut root = on_commit_page(&workspace);
     let page = rendered(&{
         let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-        terminal.draw(|frame| root.render(frame, &[]))?;
+        terminal.draw(|frame| root.render(frame))?;
         terminal
     });
     assert!(
@@ -270,7 +270,7 @@ fn s_keeps_a_review_with_nothing_staged_until_enter_resumes_it() {
         Event::Paste(": stage from review".into()),
         key(KeyCode::Down),
     ] {
-        root.handle_event(event, of(&workspace), &[]);
+        root.handle_event(event, of(&workspace));
     }
     assert!(
         !hinted(&root).contains(&"s"),
@@ -284,7 +284,7 @@ fn s_keeps_a_review_with_nothing_staged_until_enter_resumes_it() {
         modified(KeyCode::Char('n'), KeyModifiers::ALT),
         modified(KeyCode::Char('s'), KeyModifiers::CONTROL),
     ] {
-        root.handle_event(event, of(&workspace), &[]);
+        root.handle_event(event, of(&workspace));
     }
     assert!(hinted(&root).contains(&"s"), "nothing is staged");
 
@@ -321,7 +321,7 @@ fn regaining_focus_rereads_status_and_keeps_the_notice_and_the_editor() {
         .borrow_mut()
         .push(entry("staged.rs", 'A', '.'));
 
-    root.handle_event(Event::FocusGained, of(&workspace), &[]);
+    root.handle_event(Event::FocusGained, of(&workspace));
 
     assert!(
         root.commit
@@ -333,7 +333,7 @@ fn regaining_focus_rereads_status_and_keeps_the_notice_and_the_editor() {
 
     press(&mut root, &workspace, KeyCode::Enter);
     workspace.entries.borrow_mut().clear();
-    root.handle_event(Event::FocusGained, of(&workspace), &[]);
+    root.handle_event(Event::FocusGained, of(&workspace));
     assert!(root.commit.editing(), "the editor stays open");
     assert!(
         root.commit

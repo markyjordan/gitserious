@@ -18,8 +18,7 @@ impl RatatuiInteractiveUi {
     }
 
     /// Runs the session on `capabilities` until the user quits.
-    pub fn run(&self, capabilities: Capabilities<'_>) -> Result<(), String> {
-        let help = &self.help;
+    pub fn run(self, capabilities: Capabilities<'_>) -> Result<(), String> {
         if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
             return Err(match self.start {
                 InitialPage::Config => "configuration editing requires an interactive terminal",
@@ -31,11 +30,11 @@ impl RatatuiInteractiveUi {
             .into());
         }
         crate::runtime::run(|terminal| {
-            let mut root = Root::new(self.start.clone(), capabilities, help);
+            let mut root = Root::new(self.start, capabilities, self.help);
             loop {
-                terminal.draw(|frame| root.render(frame, help))?;
+                terminal.draw(|frame| root.render(frame))?;
                 let event = ratatui::crossterm::event::read()?;
-                match root.session_event(event, capabilities, help) {
+                match root.session_event(event, capabilities) {
                     Some(SessionRequest::Quit) => return Ok(()),
                     Some(SessionRequest::Submit) => root.submit(terminal, capabilities)?,
                     Some(SessionRequest::EditPolicy) => root.edit_policy(terminal, capabilities)?,

@@ -212,9 +212,9 @@ pub(super) fn home_screen(
     width: u16,
     height: u16,
 ) -> Result<(Root, Terminal<TestBackend>), Box<dyn std::error::Error>> {
-    let mut root = Root::new(InitialPage::Home, of(workspace), &[]);
+    let mut root = Root::new(InitialPage::Home, of(workspace), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(width, height))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     Ok((root, terminal))
 }
 
@@ -407,9 +407,9 @@ pub(super) fn run(
     workspace: &(impl CommitWorkspace + ConfigurationWorkspace + ProjectWorkspace),
     query: &str,
 ) -> Option<Action> {
-    root.handle_event(key(KeyCode::Char('/')), of(workspace), &[]);
-    root.handle_event(Event::Paste(query.into()), of(workspace), &[]);
-    root.handle_event(key(KeyCode::Enter), of(workspace), &[])
+    root.handle_event(key(KeyCode::Char('/')), of(workspace));
+    root.handle_event(Event::Paste(query.into()), of(workspace));
+    root.handle_event(key(KeyCode::Enter), of(workspace))
 }
 
 pub(super) fn modified(code: KeyCode, modifiers: KeyModifiers) -> Event {
@@ -432,7 +432,7 @@ pub(super) fn review_a_commit(root: &mut Root) {
         modified(KeyCode::Char('s'), KeyModifiers::CONTROL),
     ];
     for event in events {
-        assert_eq!(root.handle_event(event, of(&Ready), &[]), None);
+        assert_eq!(root.handle_event(event, of(&Ready)), None);
     }
 }
 
@@ -440,14 +440,14 @@ pub(super) fn review_a_commit(root: &mut Root) {
 /// root.
 pub(super) fn approve_a_commit(root: &mut Root) -> Option<Action> {
     review_a_commit(root);
-    root.handle_event(key(KeyCode::Enter), of(&Ready), &[])
+    root.handle_event(key(KeyCode::Enter), of(&Ready))
 }
 
 /// A root on the Commit page, reached from Home so the launch never opens the editor.
 pub(super) fn on_commit_page(
     workspace: &(impl CommitWorkspace + ConfigurationWorkspace + ProjectWorkspace),
 ) -> Root {
-    let mut root = Root::new(InitialPage::Home, of(workspace), &[]);
+    let mut root = Root::new(InitialPage::Home, of(workspace), Vec::new());
     root.execute(Action::Select(Section::Commit), of(workspace));
     root
 }

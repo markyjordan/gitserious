@@ -75,20 +75,13 @@ impl Root {
     pub(crate) fn new(
         entry: InitialPage,
         capabilities: Capabilities<'_>,
-        help: &[HelpPage],
+        pages: Vec<HelpPage>,
     ) -> Self {
         let (section, help) = match entry {
-            InitialPage::Home => (Section::Home, HelpView::default()),
-            InitialPage::Commit => (Section::Commit, HelpView::default()),
-            InitialPage::Config => (Section::Config, HelpView::default()),
-            InitialPage::Help { command } => (
-                Section::Help,
-                HelpView::at(
-                    help.iter()
-                        .position(|page| page.topic == command)
-                        .unwrap_or_default(),
-                ),
-            ),
+            InitialPage::Home => (Section::Home, HelpView::new(pages)),
+            InitialPage::Commit => (Section::Commit, HelpView::new(pages)),
+            InitialPage::Config => (Section::Config, HelpView::new(pages)),
+            InitialPage::Help { command } => (Section::Help, HelpView::at(pages, command)),
         };
         let mut root = Self {
             section,
