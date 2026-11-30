@@ -445,4 +445,33 @@ mod tests {
             Some("Usage: gitserious commit")
         );
     }
+
+    #[test]
+    fn help_lists_the_overview_then_every_command_once_alphabetically() {
+        let topics = help_topics();
+        let commands: Vec<&str> = topics
+            .iter()
+            .filter_map(|topic| topic.command.as_deref())
+            .collect();
+        let mut alphabetical = commands.clone();
+        alphabetical.sort_unstable();
+
+        assert_eq!(
+            topics.first(),
+            Some(&HelpTopic {
+                title: "Overview".to_owned(),
+                command: None,
+            })
+        );
+        assert_eq!(commands, alphabetical);
+        for command in root().get_subcommands() {
+            let name = command.get_name();
+            assert_eq!(
+                commands.iter().filter(|topic| **topic == name).count(),
+                1,
+                "{name} has one topic"
+            );
+        }
+        assert_eq!(topics.len(), root().get_subcommands().count() + 1);
+    }
 }
