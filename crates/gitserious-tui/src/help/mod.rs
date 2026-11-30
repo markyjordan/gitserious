@@ -226,3 +226,45 @@ fn title(page: &HelpPage) -> String {
         first.to_uppercase().chain(characters).collect()
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    fn sources(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(directory)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                found.extend(sources(&path)?);
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                found.push(path);
+            }
+        }
+        Ok(found)
+    }
+
+    /// The pager moves to `shared/components/` once a second feature reads with it, which
+    /// stays a plain move only while it names nothing in Help.
+    #[test]
+    fn the_pager_uses_nothing_from_help() -> Result<(), Box<dyn std::error::Error>> {
+        let pager = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/help/pager");
+        let sources = sources(&pager)?;
+        assert!(sources.contains(&pager.join("mod.rs")), "{sources:?}");
+        for source in sources {
+            let text = std::fs::read_to_string(&source)?;
+            let mut paths = vec!["crate::help", "super::super"];
+            if source == pager.join("mod.rs") {
+                paths.push("super::");
+            }
+            for path in paths {
+                assert!(
+                    !text.contains(path),
+                    "{} names `{path}`; pass the pager what it needs from Help instead",
+                    source.display()
+                );
+            }
+        }
+        Ok(())
+    }
+}
