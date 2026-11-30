@@ -491,6 +491,7 @@ dependencies = [
  "gitserious-app",
  "gitserious-core",
  "ratatui",
+ "signal-hook",
  "tui-textarea-2",
  "unicode-segmentation",
  "unicode-width",

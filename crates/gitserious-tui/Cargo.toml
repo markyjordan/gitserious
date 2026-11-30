@@ -17,6 +17,9 @@ tui-textarea = { workspace = true }
 unicode-segmentation = { workspace = true }
 unicode-width = { workspace = true }
 
+[target.'cfg(unix)'.dependencies]
+signal-hook = { workspace = true }
+
 [dev-dependencies]
 ratatui = { workspace = true, features = ["layout-cache"] }
 
