@@ -16,6 +16,9 @@ pub(crate) use page::{HelpLine, HelpSpan};
 /// The labels of the digit keys that jump to a page, by page count.
 const JUMP: [&str; 9] = ["1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "1-9"];
 
+/// The widest a page wraps, however wide the frame.
+const PAGE_WIDTH: u16 = 80;
+
 /// Where Help's keys go.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 enum HelpFocus {
@@ -173,6 +176,7 @@ impl HelpView {
             return;
         };
         let strong = text.add_modifier(Modifier::BOLD);
+        let width = area.width.min(PAGE_WIDTH);
         let mut lines: Vec<Line<'_>> = page
             .command
             .iter()
@@ -186,7 +190,7 @@ impl HelpView {
                 ]
             })
             .collect();
-        lines.extend(page.lines(area.width).into_iter().map(|line| {
+        lines.extend(page.lines(width).into_iter().map(|line| {
             // Prose at column 0 reads in the text color; indented descriptions recede.
             let plain = if line.first().is_some_and(|span| span.text.starts_with(' ')) {
                 dim

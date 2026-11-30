@@ -174,6 +174,53 @@ fn help_keeps_a_wrapped_description_under_its_column() -> Result<(), Box<dyn std
 }
 
 #[test]
+fn pages_wrap_to_eighty_columns_on_a_wider_terminal() -> Result<(), Box<dyn std::error::Error>> {
+    const PROSE: &str = "Structured commits keep what the diff leaves out: the intent behind a \
+        change, the decision it settled, and the constraints a later reader must not break.";
+    let wrapped = |width: u16| {
+        let mut rows = vec![String::new()];
+        for word in PROSE.split(' ') {
+            let row = rows.last().map_or(0, String::len);
+            if row > 0 && row + 1 + word.len() > usize::from(width) {
+                rows.push(String::new());
+            }
+            if let Some(row) = rows.last_mut() {
+                if !row.is_empty() {
+                    row.push(' ');
+                }
+                row.push_str(word);
+            }
+        }
+        rows.iter().map(|row| vec![span(row, false)]).collect()
+    };
+    let services = Services;
+    let help = vec![HelpPage::new("Overview", None, wrapped)];
+    for (width, widest) in [(MINIMUM_WIDTH, 50), (160, 80)] {
+        let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+        root.handle_event(key(KeyCode::BackTab), of(&services), &help);
+        let mut terminal = Terminal::new(TestBackend::new(width, 18))?;
+        terminal.draw(|frame| root.render(frame, &help))?;
+
+        let text = rendered(&terminal);
+        let (left, top) = position(&terminal, "Structured").ok_or("missing prose")?;
+        let rows: Vec<String> = text
+            .lines()
+            .skip(usize::from(top))
+            .map(|row| row.chars().skip(usize::from(left)).collect::<String>())
+            .map(|row| row.trim_end().to_owned())
+            .take_while(|row| !row.is_empty())
+            .collect();
+        assert_eq!(rows.join(" "), PROSE, "{text}");
+        assert!(rows.iter().all(|row| row.len() <= widest), "{text}");
+        assert!(
+            rows.iter().any(|row| row.len() > widest - 10),
+            "uses the room: {text}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
