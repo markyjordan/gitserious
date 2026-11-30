@@ -3,6 +3,8 @@ use ratatui::layout::Rect;
 
 mod render;
 mod selection;
+#[cfg(test)]
+mod tests;
 
 use selection::{Cell, Selection};
 
