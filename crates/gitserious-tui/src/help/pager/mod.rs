@@ -3,6 +3,8 @@ use ratatui::layout::Rect;
 
 mod render;
 mod selection;
+#[cfg(test)]
+mod tests;
 
 use selection::{Cell, Selection};
 
@@ -29,13 +31,22 @@ impl Pager {
 
     pub(crate) fn key(&mut self, code: KeyCode) {
         let screen = self.height.max(1);
-        match code {
-            KeyCode::Up => self.scroll = self.scroll.saturating_sub(1),
-            KeyCode::Down => self.scroll = self.scroll.saturating_add(1),
-            KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(screen),
-            KeyCode::PageDown => self.scroll = self.scroll.saturating_add(screen),
-            _ => {}
-        }
+        let scroll = match code {
+            KeyCode::Up | KeyCode::Char('k') => self.scroll.saturating_sub(1),
+            KeyCode::Down | KeyCode::Char('j') => self.scroll.saturating_add(1),
+            KeyCode::PageUp | KeyCode::Char('b') => self.scroll.saturating_sub(screen),
+            KeyCode::PageDown | KeyCode::Char(' ') => self.scroll.saturating_add(screen),
+            KeyCode::Home | KeyCode::Char('g') => 0,
+            KeyCode::End | KeyCode::Char('G') => self.end(),
+            _ => return,
+        };
+        self.scroll = scroll.min(self.end());
+    }
+
+    /// The scroll that shows the last line at the bottom of the last render.
+    fn end(&self) -> u16 {
+        let maximum = self.lines.len().saturating_sub(usize::from(self.height));
+        u16::try_from(maximum).unwrap_or(u16::MAX)
     }
 
     /// Whether the last render covered `column` and `row`.
@@ -78,11 +89,10 @@ impl Pager {
     fn cell(&mut self, column: u16, row: u16) -> Cell {
         let text = self.text;
         let last = text.bottom().saturating_sub(1).max(text.y);
-        let maximum = self.lines.len().saturating_sub(usize::from(text.height));
         if row < text.y {
             self.scroll = self.scroll.saturating_sub(1);
         } else if row > last {
-            self.scroll = (self.scroll + 1).min(u16::try_from(maximum).unwrap_or(u16::MAX));
+            self.scroll = (self.scroll + 1).min(self.end());
         }
         let right = text.right().saturating_sub(1).max(text.x);
         (
@@ -98,7 +108,11 @@ impl Pager {
 
     /// The reading keys.
     pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        vec![("↑↓", "scroll"), ("pgup/pgdn", "screen")]
+        vec![
+            ("↑↓/jk", "scroll"),
+            ("b/space", "screen"),
+            ("g/G", "top/end"),
+        ]
     }
 
     /// Copying, while something is selected.

@@ -20,9 +20,8 @@ impl Pager {
         self.pane = area;
         self.text = text;
         let lines = lines(text.width);
-        let maximum = lines.len().saturating_sub(usize::from(text.height));
-        self.scroll = self.scroll.min(u16::try_from(maximum).unwrap_or(u16::MAX));
         self.lines = lines.iter().map(ToString::to_string).collect();
+        self.scroll = self.scroll.min(self.end());
         frame.render_widget(Paragraph::new(lines).scroll((self.scroll, 0)), text);
         let buffer = frame.buffer_mut();
         for (row, y) in (usize::from(self.scroll)..).zip(text.y..text.bottom()) {
