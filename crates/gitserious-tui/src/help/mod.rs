@@ -9,9 +9,7 @@ use crate::theme::theme;
 
 mod page;
 
-pub use page::HelpPage;
-#[cfg(test)]
-pub(crate) use page::{HelpLine, HelpSpan};
+pub use page::{HelpBody, HelpEntry, HelpPage, HelpSection};
 
 /// The labels of the digit keys that jump to a page, by page count.
 const JUMP: [&str; 9] = ["1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "1-9"];
@@ -257,7 +255,7 @@ impl HelpView {
         let labels: Vec<String> = pages
             .iter()
             .enumerate()
-            .map(|(index, page)| format!("{:>digits$}  {}", index + 1, page.title))
+            .map(|(index, page)| format!("{:>digits$}  {}", index + 1, title(page)))
             .collect();
         let widest = labels.iter().map(|label| Span::raw(label).width()).max();
         let sidebar_width = u16::try_from(widest.unwrap_or(0) + 2).unwrap_or(u16::MAX);
@@ -306,34 +304,15 @@ impl HelpView {
         let Some(page) = pages.get(self.page) else {
             return;
         };
-        let strong = text.add_modifier(Modifier::BOLD);
-        let width = area.width.min(PAGE_WIDTH);
-        let mut lines: Vec<Line<'_>> = page
-            .command
-            .iter()
-            .flat_map(|command| {
-                [
-                    Line::from(vec![
-                        Span::styled("gitserious help: ", dim),
-                        Span::styled(command.as_str(), text),
-                    ]),
-                    Line::default(),
-                ]
-            })
-            .collect();
-        lines.extend(page.lines(width).into_iter().map(|line| {
-            // Prose at column 0 reads in the text color; indented descriptions recede.
-            let plain = if line.first().is_some_and(|span| span.text.starts_with(' ')) {
-                dim
-            } else {
-                text
-            };
-            Line::from(
-                line.into_iter()
-                    .map(|span| Span::styled(span.text, if span.strong { strong } else { plain }))
-                    .collect::<Vec<_>>(),
-            )
-        }));
+        let top = match &page.topic {
+            Some(command) => Line::from(vec![
+                Span::styled("gitserious help: ", dim),
+                Span::styled(command.as_str(), text),
+            ]),
+            None => Line::styled("gitserious help", dim),
+        };
+        let mut lines = vec![top, Line::default()];
+        lines.extend(page.lines(area.width.min(PAGE_WIDTH)));
         let maximum = lines.len().saturating_sub(usize::from(area.height));
         self.scroll = self.scroll.min(u16::try_from(maximum).unwrap_or(u16::MAX));
         self.lines = lines.iter().map(ToString::to_string).collect();
@@ -351,4 +330,15 @@ impl HelpView {
             }
         }
     }
+}
+
+/// The page's name in the sidebar: its command, capitalized, or the overview.
+fn title(page: &HelpPage) -> String {
+    let Some(command) = &page.topic else {
+        return "Overview".to_owned();
+    };
+    let mut characters = command.chars();
+    characters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(characters).collect()
+    })
 }

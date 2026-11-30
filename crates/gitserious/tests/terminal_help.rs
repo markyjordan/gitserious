@@ -219,7 +219,7 @@ fn executable_commands_select_the_initial_page_without_authoring_or_git_writes()
         (Vec::<&str>::new(), "Home", "Go to Commit"),
         (vec!["commit"], "Commit", "enter choose"),
         (vec!["config"], "Config", "1  Project"),
-        (vec!["help"], "Help", "Usage: gitserious [COMMAND]"),
+        (vec!["help"], "Help", "gitserious - Structured commits"),
         (vec!["help", "commit"], "Help", "gitserious help: commit"),
         (vec!["help", "help"], "Help", "gitserious help: help"),
     ] {

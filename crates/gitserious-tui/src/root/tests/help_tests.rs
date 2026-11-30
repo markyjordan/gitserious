@@ -11,41 +11,46 @@ fn question_mark_does_not_open_help_but_the_help_tab_still_works() {
     assert_eq!(root.section, Section::Help);
 }
 
+/// An overview with a summary, a usage line, and one command.
+fn overview(detail: &str) -> HelpPage {
+    HelpPage {
+        topic: None,
+        sections: vec![
+            HelpSection {
+                heading: "NAME".into(),
+                body: HelpBody::Paragraphs(vec![
+                    "gitserious - Structured commits that keep what the diff leaves out".into(),
+                ]),
+            },
+            HelpSection {
+                heading: "USAGE".into(),
+                body: HelpBody::Lines(vec!["gitserious [COMMAND]".into()]),
+            },
+            HelpSection {
+                heading: "COMMANDS".into(),
+                body: HelpBody::Entries(vec![HelpEntry {
+                    term: "commit".into(),
+                    detail: detail.into(),
+                }]),
+            },
+        ],
+    }
+}
+
 #[test]
 fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     let mut root = Root::new(InitialPage::Home, of(&services), &[]);
-    let help = vec![HelpPage::new("Overview", None, |_| {
-        vec![
-            vec![span(
-                "Structured commits that keep what the diff leaves out.",
-                false,
-            )],
-            vec![],
-            vec![
-                span("Usage:", true),
-                span(" ", false),
-                span("gitserious", true),
-                span(" [COMMAND]", false),
-            ],
-            vec![],
-            vec![span("Options:", true)],
-            vec![
-                span("  ", false),
-                span("-h, --help", true),
-                span("  Display the concise help", false),
-            ],
-        ]
-    })];
+    let help = vec![overview("Author a commit")];
     root.handle_event(key(KeyCode::BackTab), of(&services), &help);
-    let mut terminal = Terminal::new(TestBackend::new(66, 18))?;
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH + 20, 18))?;
     terminal.draw(|frame| root.render(frame, &help))?;
 
     let text = rendered(&terminal);
     assert!(!text.contains("┌ Help"), "{text}");
     assert!(!text.contains("gitserious help:"), "{text}");
-    let (x, y) = position(&terminal, "Structured commits").ok_or("missing description")?;
+    let (x, y) = position(&terminal, "gitserious help").ok_or("missing top line")?;
     assert_eq!(y, 2, "one blank row under the header");
     let buffer = terminal.backend().buffer();
     assert_eq!(
@@ -54,13 +59,22 @@ fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
         "one column right of the rule"
     );
     assert_eq!(buffer[(x - 1, y)].symbol(), " ");
-    assert_eq!(position(&terminal, "Usage:"), Some((x, y + 2)));
-    for needle in ["Usage:", "gitserious [", "Options:", "-h, --help"] {
+    assert_eq!(buffer[(x, y)].fg, theme().dim);
+    assert_eq!(position(&terminal, "NAME"), Some((x, y + 2)));
+    assert_eq!(
+        position(&terminal, "gitserious - Structured"),
+        Some((x + 4, y + 3))
+    );
+    for needle in ["NAME", "USAGE", "COMMANDS", "commit "] {
         let (x, y) = position(&terminal, needle).ok_or(needle)?;
         assert!(buffer[(x, y)].modifier.contains(Modifier::BOLD), "{needle}");
         assert_eq!(buffer[(x, y)].fg, theme().text, "{needle}");
     }
-    for (needle, color) in [("[COMMAND]", theme().text), ("Display", theme().dim)] {
+    for (needle, color) in [
+        ("gitserious - Structured", theme().text),
+        ("gitserious [COMMAND]", theme().text),
+        ("Author", theme().dim),
+    ] {
         let (x, y) = position(&terminal, needle).ok_or(needle)?;
         assert!(
             !buffer[(x, y)].modifier.contains(Modifier::BOLD),
@@ -89,17 +103,24 @@ fn command_pages_open_with_their_help_command_and_no_prompt()
         terminal.draw(|frame| root.render(frame, &help))?;
         let text = rendered(&terminal);
         assert!(!text.contains("$ "), "{text}");
-        let Some(command) = command else {
-            assert_eq!(top(&terminal).as_deref(), Some("line 1"), "{text}");
-            continue;
-        };
-
-        let header = format!("gitserious help: {command}");
+        let header = command.map_or_else(
+            || "gitserious help".to_owned(),
+            |command| format!("gitserious help: {command}"),
+        );
         assert_eq!(top(&terminal).as_deref(), Some(header.as_str()), "{text}");
         let (x, y) = position(&terminal, &header).ok_or("missing header")?;
-        assert_eq!(position(&terminal, "line 1"), Some((x, y + 2)), "{text}");
+        assert_eq!(position(&terminal, "LINES"), Some((x, y + 2)), "{text}");
+        assert_eq!(
+            position(&terminal, "line 1"),
+            Some((x + 4, y + 3)),
+            "{text}"
+        );
         let buffer = terminal.backend().buffer();
-        for (column, color) in [(x, theme().dim), (x + 17, theme().text)] {
+        let columns = match command {
+            Some(_) => vec![(x, theme().dim), (x + 17, theme().text)],
+            None => vec![(x, theme().dim), (x + 14, theme().dim)],
+        };
+        for (column, color) in columns {
             assert_eq!(buffer[(column, y)].fg, color, "{header} at {column}");
             assert!(!buffer[(column, y)].modifier.contains(Modifier::BOLD));
         }
@@ -110,46 +131,15 @@ fn command_pages_open_with_their_help_command_and_no_prompt()
 #[test]
 fn help_keeps_a_wrapped_description_under_its_column() -> Result<(), Box<dyn std::error::Error>> {
     const DESCRIPTION: &str = "Author and create a durable commit from the staged index";
-    let listing = |width: u16| {
-        let room = usize::from(width) - 10;
-        let mut rows = vec![String::new()];
-        for word in DESCRIPTION.split(' ') {
-            let row = rows.last().map_or(0, String::len);
-            if row > 0 && row + 1 + word.len() > room {
-                rows.push(String::new());
-            }
-            if let Some(row) = rows.last_mut() {
-                if !row.is_empty() {
-                    row.push(' ');
-                }
-                row.push_str(word);
-            }
-        }
-        rows.iter()
-            .enumerate()
-            .map(|(index, row)| {
-                if index == 0 {
-                    vec![
-                        span("  ", false),
-                        span("commit", true),
-                        span("  ", false),
-                        span(row, false),
-                    ]
-                } else {
-                    vec![span(&format!("{:10}{row}", ""), false)]
-                }
-            })
-            .collect()
-    };
     let services = Services;
     let mut root = Root::new(InitialPage::Home, of(&services), &[]);
-    let help = vec![HelpPage::new("Overview", None, listing)];
+    let help = vec![overview(DESCRIPTION)];
     root.handle_event(key(KeyCode::BackTab), of(&services), &help);
     let mut terminal = Terminal::new(TestBackend::new(66, 18))?;
     terminal.draw(|frame| root.render(frame, &help))?;
 
     let text = rendered(&terminal);
-    let (left, _) = position(&terminal, "  commit  Author").ok_or("missing listing")?;
+    let (left, _) = position(&terminal, "COMMANDS").ok_or("missing heading")?;
     let rows: Vec<String> = text
         .lines()
         .map(|row| row.chars().skip(usize::from(left)).collect())
@@ -167,7 +157,7 @@ fn help_keeps_a_wrapped_description_under_its_column() -> Result<(), Box<dyn std
             rows[usize::from(y)].trim_end(),
             continuation.trim()
         ),
-        format!("  commit  {DESCRIPTION}"),
+        format!("    commit    {DESCRIPTION}"),
         "{text}"
     );
     Ok(())
@@ -177,24 +167,14 @@ fn help_keeps_a_wrapped_description_under_its_column() -> Result<(), Box<dyn std
 fn pages_wrap_to_eighty_columns_on_a_wider_terminal() -> Result<(), Box<dyn std::error::Error>> {
     const PROSE: &str = "Structured commits keep what the diff leaves out: the intent behind a \
         change, the decision it settled, and the constraints a later reader must not break.";
-    let wrapped = |width: u16| {
-        let mut rows = vec![String::new()];
-        for word in PROSE.split(' ') {
-            let row = rows.last().map_or(0, String::len);
-            if row > 0 && row + 1 + word.len() > usize::from(width) {
-                rows.push(String::new());
-            }
-            if let Some(row) = rows.last_mut() {
-                if !row.is_empty() {
-                    row.push(' ');
-                }
-                row.push_str(word);
-            }
-        }
-        rows.iter().map(|row| vec![span(row, false)]).collect()
-    };
     let services = Services;
-    let help = vec![HelpPage::new("Overview", None, wrapped)];
+    let help = vec![HelpPage {
+        topic: None,
+        sections: vec![HelpSection {
+            heading: "DESCRIPTION".into(),
+            body: HelpBody::Paragraphs(vec![PROSE.into()]),
+        }],
+    }];
     for (width, widest) in [(MINIMUM_WIDTH, 50), (160, 80)] {
         let mut root = Root::new(InitialPage::Home, of(&services), &[]);
         root.handle_event(key(KeyCode::BackTab), of(&services), &help);
@@ -202,7 +182,8 @@ fn pages_wrap_to_eighty_columns_on_a_wider_terminal() -> Result<(), Box<dyn std:
         terminal.draw(|frame| root.render(frame, &help))?;
 
         let text = rendered(&terminal);
-        let (left, top) = position(&terminal, "Structured").ok_or("missing prose")?;
+        let (left, _) = position(&terminal, "DESCRIPTION").ok_or("missing heading")?;
+        let (_, top) = position(&terminal, "Structured").ok_or("missing prose")?;
         let rows: Vec<String> = text
             .lines()
             .skip(usize::from(top))
@@ -210,7 +191,8 @@ fn pages_wrap_to_eighty_columns_on_a_wider_terminal() -> Result<(), Box<dyn std:
             .map(|row| row.trim_end().to_owned())
             .take_while(|row| !row.is_empty())
             .collect();
-        assert_eq!(rows.join(" "), PROSE, "{text}");
+        let prose: Vec<&str> = rows.iter().map(|row| row.trim_start()).collect();
+        assert_eq!(prose.join(" "), PROSE, "{text}");
         assert!(rows.iter().all(|row| row.len() <= widest), "{text}");
         assert!(
             rows.iter().any(|row| row.len() > widest - 10),
@@ -254,7 +236,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         assert_eq!(buffer[(rule, y)].symbol(), "│", "row {y}");
         assert_eq!(buffer[(rule, y)].fg, theme().dim, "row {y}");
     }
-    assert_eq!(position(&terminal, "line 1"), Some((rule + 2, 2)));
+    assert_eq!(position(&terminal, "gitserious help"), Some((rule + 2, 2)));
 
     for x in 0..rule {
         let cell = &buffer[(x, 2)];
@@ -283,18 +265,14 @@ fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
     root.handle_event(key(KeyCode::BackTab), of(&services), &help);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame, &help))?;
-    assert_eq!(top(&terminal).as_deref(), Some("line 1"));
+    assert_eq!(page_scroll(&terminal), Some(0));
 
     for code in [KeyCode::Right, KeyCode::Down, KeyCode::Down, KeyCode::Left] {
         root.handle_event(key(code), of(&services), &help);
     }
     terminal.draw(|frame| root.render(frame, &help))?;
     let scrolled = rendered(&terminal);
-    assert_eq!(
-        top(&terminal).as_deref(),
-        Some("line 3"),
-        "reading scrolled the page"
-    );
+    assert_eq!(page_scroll(&terminal), Some(2), "reading scrolled the page");
     root.handle_event(key(KeyCode::Up), of(&services), &help);
     terminal.draw(|frame| root.render(frame, &help))?;
     assert_eq!(
@@ -309,8 +287,8 @@ fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
     root.handle_event(key(KeyCode::Up), of(&services), &help);
     terminal.draw(|frame| root.render(frame, &help))?;
     assert_eq!(
-        top(&terminal).as_deref(),
-        Some("line 1"),
+        page_scroll(&terminal),
+        Some(0),
         "a new page starts at its top"
     );
 
@@ -346,23 +324,19 @@ fn reading_focus_scrolls_by_line_and_by_screen() -> Result<(), Box<dyn std::erro
     root.handle_event(key(KeyCode::BackTab), of(&services), &help);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame, &help))?;
-    // The numbered line at the top of the content, if any.
-    let mut press = |code| -> Result<Option<u16>, Box<dyn std::error::Error>> {
+    let mut press = |code| -> Result<Option<usize>, Box<dyn std::error::Error>> {
         root.handle_event(key(code), of(&services), &help);
         terminal.draw(|frame| root.render(frame, &help))?;
-        Ok(top(&terminal)
-            .as_deref()
-            .and_then(|row| row.strip_prefix("line "))
-            .and_then(|number| number.parse().ok()))
+        Ok(page_scroll(&terminal))
     };
 
-    assert_eq!(press(KeyCode::Right)?, Some(1), "reading starts at the top");
-    assert_eq!(press(KeyCode::Down)?, Some(2));
+    assert_eq!(press(KeyCode::Right)?, Some(0), "reading starts at the top");
+    assert_eq!(press(KeyCode::Down)?, Some(1));
     // 30 rows less the header, the row under it, and the footer.
-    assert_eq!(press(KeyCode::PageDown)?, Some(2 + 27));
-    assert_eq!(press(KeyCode::PageUp)?, Some(2));
-    assert_eq!(press(KeyCode::Up)?, Some(1));
-    assert_eq!(press(KeyCode::Up)?, Some(1), "the top stops scrolling");
+    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 27));
+    assert_eq!(press(KeyCode::PageUp)?, Some(1));
+    assert_eq!(press(KeyCode::Up)?, Some(0));
+    assert_eq!(press(KeyCode::Up)?, Some(0), "the top stops scrolling");
 
     let buffer = terminal.backend().buffer();
     let (x, y) = position(&terminal, "1  Overview").ok_or("missing Overview")?;
@@ -431,8 +405,8 @@ fn a_help_entry_opens_help_in_the_sidebar_on_its_command_page()
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     for (command, label, top_line) in [
         (Some("config"), "3  Config", "gitserious help: config"),
-        (None, "1  Overview", "line 1"),
-        (Some("help"), "1  Overview", "line 1"),
+        (None, "1  Overview", "gitserious help"),
+        (Some("help"), "1  Overview", "gitserious help"),
     ] {
         let entry = InitialPage::Help {
             command: command.map(str::to_owned),
@@ -553,7 +527,7 @@ fn dragging_across_the_page_selects_its_text_but_not_the_rail()
     }
     terminal.draw(|frame| root.render(frame, &help))?;
 
-    assert_eq!(highlighted(&terminal), ["ne 1", "line 2", "line"]);
+    assert_eq!(highlighted(&terminal), ["ne 1", "    line 2", "    line"]);
     assert!(
         footer(&terminal).starts_with(" ↑↓ scroll "),
         "pressing the page reads it: {}",
@@ -643,14 +617,13 @@ fn dragging_past_the_bottom_scrolls_and_keeps_selecting() -> Result<(), Box<dyn 
         terminal.draw(|frame| root.render(frame, &help))?;
     }
 
-    assert_eq!(
-        top(&terminal).as_deref(),
-        Some("line 4"),
-        "scrolled 3 lines"
-    );
+    assert_eq!(page_scroll(&terminal), Some(3), "scrolled 3 lines");
     let rows = highlighted(&terminal);
-    assert_eq!(rows.first().map(String::as_str), Some("line 4"));
-    assert!(rows.iter().all(|row| row.starts_with("line ")), "{rows:?}");
+    assert_eq!(rows.first().map(String::as_str), Some("line 1"));
+    assert!(
+        rows.iter().all(|row| row.trim_start().starts_with("line ")),
+        "{rows:?}"
+    );
     let last = rows.last().ok_or("nothing selected")?;
     assert!(
         rendered(&terminal)
@@ -683,7 +656,7 @@ fn choosing_another_page_clears_the_selection() -> Result<(), Box<dyn std::error
     }
     terminal.draw(|frame| root.render(frame, &help))?;
 
-    assert_eq!(top(&terminal).as_deref(), Some("line 1"));
+    assert_eq!(page_scroll(&terminal), Some(0));
     assert!(highlighted(&terminal).is_empty());
     Ok(())
 }
@@ -714,7 +687,7 @@ fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
         footer(&terminal)
     );
 
-    let copied = Some(SessionRequest::Copy("ne 1\nline 2\nline".into()));
+    let copied = Some(SessionRequest::Copy("ne 1\n    line 2\n    line".into()));
     assert_eq!(
         root.session_event(control_c(), of(&services), &help),
         copied
@@ -725,7 +698,7 @@ fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
         "{}",
         footer(&terminal)
     );
-    assert_eq!(highlighted(&terminal), ["ne 1", "line 2", "line"]);
+    assert_eq!(highlighted(&terminal), ["ne 1", "    line 2", "    line"]);
     assert_eq!(
         root.session_event(control_c(), of(&services), &help),
         copied,

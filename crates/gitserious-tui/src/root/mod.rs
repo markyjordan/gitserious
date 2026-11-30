@@ -85,7 +85,7 @@ impl Root {
                 Section::Help,
                 HelpView::at(
                     help.iter()
-                        .position(|page| page.command == command)
+                        .position(|page| page.topic == command)
                         .unwrap_or_default(),
                 ),
             ),

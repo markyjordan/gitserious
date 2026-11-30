@@ -2,18 +2,14 @@ use std::ffi::OsString;
 use std::process::ExitCode;
 
 use clap::builder::StyledStr;
-use clap::builder::styling::{Style, Styles};
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{CommandFactory, FromArgMatches, Parser};
 
 use crate::commands::Command;
+use crate::help;
 use crate::invocation::{Answer, Destination, Invocation};
 
 const HELP_WIDTH: usize = 100;
-
-/// How `help` and the Overview end, in place of the concise help's pointer to `help`.
-const OVERVIEW_FOOTER: &str =
-    "Use `gitserious help <COMMAND>` for more information on a specific command.";
 
 /// Clap's help template with the version above the description, a blank line between them.
 const CONCISE_TEMPLATE: &str = "\
@@ -68,16 +64,14 @@ where
         Err(error) => return rejected(error, &arguments),
     };
     if cli.print_help {
-        return Invocation::Answer(Answer::Print(printed(&HelpText::Concise.render(root()))));
+        return Invocation::Answer(Answer::Print(concise()));
     }
     if cli.print_version {
         return Invocation::Answer(Answer::Print(root().render_version()));
     }
     match cli.command {
-        Some(Command::Help { command }) => help(command, terminal),
-        None if !terminal => {
-            Invocation::Answer(Answer::Print(printed(&HelpText::Concise.render(root()))))
-        }
+        Some(Command::Help { command }) => documentation(command, terminal),
+        None if !terminal => Invocation::Answer(Answer::Print(concise())),
         None => Invocation::Open(Destination::Home),
         Some(Command::Init) => Invocation::Init,
         Some(Command::Config) => Invocation::Open(Destination::Config),
@@ -138,7 +132,7 @@ fn documented_command(arguments: &[OsString]) -> Option<&str> {
 }
 
 /// The command line as the CLI parses and prints it, where `help` takes only a command's name.
-fn root() -> clap::Command {
+pub(crate) fn root() -> clap::Command {
     let root = Cli::command();
     let names: Vec<String> = root
         .get_subcommands()
@@ -164,117 +158,39 @@ fn with_root_usage(root: clap::Command) -> clap::Command {
     root.override_usage(StyledStr::from(usage))
 }
 
-/// A help text the CLI prints and Help shows.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum HelpText<'a> {
-    /// What `-h` and `--help` print: the version, then the root's summary, which points to
-    /// `gitserious help`.
-    Concise,
-    /// What `help` prints and the Help Overview shows: the concise help, which points to each
-    /// command's documentation instead.
-    Overview,
-    /// What `help <command>` prints and the command's Help page shows.
-    Command(&'a str),
-}
-
-impl<'a> HelpText<'a> {
-    /// What `help [<command>]` documents.
-    fn documenting(command: Option<&'a str>) -> Self {
-        command.map_or(Self::Overview, Self::Command)
-    }
-
-    /// The text as `root` renders it.
-    fn render(self, mut root: clap::Command) -> StyledStr {
-        match self {
-            Self::Concise => root.help_template(CONCISE_TEMPLATE).render_help(),
-            Self::Overview => root.after_help(OVERVIEW_FOOTER).render_help(),
-            Self::Command(name) => {
-                root.build();
-                match root.find_subcommand_mut(name) {
-                    Some(command) => command.render_long_help(),
-                    None => root.render_long_help(),
-                }
-            }
-        }
-    }
+/// What `-h` and `--help` print: the version, then the root's summary, which points to
+/// `gitserious help`.
+fn concise() -> String {
+    let help = root().help_template(CONCISE_TEMPLATE).render_help();
+    format!("{}\n", help.to_string().trim_end())
 }
 
 /// Answers `help [<command>]`, its command one that exists, for a session whose stdin and stdout
 /// are both `terminal`s or not.
-fn help(command: Option<String>, terminal: bool) -> Invocation {
+fn documentation(command: Option<String>, terminal: bool) -> Invocation {
     if terminal {
         Invocation::Open(Destination::Help { command })
     } else {
-        Invocation::Answer(Answer::Print(printed(
-            &HelpText::documenting(command.as_deref()).render(root()),
+        Invocation::Answer(Answer::Print(help::print(
+            &help::documenting(command.as_deref()),
+            help_width(),
         )))
     }
 }
 
-/// Help as the CLI prints it: plain text ending in one newline.
-fn printed(help: &StyledStr) -> String {
-    format!("{}\n", help.to_string().trim_end())
+/// The width clap wraps help to: the terminal's, else `COLUMNS`, and at most 100.
+fn help_width() -> usize {
+    terminal_size::terminal_size()
+        .map(|(width, _)| usize::from(width.0))
+        .or_else(|| std::env::var("COLUMNS").ok()?.parse().ok())
+        .unwrap_or(HELP_WIDTH)
+        .min(HELP_WIDTH)
 }
 
 fn exit_code(code: i32) -> ExitCode {
     u8::try_from(code).map_or(ExitCode::FAILURE, ExitCode::from)
 }
 
-/// One page of the interactive Help: the overview, or a command's documentation.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpTopic {
-    pub title: String,
-    /// The command the topic documents; the overview documents none.
-    pub command: Option<String>,
-}
-
-/// The overview, then each command alphabetically, in the order Help lists them.
-#[must_use]
-pub fn help_topics() -> Vec<HelpTopic> {
-    let mut commands: Vec<String> = root()
-        .get_subcommands()
-        .map(|command| command.get_name().to_owned())
-        .collect();
-    commands.sort();
-    let overview = HelpTopic {
-        title: "Overview".to_owned(),
-        command: None,
-    };
-    std::iter::once(overview)
-        .chain(commands.into_iter().map(|command| HelpTopic {
-            title: capitalized(&command),
-            command: Some(command),
-        }))
-        .collect()
-}
-
-fn capitalized(name: &str) -> String {
-    let mut characters = name.chars();
-    characters.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(characters).collect()
-    })
-}
-
-/// What `help [<command>]` prints, wrapped to `width` columns with headings and names in SGR
-/// bold.
-#[must_use]
-pub fn styled_help(command: Option<&str>, width: u16) -> String {
-    HelpText::documenting(command)
-        .render(styled_root(width))
-        .ansi()
-        .to_string()
-}
-
-/// The root command as a terminal `width` columns wide renders it, names in bold.
-fn styled_root(width: u16) -> clap::Command {
-    const BOLD: Style = Style::new().bold();
-    // An explicit width bypasses `max_term_width`, so apply the CLI's cap here.
-    with_root_usage(
-        Cli::command()
-            .term_width(usize::from(width).min(HELP_WIDTH))
-            .styles(Styles::plain().header(BOLD).usage(BOLD).literal(BOLD)),
-    )
-}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -299,12 +215,12 @@ mod tests {
     }
 
     fn printed_long(command: Option<&str>) -> Invocation {
-        print(printed(&HelpText::documenting(command).render(root())))
+        print(help::print(&help::documenting(command), help_width()))
     }
 
     #[test]
     fn commands_select_a_destination_and_commit_does_not_author() {
-        let concise = print(printed(&HelpText::Concise.render(root())));
+        let concise = print(concise());
         let table = [
             (&[][..], [open(Destination::Home), concise]),
             (&["init"], [Invocation::Init, Invocation::Init]),
@@ -349,7 +265,7 @@ mod tests {
 
     #[test]
     fn the_root_help_and_version_flags_print_on_stdout_whatever_the_terminal() {
-        let concise = print(printed(&HelpText::Concise.render(root())));
+        let concise = print(concise());
         let version = print(format!("gitserious {}\n", env!("CARGO_PKG_VERSION")));
 
         for (flag, expected) in [
@@ -444,34 +360,5 @@ mod tests {
             commit.map(|usage| usage.to_string()).as_deref(),
             Some("Usage: gitserious commit")
         );
-    }
-
-    #[test]
-    fn help_lists_the_overview_then_every_command_once_alphabetically() {
-        let topics = help_topics();
-        let commands: Vec<&str> = topics
-            .iter()
-            .filter_map(|topic| topic.command.as_deref())
-            .collect();
-        let mut alphabetical = commands.clone();
-        alphabetical.sort_unstable();
-
-        assert_eq!(
-            topics.first(),
-            Some(&HelpTopic {
-                title: "Overview".to_owned(),
-                command: None,
-            })
-        );
-        assert_eq!(commands, alphabetical);
-        for command in root().get_subcommands() {
-            let name = command.get_name();
-            assert_eq!(
-                commands.iter().filter(|topic| **topic == name).count(),
-                1,
-                "{name} has one topic"
-            );
-        }
-        assert_eq!(topics.len(), root().get_subcommands().count() + 1);
     }
 }

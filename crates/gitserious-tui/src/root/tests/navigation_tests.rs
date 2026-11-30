@@ -44,10 +44,7 @@ fn root_wrap_palette_is_modal_and_help_scrolls_with_resize()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     let mut root = Root::new(InitialPage::Home, of(&services), &[]);
-    let help = vec![
-        HelpPage::new("Overview", None, |_| numbered(100)),
-        HelpPage::new("Config", Some("config"), |_| numbered(1)),
-    ];
+    let help = vec![numbered(None, 100), numbered(Some("config"), 1)];
     root.handle_event(key(KeyCode::BackTab), of(&services), &help);
     assert_eq!(root.section, Section::Help);
     root.handle_event(key(KeyCode::Down), of(&services), &help);

@@ -4,9 +4,10 @@
 
 mod cli;
 mod commands;
+pub mod help;
 mod invocation;
 mod output;
 
-pub use cli::{HelpTopic, help_topics, parse, styled_help};
+pub use cli::parse;
 pub use invocation::{Answer, Destination, Invocation};
 pub use output::{write_answer, write_error, write_init_outcome};
