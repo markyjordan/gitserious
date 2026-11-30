@@ -174,6 +174,75 @@ fn terminal_help_command_opens_the_tui_without_paging() -> Result<(), Box<dyn Er
     Ok(())
 }
 
+#[test]
+fn opting_out_of_the_tui_prints_help_on_a_terminal() -> Result<(), Box<dyn Error>> {
+    let temp = tempfile::tempdir()?;
+    let home = Home::new()?;
+    for arguments in [
+        ["help", "init"].as_slice(),
+        [].as_slice(),
+        ["-h"].as_slice(),
+        ["-V"].as_slice(),
+    ] {
+        let mut command = home.command(temp.path());
+        command.args(arguments).env("GITSERIOUS_NO_TUI", "1");
+        let mut session = Session::spawn(&command, Streams::Terminal)?;
+        assert!(session.finish()?.success(), "{arguments:?}");
+        let transcript = String::from_utf8(session.transcript().to_vec())?.replace("\r\n", "\n");
+        let printed = home
+            .command(temp.path())
+            .args(arguments)
+            .env("COLUMNS", "100")
+            .output()?;
+        assert_eq!(transcript, stdout(&printed), "{arguments:?}");
+        assert!(
+            !transcript.contains("\x1b[?1049h"),
+            "{arguments:?} entered the TUI"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn opting_out_of_the_tui_refuses_commit_and_config_on_a_terminal() -> Result<(), Box<dyn Error>> {
+    let temp = tempfile::tempdir()?;
+    let home = Home::new()?;
+    for (command, error) in [
+        ("commit", "error: commit requires an interactive terminal\n"),
+        (
+            "config",
+            "error: configuration editing requires an interactive terminal\n",
+        ),
+    ] {
+        let mut process = home.command(temp.path());
+        process.arg(command).env("GITSERIOUS_NO_TUI", "1");
+        let mut session = Session::spawn(&process, Streams::Terminal)?;
+        assert_eq!(session.finish()?.exit_code(), 1, "{command}");
+        let transcript = String::from_utf8(session.transcript().to_vec())?.replace("\r\n", "\n");
+        assert_eq!(transcript, error);
+    }
+    Ok(())
+}
+
+#[test]
+fn an_empty_or_zero_opt_out_still_opens_the_tui() -> Result<(), Box<dyn Error>> {
+    let temp = tempfile::tempdir()?;
+    let home = Home::new()?;
+    for value in ["", "0"] {
+        let mut command = home.command(temp.path());
+        command
+            .args(["help", "init"])
+            .env("GITSERIOUS_NO_TUI", value);
+        let mut session = Session::spawn(&command, Streams::Terminal)?;
+        session.wait_for(|screen| {
+            screen.alternate_screen() && screen.contents().contains("gitserious help: init")
+        })?;
+        session.send(b"q")?;
+        assert!(session.finish()?.success(), "{value:?}");
+    }
+    Ok(())
+}
+
 fn active_page(screen: &vt100::Screen, page: &str) -> bool {
     let row = screen.rows(0, screen.size().1).next().unwrap_or_default();
     row.find(page)
