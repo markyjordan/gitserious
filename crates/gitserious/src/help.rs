@@ -6,8 +6,9 @@ pub fn help_pages() -> Vec<HelpPage> {
     help_topics()
         .into_iter()
         .map(|topic| {
-            HelpPage::styled(topic.title, topic.command, move |width| {
-                styled_help(topic.command, width)
+            let command = topic.command.clone();
+            HelpPage::styled(topic.title, topic.command.as_deref(), move |width| {
+                styled_help(command.as_deref(), width)
             })
         })
         .collect()

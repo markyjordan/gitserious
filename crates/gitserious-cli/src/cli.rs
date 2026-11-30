@@ -221,38 +221,38 @@ fn exit_code(code: i32) -> ExitCode {
 }
 
 /// One page of the interactive Help: the overview, or a command's documentation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HelpTopic {
-    pub title: &'static str,
+    pub title: String,
     /// The command the topic documents; the overview documents none.
-    pub command: Option<&'static str>,
+    pub command: Option<String>,
 }
 
 /// The overview, then each command alphabetically, in the order Help lists them.
 #[must_use]
-pub const fn help_topics() -> [HelpTopic; 5] {
-    [
-        HelpTopic {
-            title: "Overview",
-            command: None,
-        },
-        HelpTopic {
-            title: "Commit",
-            command: Some("commit"),
-        },
-        HelpTopic {
-            title: "Config",
-            command: Some("config"),
-        },
-        HelpTopic {
-            title: "Help",
-            command: Some("help"),
-        },
-        HelpTopic {
-            title: "Init",
-            command: Some("init"),
-        },
-    ]
+pub fn help_topics() -> Vec<HelpTopic> {
+    let mut commands: Vec<String> = root()
+        .get_subcommands()
+        .map(|command| command.get_name().to_owned())
+        .collect();
+    commands.sort();
+    let overview = HelpTopic {
+        title: "Overview".to_owned(),
+        command: None,
+    };
+    std::iter::once(overview)
+        .chain(commands.into_iter().map(|command| HelpTopic {
+            title: capitalized(&command),
+            command: Some(command),
+        }))
+        .collect()
+}
+
+fn capitalized(name: &str) -> String {
+    let mut characters = name.chars();
+    characters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(characters).collect()
+    })
 }
 
 /// What `help [<command>]` prints, wrapped to `width` columns with headings and names in SGR
