@@ -12,6 +12,18 @@ pub enum Destination {
     },
 }
 
+impl Destination {
+    /// Why this destination cannot open outside an interactive terminal.
+    #[must_use]
+    pub const fn requires_terminal(&self) -> &'static str {
+        match self {
+            Self::Config => "configuration editing requires an interactive terminal",
+            Self::Commit => "commit requires an interactive terminal",
+            Self::Home | Self::Help { .. } => "interactive shell requires an interactive terminal",
+        }
+    }
+}
+
 /// What an argument list asks gitserious to do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Invocation {

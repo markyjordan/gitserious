@@ -49,8 +49,8 @@ struct Cli {
     command: Option<Command>,
 }
 
-/// Parses `arguments` for a session whose stdin and stdout are both `terminal`s or not.
-pub fn parse<I, T>(arguments: I, terminal: bool) -> Invocation
+/// Parses `arguments` for a session that may open the TUI when `interactive`.
+pub fn parse<I, T>(arguments: I, interactive: bool) -> Invocation
 where
     I: IntoIterator<Item = T>,
     T: Into<OsString> + Clone,
@@ -70,8 +70,8 @@ where
         return Invocation::Answer(Answer::Print(root().render_version()));
     }
     match cli.command {
-        Some(Command::Help { command }) => documentation(command, terminal),
-        None if !terminal => Invocation::Answer(Answer::Print(concise())),
+        Some(Command::Help { command }) => documentation(command, interactive),
+        None if !interactive => Invocation::Answer(Answer::Print(concise())),
         None => Invocation::Open(Destination::Home),
         Some(Command::Init) => Invocation::Init,
         Some(Command::Config) => Invocation::Open(Destination::Config),
@@ -165,10 +165,10 @@ fn concise() -> String {
     format!("{}\n", help.to_string().trim_end())
 }
 
-/// Answers `help [<command>]`, its command one that exists, for a session whose stdin and stdout
-/// are both `terminal`s or not.
-fn documentation(command: Option<String>, terminal: bool) -> Invocation {
-    if terminal {
+/// Answers `help [<command>]`, its command one that exists, for a session that may open the TUI
+/// when `interactive`.
+fn documentation(command: Option<String>, interactive: bool) -> Invocation {
+    if interactive {
         Invocation::Open(Destination::Help { command })
     } else {
         Invocation::Answer(Answer::Print(help::print(

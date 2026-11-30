@@ -117,7 +117,8 @@ impl Home {
             .env("XDG_CONFIG_HOME", self.config_home())
             .env("XDG_DATA_HOME", self.root.path().join("data"))
             .env("XDG_STATE_HOME", self.root.path().join("state"))
-            .env("XDG_CACHE_HOME", self.root.path().join("cache"));
+            .env("XDG_CACHE_HOME", self.root.path().join("cache"))
+            .env_remove("GITSERIOUS_NO_TUI");
         isolate_git(&mut command);
         command
     }
