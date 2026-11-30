@@ -3,50 +3,21 @@ use ratatui::crossterm::event::{KeyCode, MouseButton, MouseEvent, MouseEventKind
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Padding, Paragraph};
+use ratatui::widgets::{Block, Borders, Paragraph};
 
 use crate::theme::theme;
 
 mod page;
+mod pager;
 
 pub use page::{HelpBody, HelpEntry, HelpPage, HelpSection};
+use pager::Pager;
 
 /// The labels of the digit keys that jump to a page, by page count.
 const JUMP: [&str; 9] = ["1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "1-9"];
 
 /// The widest a page wraps, however wide the frame.
 const PAGE_WIDTH: u16 = 80;
-
-/// A cell of the page: its line from the top of the page, then its column.
-type Cell = (usize, u16);
-
-/// What the mouse holds of the page's text.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-enum Selection {
-    #[default]
-    None,
-    /// Pressed on a cell and not yet dragged, which selects nothing.
-    Pressed(Cell),
-    /// Dragged from `anchor` to `head`, which selects both and every cell between them, and
-    /// `copied` since.
-    Spans {
-        anchor: Cell,
-        head: Cell,
-        copied: bool,
-    },
-}
-
-impl Selection {
-    /// Whether the page's `cell` is selected.
-    fn contains(self, cell: Cell) -> bool {
-        match self {
-            Self::Spans { anchor, head, .. } => {
-                (anchor.min(head)..=anchor.max(head)).contains(&cell)
-            }
-            Self::None | Self::Pressed(_) => false,
-        }
-    }
-}
 
 /// Where Help's keys go.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -58,23 +29,15 @@ enum HelpFocus {
     Reading,
 }
 
-/// The Help section's pages, chosen page, reading position, and focus.
+/// The Help section's pages, chosen page, focus, and the pager that reads it.
 #[derive(Debug, Default)]
 pub(crate) struct HelpView {
     pages: Vec<HelpPage>,
     page: usize,
-    scroll: u16,
     focus: HelpFocus,
     /// Sidebar rows from the last render, for mouse hits.
     rows: Vec<Rect>,
-    /// Content rows visible in the last render, which one page key moves.
-    height: u16,
-    /// The page beside the rule in the last render, for mouse hits.
-    pane: Rect,
-    /// Where the last render drew the page's text, and the text of each line.
-    text: Rect,
-    lines: Vec<String>,
-    selection: Selection,
+    pager: Pager,
 }
 
 impl HelpView {
@@ -106,8 +69,7 @@ impl HelpView {
     fn select(&mut self, page: usize) {
         if page != self.page {
             self.page = page;
-            self.scroll = 0;
-            self.selection = Selection::None;
+            self.pager.reset();
         }
     }
 
@@ -116,7 +78,6 @@ impl HelpView {
         let Some(last) = count.checked_sub(1) else {
             return;
         };
-        let screen = self.height.max(1);
         match (self.focus, code) {
             (HelpFocus::Pages, KeyCode::Up) => self.select(self.page.saturating_sub(1)),
             (HelpFocus::Pages, KeyCode::Down) => self.select((self.page + 1).min(last)),
@@ -133,66 +94,21 @@ impl HelpView {
                 self.focus = HelpFocus::Reading;
             }
             (HelpFocus::Reading, KeyCode::Left) => self.focus = HelpFocus::Pages,
-            (HelpFocus::Reading, KeyCode::Up) => self.scroll = self.scroll.saturating_sub(1),
-            (HelpFocus::Reading, KeyCode::Down) => self.scroll = self.scroll.saturating_add(1),
-            (HelpFocus::Reading, KeyCode::PageUp) => {
-                self.scroll = self.scroll.saturating_sub(screen);
-            }
-            (HelpFocus::Reading, KeyCode::PageDown) => {
-                self.scroll = self.scroll.saturating_add(screen);
-            }
-            _ => {}
+            (HelpFocus::Reading, code) => self.pager.key(code),
+            (HelpFocus::Pages, _) => {}
         }
     }
 
-    /// A press on the page starts a selection and reads it; one on the rail chooses a page.
-    /// Dragging selects, and dragging past the top or bottom scrolls a line.
+    /// A press on the page reads it, and one on the rail chooses a page. The pager selects.
     pub(crate) fn mouse(&mut self, mouse: MouseEvent) {
-        let (column, row) = (mouse.column, mouse.row);
-        match (mouse.kind, self.selection) {
-            (MouseEventKind::Down(MouseButton::Left), _) => {
-                if self.pane.contains((column, row).into()) {
-                    self.selection = Selection::Pressed(self.cell(column, row));
-                    self.focus = HelpFocus::Reading;
-                } else {
-                    self.selection = Selection::None;
-                    self.click(column, row);
-                }
+        if mouse.kind == MouseEventKind::Down(MouseButton::Left) {
+            if self.pager.contains(mouse.column, mouse.row) {
+                self.focus = HelpFocus::Reading;
+            } else {
+                self.click(mouse.column, mouse.row);
             }
-            (
-                MouseEventKind::Drag(MouseButton::Left),
-                Selection::Pressed(anchor) | Selection::Spans { anchor, .. },
-            ) => {
-                let head = self.cell(column, row);
-                self.selection = Selection::Spans {
-                    anchor,
-                    head,
-                    copied: false,
-                };
-            }
-            (MouseEventKind::Up(MouseButton::Left), Selection::Pressed(_)) => {
-                self.selection = Selection::None;
-            }
-            _ => {}
         }
-    }
-
-    /// The page cell nearest `column` and `row`, after scrolling a line toward a row past the
-    /// text's top or bottom.
-    fn cell(&mut self, column: u16, row: u16) -> Cell {
-        let text = self.text;
-        let last = text.bottom().saturating_sub(1).max(text.y);
-        let maximum = self.lines.len().saturating_sub(usize::from(text.height));
-        if row < text.y {
-            self.scroll = self.scroll.saturating_sub(1);
-        } else if row > last {
-            self.scroll = (self.scroll + 1).min(u16::try_from(maximum).unwrap_or(u16::MAX));
-        }
-        let right = text.right().saturating_sub(1).max(text.x);
-        (
-            usize::from(self.scroll + (row.clamp(text.y, last) - text.y)),
-            column.clamp(text.x, right) - text.x,
-        )
+        self.pager.mouse(mouse);
     }
 
     fn click(&mut self, column: u16, row: u16) {
@@ -208,44 +124,10 @@ impl HelpView {
 
     /// The selected text, one line per page line, which marks the selection copied.
     pub(crate) fn copy(&mut self) -> Option<String> {
-        let Selection::Spans {
-            anchor,
-            head,
-            copied,
-        } = &mut self.selection
-        else {
-            return None;
-        };
-        let ((first, start), (last, end)) = (*anchor.min(head), *anchor.max(head));
-        *copied = true;
-        let text = (first..=last).map(|line| {
-            let from = if line == first { start } else { 0 };
-            let to = if line == last { end } else { u16::MAX };
-            let mut column = 0;
-            let mut selected = String::new();
-            for character in self
-                .lines
-                .get(line)
-                .into_iter()
-                .flat_map(|text| text.chars())
-            {
-                if (from..=to).contains(&column) {
-                    selected.push(character);
-                }
-                let width = Span::raw(character.to_string()).width();
-                column = column.saturating_add(u16::try_from(width).unwrap_or(u16::MAX));
-            }
-            selected
-        });
-        Some(text.collect::<Vec<_>>().join("\n"))
+        self.pager.copy()
     }
 
     pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        let copy = match self.selection {
-            Selection::Spans { copied: false, .. } => Some(("ctrl+c", "copy")),
-            Selection::Spans { copied: true, .. } => Some(("ctrl+c", "copied")),
-            Selection::None | Selection::Pressed(_) => None,
-        };
         let mut hints: Vec<_> = match self.focus {
             HelpFocus::Pages => [("→", "read"), ("↑↓", "pages")]
                 .into_iter()
@@ -257,9 +139,13 @@ impl HelpView {
                         .map(|last| (JUMP[last], "jump")),
                 )
                 .collect(),
-            HelpFocus::Reading => vec![("↑↓", "scroll"), ("pgup/pgdn", "screen"), ("←", "pages")],
+            HelpFocus::Reading => {
+                let mut hints = self.pager.hints();
+                hints.push(("←", "pages"));
+                hints
+            }
         };
-        hints.extend(copy);
+        hints.extend(self.pager.copy_hint());
         hints
     }
 
@@ -311,40 +197,22 @@ impl HelpView {
         }
         frame.render_widget(Block::new().borders(Borders::LEFT).border_style(dim), rule);
 
-        let area = Block::new()
-            .padding(Padding::new(1, 1, 1, 0))
-            .inner(content);
-        self.height = area.height;
-        self.pane = content;
-        self.text = area;
-        let Some(page) = self.pages.get(self.page) else {
-            return;
-        };
-        let top = match &page.topic {
-            Some(command) => Line::from(vec![
-                Span::styled("gitserious help: ", dim),
-                Span::styled(command.as_str(), text),
-            ]),
-            None => Line::styled("gitserious help", dim),
-        };
-        let mut lines = vec![top, Line::default()];
-        lines.extend(page.lines(area.width.min(PAGE_WIDTH)));
-        let maximum = lines.len().saturating_sub(usize::from(area.height));
-        self.scroll = self.scroll.min(u16::try_from(maximum).unwrap_or(u16::MAX));
-        self.lines = lines.iter().map(ToString::to_string).collect();
-        frame.render_widget(Paragraph::new(lines).scroll((self.scroll, 0)), area);
-        let buffer = frame.buffer_mut();
-        for (row, y) in (usize::from(self.scroll)..).zip(area.y..area.bottom()) {
-            let width = self
-                .lines
-                .get(row)
-                .map_or(0, |line| Span::raw(line).width());
-            for (column, x) in (0..).zip(area.x..area.right()) {
-                if usize::from(column) < width && self.selection.contains((row, column)) {
-                    buffer[(x, y)].modifier.insert(Modifier::REVERSED);
-                }
-            }
-        }
+        let page = self.pages.get(self.page);
+        self.pager.render(frame, content, |width| {
+            let Some(page) = page else {
+                return Vec::new();
+            };
+            let top = match &page.topic {
+                Some(command) => Line::from(vec![
+                    Span::styled("gitserious help: ", dim),
+                    Span::styled(command.as_str(), text),
+                ]),
+                None => Line::styled("gitserious help", dim),
+            };
+            let mut lines = vec![top, Line::default()];
+            lines.extend(page.lines(width.min(PAGE_WIDTH)));
+            lines
+        });
     }
 }
 
@@ -357,4 +225,46 @@ fn title(page: &HelpPage) -> String {
     characters.next().map_or_else(String::new, |first| {
         first.to_uppercase().chain(characters).collect()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    fn sources(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(directory)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                found.extend(sources(&path)?);
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                found.push(path);
+            }
+        }
+        Ok(found)
+    }
+
+    /// The pager moves to `shared/components/` once a second feature reads with it, which
+    /// stays a plain move only while it names nothing in Help.
+    #[test]
+    fn the_pager_uses_nothing_from_help() -> Result<(), Box<dyn std::error::Error>> {
+        let pager = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/help/pager");
+        let sources = sources(&pager)?;
+        assert!(sources.contains(&pager.join("mod.rs")), "{sources:?}");
+        for source in sources {
+            let text = std::fs::read_to_string(&source)?;
+            let mut paths = vec!["crate::help", "super::super"];
+            if source == pager.join("mod.rs") {
+                paths.push("super::");
+            }
+            for path in paths {
+                assert!(
+                    !text.contains(path),
+                    "{} names `{path}`; pass the pager what it needs from Help instead",
+                    source.display()
+                );
+            }
+        }
+        Ok(())
+    }
 }
