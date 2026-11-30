@@ -40,9 +40,31 @@ impl Drop for InputModes {
     }
 }
 
+/// Ends the process on a terminal hangup even when the launcher ignored SIGHUP. crossterm 0.29
+/// rereads a hung-up terminal forever instead of returning an error, so the session loop would
+/// spin at full CPU. Nothing is left to restore on a terminal that is gone.
+#[cfg(unix)]
+struct Hangup(signal_hook::SigId);
+#[cfg(unix)]
+impl Hangup {
+    fn watch() -> io::Result<Self> {
+        let always = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+        signal_hook::flag::register_conditional_default(signal_hook::consts::SIGHUP, always)
+            .map(Self)
+    }
+}
+#[cfg(unix)]
+impl Drop for Hangup {
+    fn drop(&mut self) {
+        signal_hook::low_level::unregister(self.0);
+    }
+}
+
 pub(crate) fn run<T>(
     operation: impl FnOnce(&mut DefaultTerminal) -> io::Result<T>,
 ) -> io::Result<T> {
+    #[cfg(unix)]
+    let _hangup = Hangup::watch()?;
     ratatui::run(|terminal| {
         let _modes = InputModes::enable()?;
         operation(terminal)

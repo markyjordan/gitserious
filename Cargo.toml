@@ -30,6 +30,7 @@ gitserious-fs = { path = "crates/gitserious-fs", version = "0.1.0" }
 gitserious-tui = { path = "crates/gitserious-tui", version = "0.1.0" }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 serde = { version = "1.0.229", features = ["derive"] }
+signal-hook = { version = "0.3.18", default-features = false }
 sha2 = { version = "0.11.0", default-features = false }
 tempfile = "3.27.0"
 terminal_size = "0.4.4"
