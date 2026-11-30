@@ -62,14 +62,15 @@ impl Root {
             return self.config_event(event, capabilities);
         }
         if let Event::Mouse(mouse) = &event
-            && mouse.kind == MouseEventKind::Down(MouseButton::Left)
             && !self.too_small
         {
-            if let Some(section) = self.tabs.at(mouse.column, mouse.row) {
+            if mouse.kind == MouseEventKind::Down(MouseButton::Left)
+                && let Some(section) = self.tabs.at(mouse.column, mouse.row)
+            {
                 return self.execute(Action::Select(section), capabilities);
             }
             if self.section == Section::Help {
-                self.help.click(mouse.column, mouse.row);
+                self.help.mouse(*mouse);
             }
         }
         if let Event::Key(key) = &event {

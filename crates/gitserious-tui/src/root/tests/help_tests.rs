@@ -507,3 +507,183 @@ fn returning_to_help_starts_in_the_sidebar_on_the_page_left_last()
     );
     Ok(())
 }
+
+fn mouse(kind: MouseEventKind, (column, row): (u16, u16)) -> Event {
+    Event::Mouse(event::MouseEvent {
+        kind,
+        column,
+        row,
+        modifiers: KeyModifiers::NONE,
+    })
+}
+
+/// The reversed text on each row that has some.
+fn highlighted(terminal: &Terminal<TestBackend>) -> Vec<String> {
+    let buffer = terminal.backend().buffer();
+    (0..buffer.area.height)
+        .map(|y| {
+            (0..buffer.area.width)
+                .map(|x| &buffer[(x, y)])
+                .filter(|cell| cell.modifier.contains(Modifier::REVERSED))
+                .map(ratatui::buffer::Cell::symbol)
+                .collect::<String>()
+        })
+        .filter(|row| !row.is_empty())
+        .collect()
+}
+
+#[test]
+fn dragging_across_the_page_selects_its_text_but_not_the_rail()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+    let help = pages(100);
+    root.handle_event(key(KeyCode::BackTab), of(&services), &help);
+    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    terminal.draw(|frame| root.render(frame, &help))?;
+    let (x, y) = position(&terminal, "line 1").ok_or("missing page")?;
+
+    for event in [
+        mouse(MouseEventKind::Down(MouseButton::Left), (x + 2, y)),
+        mouse(MouseEventKind::Drag(MouseButton::Left), (0, y + 1)),
+        mouse(MouseEventKind::Drag(MouseButton::Left), (x + 3, y + 2)),
+        mouse(MouseEventKind::Up(MouseButton::Left), (x + 3, y + 2)),
+    ] {
+        root.handle_event(event, of(&services), &help);
+    }
+    terminal.draw(|frame| root.render(frame, &help))?;
+
+    assert_eq!(highlighted(&terminal), ["ne 1", "line 2", "line"]);
+    assert!(
+        footer(&terminal).starts_with(" ↑↓ scroll "),
+        "pressing the page reads it: {}",
+        footer(&terminal)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_press_without_a_drag_selects_nothing_and_clears_the_selection()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+    let help = pages(100);
+    root.handle_event(key(KeyCode::BackTab), of(&services), &help);
+    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    terminal.draw(|frame| root.render(frame, &help))?;
+    let (x, y) = position(&terminal, "line 1").ok_or("missing page")?;
+    root.handle_event(
+        mouse(MouseEventKind::Down(MouseButton::Left), (x, y)),
+        of(&services),
+        &help,
+    );
+    terminal.draw(|frame| root.render(frame, &help))?;
+    assert!(highlighted(&terminal).is_empty(), "a press alone");
+    root.handle_event(
+        mouse(MouseEventKind::Drag(MouseButton::Left), (x + 5, y)),
+        of(&services),
+        &help,
+    );
+    terminal.draw(|frame| root.render(frame, &help))?;
+    assert_eq!(highlighted(&terminal), ["line 1"]);
+
+    for event in [
+        mouse(MouseEventKind::Up(MouseButton::Left), (x + 5, y)),
+        mouse(MouseEventKind::Down(MouseButton::Left), (x + 1, y + 3)),
+        mouse(MouseEventKind::Up(MouseButton::Left), (x + 1, y + 3)),
+    ] {
+        root.handle_event(event, of(&services), &help);
+    }
+    terminal.draw(|frame| root.render(frame, &help))?;
+    assert!(highlighted(&terminal).is_empty(), "a press on the page");
+
+    let rail = position(&terminal, "1  Overview").ok_or("missing rail")?;
+    for event in [
+        mouse(MouseEventKind::Down(MouseButton::Left), (x, y)),
+        mouse(MouseEventKind::Drag(MouseButton::Left), (x + 5, y)),
+        mouse(MouseEventKind::Up(MouseButton::Left), (x + 5, y)),
+        mouse(MouseEventKind::Down(MouseButton::Left), rail),
+        mouse(MouseEventKind::Up(MouseButton::Left), rail),
+    ] {
+        root.handle_event(event, of(&services), &help);
+    }
+    terminal.draw(|frame| root.render(frame, &help))?;
+    assert!(
+        highlighted(&terminal).is_empty(),
+        "a press on the open page's row"
+    );
+    Ok(())
+}
+
+#[test]
+fn dragging_past_the_bottom_scrolls_and_keeps_selecting() -> Result<(), Box<dyn std::error::Error>>
+{
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+    let help = pages(100);
+    root.handle_event(key(KeyCode::BackTab), of(&services), &help);
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
+    terminal.draw(|frame| root.render(frame, &help))?;
+    let (x, y) = position(&terminal, "line 1").ok_or("missing page")?;
+
+    root.handle_event(
+        mouse(MouseEventKind::Down(MouseButton::Left), (x, y)),
+        of(&services),
+        &help,
+    );
+    for _ in 0..3 {
+        root.handle_event(
+            mouse(
+                MouseEventKind::Drag(MouseButton::Left),
+                (x + 6, MINIMUM_HEIGHT - 1),
+            ),
+            of(&services),
+            &help,
+        );
+        terminal.draw(|frame| root.render(frame, &help))?;
+    }
+
+    assert_eq!(
+        top(&terminal).as_deref(),
+        Some("line 4"),
+        "scrolled 3 lines"
+    );
+    let rows = highlighted(&terminal);
+    assert_eq!(rows.first().map(String::as_str), Some("line 4"));
+    assert!(rows.iter().all(|row| row.starts_with("line ")), "{rows:?}");
+    let last = rows.last().ok_or("nothing selected")?;
+    assert!(
+        rendered(&terminal)
+            .lines()
+            .nth(usize::from(MINIMUM_HEIGHT - FOOTER_HEIGHT - 1))
+            .is_some_and(|row| row.contains(last.as_str())),
+        "the selection reaches the last row of text: {rows:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn choosing_another_page_clears_the_selection() -> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+    let help = pages(100);
+    root.handle_event(key(KeyCode::BackTab), of(&services), &help);
+    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    terminal.draw(|frame| root.render(frame, &help))?;
+    let (x, y) = position(&terminal, "line 1").ok_or("missing page")?;
+    for event in [
+        mouse(MouseEventKind::Down(MouseButton::Left), (x, y)),
+        mouse(MouseEventKind::Drag(MouseButton::Left), (x + 5, y)),
+        mouse(MouseEventKind::Up(MouseButton::Left), (x + 5, y)),
+        key(KeyCode::Left),
+        key(KeyCode::Down),
+        key(KeyCode::Up),
+    ] {
+        root.handle_event(event, of(&services), &help);
+    }
+    terminal.draw(|frame| root.render(frame, &help))?;
+
+    assert_eq!(top(&terminal).as_deref(), Some("line 1"));
+    assert!(highlighted(&terminal).is_empty());
+    Ok(())
+}

@@ -1,5 +1,5 @@
 use ratatui::Frame;
-use ratatui::crossterm::event::KeyCode;
+use ratatui::crossterm::event::{KeyCode, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -18,6 +18,30 @@ const JUMP: [&str; 9] = ["1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "
 
 /// The widest a page wraps, however wide the frame.
 const PAGE_WIDTH: u16 = 80;
+
+/// A cell of the page: its line from the top of the page, then its column.
+type Cell = (usize, u16);
+
+/// What the mouse holds of the page's text.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+enum Selection {
+    #[default]
+    None,
+    /// Pressed on a cell and not yet dragged, which selects nothing.
+    Pressed(Cell),
+    /// Dragged from `anchor` to `head`, which selects both and every cell between them.
+    Spans { anchor: Cell, head: Cell },
+}
+
+impl Selection {
+    /// Whether the page's `cell` is selected.
+    fn contains(self, cell: Cell) -> bool {
+        match self {
+            Self::Spans { anchor, head } => (anchor.min(head)..=anchor.max(head)).contains(&cell),
+            Self::None | Self::Pressed(_) => false,
+        }
+    }
+}
 
 /// Where Help's keys go.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -39,6 +63,12 @@ pub(crate) struct HelpView {
     rows: Vec<Rect>,
     /// Content rows visible in the last render, which one page key moves.
     height: u16,
+    /// The page beside the rule in the last render, for mouse hits.
+    pane: Rect,
+    /// Where the last render drew the page's text, and the text of each line.
+    text: Rect,
+    lines: Vec<String>,
+    selection: Selection,
 }
 
 impl HelpView {
@@ -59,6 +89,7 @@ impl HelpView {
         if page != self.page {
             self.page = page;
             self.scroll = 0;
+            self.selection = Selection::None;
         }
     }
 
@@ -95,7 +126,53 @@ impl HelpView {
         }
     }
 
-    pub(crate) fn click(&mut self, column: u16, row: u16) {
+    /// A press on the page starts a selection and reads it; one on the rail chooses a page.
+    /// Dragging selects, and dragging past the top or bottom scrolls a line.
+    pub(crate) fn mouse(&mut self, mouse: MouseEvent) {
+        let (column, row) = (mouse.column, mouse.row);
+        match (mouse.kind, self.selection) {
+            (MouseEventKind::Down(MouseButton::Left), _) => {
+                if self.pane.contains((column, row).into()) {
+                    self.selection = Selection::Pressed(self.cell(column, row));
+                    self.focus = HelpFocus::Reading;
+                } else {
+                    self.selection = Selection::None;
+                    self.click(column, row);
+                }
+            }
+            (
+                MouseEventKind::Drag(MouseButton::Left),
+                Selection::Pressed(anchor) | Selection::Spans { anchor, .. },
+            ) => {
+                let head = self.cell(column, row);
+                self.selection = Selection::Spans { anchor, head };
+            }
+            (MouseEventKind::Up(MouseButton::Left), Selection::Pressed(_)) => {
+                self.selection = Selection::None;
+            }
+            _ => {}
+        }
+    }
+
+    /// The page cell nearest `column` and `row`, after scrolling a line toward a row past the
+    /// text's top or bottom.
+    fn cell(&mut self, column: u16, row: u16) -> Cell {
+        let text = self.text;
+        let last = text.bottom().saturating_sub(1).max(text.y);
+        let maximum = self.lines.len().saturating_sub(usize::from(text.height));
+        if row < text.y {
+            self.scroll = self.scroll.saturating_sub(1);
+        } else if row > last {
+            self.scroll = (self.scroll + 1).min(u16::try_from(maximum).unwrap_or(u16::MAX));
+        }
+        let right = text.right().saturating_sub(1).max(text.x);
+        (
+            usize::from(self.scroll + (row.clamp(text.y, last) - text.y)),
+            column.clamp(text.x, right) - text.x,
+        )
+    }
+
+    fn click(&mut self, column: u16, row: u16) {
         if let Some(page) = self
             .rows
             .iter()
@@ -172,6 +249,8 @@ impl HelpView {
             .padding(Padding::new(1, 1, 1, 0))
             .inner(content);
         self.height = area.height;
+        self.pane = content;
+        self.text = area;
         let Some(page) = pages.get(self.page) else {
             return;
         };
@@ -205,6 +284,19 @@ impl HelpView {
         }));
         let maximum = lines.len().saturating_sub(usize::from(area.height));
         self.scroll = self.scroll.min(u16::try_from(maximum).unwrap_or(u16::MAX));
+        self.lines = lines.iter().map(ToString::to_string).collect();
         frame.render_widget(Paragraph::new(lines).scroll((self.scroll, 0)), area);
+        let buffer = frame.buffer_mut();
+        for (row, y) in (usize::from(self.scroll)..).zip(area.y..area.bottom()) {
+            let width = self
+                .lines
+                .get(row)
+                .map_or(0, |line| Span::raw(line).width());
+            for (column, x) in (0..).zip(area.x..area.right()) {
+                if usize::from(column) < width && self.selection.contains((row, column)) {
+                    buffer[(x, y)].modifier.insert(Modifier::REVERSED);
+                }
+            }
+        }
     }
 }
