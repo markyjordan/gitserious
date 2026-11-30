@@ -176,3 +176,104 @@ fn find(lines: &[String], query: &str) -> Vec<Match> {
     }
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Match, Search};
+
+    fn lines(text: &[&str]) -> Vec<String> {
+        text.iter().map(|line| (*line).to_owned()).collect()
+    }
+
+    fn matches(search: &Search) -> Vec<Match> {
+        search.matches().map(|(found, _)| found.clone()).collect()
+    }
+
+    fn current(search: &Search) -> Option<Match> {
+        search.current().cloned()
+    }
+
+    #[test]
+    fn a_lowercase_query_ignores_case_and_an_uppercase_letter_makes_it_exact() {
+        let text = lines(&["Library library LIBRARY"]);
+        let all = Search::open("library".into(), &text, 0);
+        assert_eq!(matches(&all), [(0, 0..7), (0, 8..15), (0, 16..23)]);
+        let exact = Search::open("Library".into(), &text, 0);
+        assert_eq!(matches(&exact), [(0, 0..7)]);
+    }
+
+    #[test]
+    fn every_match_is_found_in_reading_order_in_screen_cells() {
+        let text = lines(&["aa aa", "", "→ aaa", "none"]);
+        let search = Search::open("aa".into(), &text, 0);
+        assert_eq!(
+            matches(&search),
+            [(0, 0..2), (0, 3..5), (2, 2..4)],
+            "matches do not overlap, and the arrow takes one cell"
+        );
+        assert!(matches(&Search::open("zz".into(), &text, 0)).is_empty());
+    }
+
+    #[test]
+    fn a_search_starts_at_the_first_match_from_its_line_and_wraps_to_the_first() {
+        let text = lines(&["one", "two", "one", "two"]);
+        assert_eq!(
+            current(&Search::open("one".into(), &text, 1)),
+            Some((2, 0..3))
+        );
+        assert_eq!(
+            current(&Search::open("one".into(), &text, 3)),
+            Some((0, 0..3)),
+            "no match below wraps to the first"
+        );
+    }
+
+    #[test]
+    fn next_wraps_from_the_last_match_to_the_first_and_previous_back() {
+        let text = lines(&["one", "two", "one", "one"]);
+        let mut search = Search::open("one".into(), &text, 0);
+        let mut visited = Vec::new();
+        for _ in 0..4 {
+            visited.push(current(&search));
+            search.step(true);
+        }
+        assert_eq!(
+            visited,
+            [
+                Some((0, 0..3)),
+                Some((2, 0..3)),
+                Some((3, 0..3)),
+                Some((0, 0..3))
+            ]
+        );
+        search.step(false);
+        assert_eq!(current(&search), Some((0, 0..3)), "back from the second");
+        search.step(false);
+        assert_eq!(
+            current(&search),
+            Some((3, 0..3)),
+            "previous wraps from the first match to the last"
+        );
+    }
+
+    #[test]
+    fn an_empty_query_closes_the_search() {
+        let search = Search::open(String::new(), &lines(&["text"]), 0);
+        assert!(matches!(search, Search::Closed));
+    }
+
+    #[test]
+    fn rewrapped_lines_move_the_matches_and_keep_the_current_place() {
+        let mut search = Search::open("cat".into(), &lines(&["a cat and a cat"]), 0);
+        search.step(true);
+        search.rematch(&lines(&["a cat and", "a cat"]));
+        assert_eq!(matches(&search), [(0, 2..5), (1, 2..5)]);
+        assert_eq!(current(&search), Some((1, 2..5)), "still the second match");
+        search.rematch(&lines(&["a cat and a dog"]));
+        assert_eq!(
+            current(&search),
+            Some((0, 2..5)),
+            "a lost match leaves the last one current"
+        );
+    }
+}

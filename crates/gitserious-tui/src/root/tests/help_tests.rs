@@ -731,3 +731,245 @@ fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
     );
     Ok(())
 }
+
+/// The text on each row drawn on `background`.
+fn on(terminal: &Terminal<TestBackend>, background: ratatui::style::Color) -> Vec<String> {
+    let buffer = terminal.backend().buffer();
+    (0..buffer.area.height)
+        .map(|y| {
+            (0..buffer.area.width)
+                .map(|x| &buffer[(x, y)])
+                .filter(|cell| cell.bg == background)
+                .map(ratatui::buffer::Cell::symbol)
+                .collect::<String>()
+        })
+        .filter(|row| !row.is_empty())
+        .collect()
+}
+
+/// The row of the first cell drawn on `background`.
+fn on_row(terminal: &Terminal<TestBackend>, background: ratatui::style::Color) -> Option<u16> {
+    let buffer = terminal.backend().buffer();
+    (0..buffer.area.height)
+        .find(|&y| (0..buffer.area.width).any(|x| buffer[(x, y)].bg == background))
+}
+
+/// Help reading the overview of `pages(lines)` on a 100 by 30 terminal.
+fn reading(lines: usize) -> Result<(Root, Terminal<TestBackend>), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), pages(lines));
+    root.handle_event(key(KeyCode::BackTab), of(&services));
+    root.handle_event(key(KeyCode::Right), of(&services));
+    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    terminal.draw(|frame| root.render(frame))?;
+    Ok((root, terminal))
+}
+
+/// Opens a search, types `query` and searches with enter.
+fn search(root: &mut Root, query: &str) {
+    let services = Services;
+    root.handle_event(key(KeyCode::Char('/')), of(&services));
+    for character in query.chars() {
+        root.handle_event(key(KeyCode::Char(character)), of(&services));
+    }
+    root.handle_event(key(KeyCode::Enter), of(&services));
+}
+
+#[test]
+fn a_search_highlights_every_match_and_n_and_shift_n_move_the_current_one_around()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let (mut root, mut terminal) = reading(40)?;
+    search(&mut root, "line 1");
+    terminal.draw(|frame| root.render(frame))?;
+
+    let every = vec!["line 1"; 10];
+    assert_eq!(on(&terminal, theme().dim), every, "{}", rendered(&terminal));
+    assert_eq!(on(&terminal, theme().pending), ["line 1"]);
+    assert_eq!(
+        position(&terminal, "line 1 ").map(|(_, y)| y),
+        on_row(&terminal, theme().pending),
+        "the first match from the top is current"
+    );
+    assert!(rendered(&terminal).contains("/line 1  1 of 11"));
+    let hints = footer(&terminal);
+    assert!(
+        hints.contains(" n/N match  esc close  ← pages  / search "),
+        "{hints}"
+    );
+    assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
+
+    let mut current = |code| -> Result<Option<String>, Box<dyn std::error::Error>> {
+        root.handle_event(key(code), of(&services));
+        terminal.draw(|frame| root.render(frame))?;
+        let row = on_row(&terminal, theme().pending).ok_or("no current match")?;
+        Ok(rendered(&terminal)
+            .lines()
+            .nth(usize::from(row))
+            .and_then(|text| text.split('│').nth(1))
+            .map(|text| text.trim().to_owned()))
+    };
+    assert_eq!(current(KeyCode::Char('n'))?.as_deref(), Some("line 10"));
+    assert_eq!(current(KeyCode::Char('N'))?.as_deref(), Some("line 1"));
+    assert_eq!(
+        current(KeyCode::Char('N'))?.as_deref(),
+        Some("line 19"),
+        "previous wraps from the first match to the last"
+    );
+    assert_eq!(
+        current(KeyCode::Char('n'))?.as_deref(),
+        Some("line 1"),
+        "next wraps from the last match to the first"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_search_scrolls_its_match_into_view_and_searches_from_the_top_line_on_screen()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let (mut root, mut terminal) = reading(100)?;
+    search(&mut root, "line 50");
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(on(&terminal, theme().pending), ["line 50"]);
+    assert_eq!(page_scroll(&terminal), Some(50 + 2), "the match on top");
+
+    root.handle_event(key(KeyCode::Char('g')), of(&services));
+    root.handle_event(key(KeyCode::PageDown), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    let top = page_scroll(&terminal);
+    assert!(top.is_some_and(|top| (8..30).contains(&top)), "{top:?}");
+    search(&mut root, "line 3");
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(
+        position(&terminal, "line 30").map(|(_, y)| y),
+        on_row(&terminal, theme().pending),
+        "line 3 is above the screen, so the first match from the top line is line 30: {}",
+        rendered(&terminal)
+    );
+    assert_eq!(
+        page_scroll(&terminal),
+        top,
+        "a match on screen scrolls nothing"
+    );
+    Ok(())
+}
+
+#[test]
+fn esc_closes_a_search_and_stays_in_help_then_goes_home() -> Result<(), Box<dyn std::error::Error>>
+{
+    let services = Services;
+    let (mut root, mut terminal) = reading(40)?;
+    search(&mut root, "line");
+    root.handle_event(key(KeyCode::Esc), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(root.section, Section::Help, "esc closes the search");
+    assert!(
+        on(&terminal, theme().dim).is_empty(),
+        "{}",
+        rendered(&terminal)
+    );
+    assert!(on(&terminal, theme().pending).is_empty());
+    assert!(!rendered(&terminal).contains("/line"));
+    assert!(!footer(&terminal).contains("n/N"), "{}", footer(&terminal));
+
+    search(&mut root, "line");
+    for code in [KeyCode::Left, KeyCode::Down, KeyCode::Up] {
+        root.handle_event(key(code), of(&services));
+    }
+    terminal.draw(|frame| root.render(frame))?;
+    assert!(
+        on(&terminal, theme().pending).is_empty(),
+        "another page clears the search"
+    );
+
+    root.handle_event(key(KeyCode::Right), of(&services));
+    root.handle_event(key(KeyCode::Esc), of(&services));
+    assert_eq!(root.section, Section::Home, "with no search, esc goes Home");
+    Ok(())
+}
+
+#[test]
+fn slash_opens_the_palette_from_the_pages_and_a_search_while_reading()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), pages(40));
+    root.handle_event(key(KeyCode::BackTab), of(&services));
+    root.handle_event(key(KeyCode::Char('/')), of(&services));
+    assert!(root.overlay.is_some(), "the palette opens in Pages focus");
+
+    let (mut root, mut terminal) = reading(40)?;
+    root.handle_event(key(KeyCode::Char('/')), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert!(root.overlay.is_none(), "reading searches instead");
+    assert_eq!(footer(&terminal).trim(), "enter search  esc cancel");
+    let (x, _) = position(&terminal, "LINES").ok_or("missing page")?;
+    assert_eq!(
+        position(&terminal, "/ "),
+        Some((x, 30 - FOOTER_HEIGHT - 1)),
+        "the query sits on the page's bottom row"
+    );
+
+    root.handle_event(key(KeyCode::Esc), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(root.section, Section::Help, "esc cancels the query");
+    assert!(footer(&terminal).starts_with(" ↑↓/jk scroll "));
+    Ok(())
+}
+
+#[test]
+fn a_query_takes_q_tab_and_left_as_text_and_ctrl_c_still_quits()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let (mut root, mut terminal) = reading(40)?;
+    root.handle_event(key(KeyCode::Char('/')), of(&services));
+    for code in [
+        KeyCode::Char('q'),
+        KeyCode::Tab,
+        KeyCode::Left,
+        KeyCode::Char('Q'),
+        KeyCode::Char('x'),
+        KeyCode::Backspace,
+    ] {
+        assert_eq!(
+            root.handle_event(key(code), of(&services)),
+            None,
+            "{code:?}"
+        );
+    }
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(root.section, Section::Help);
+    assert!(
+        rendered(&terminal).contains("/qQ "),
+        "{}",
+        rendered(&terminal)
+    );
+    assert!(footer(&terminal).contains("enter search  esc cancel"));
+
+    let control_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+    assert_eq!(
+        root.session_event(control_c, of(&services)),
+        Some(SessionRequest::Quit),
+        "ctrl+c quits from a query with nothing selected"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_open_search_keeps_the_way_back_at_the_minimum_size() -> Result<(), Box<dyn std::error::Error>>
+{
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), pages(40));
+    root.handle_event(key(KeyCode::BackTab), of(&services));
+    root.handle_event(key(KeyCode::Right), of(&services));
+    search(&mut root, "line 2");
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
+    terminal.draw(|frame| root.render(frame))?;
+    let hints = footer(&terminal);
+    assert!(
+        hints.contains("↑↓/jk scroll  n/N match  esc close  ← pages"),
+        "{hints}"
+    );
+    assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
+    Ok(())
+}
