@@ -58,9 +58,10 @@ enum HelpFocus {
     Reading,
 }
 
-/// The Help section's chosen page, reading position, and focus.
+/// The Help section's pages, chosen page, reading position, and focus.
 #[derive(Debug, Default)]
 pub(crate) struct HelpView {
+    pages: Vec<HelpPage>,
     page: usize,
     scroll: u16,
     focus: HelpFocus,
@@ -77,11 +78,23 @@ pub(crate) struct HelpView {
 }
 
 impl HelpView {
-    /// Help on `page`, in the sidebar.
-    pub(crate) fn at(page: usize) -> Self {
+    /// Help on the first of `pages`, in the sidebar.
+    pub(crate) fn new(pages: Vec<HelpPage>) -> Self {
+        Self {
+            pages,
+            ..Self::default()
+        }
+    }
+
+    /// Help on the page of `command`, or the overview for none, in the sidebar.
+    pub(crate) fn at(pages: Vec<HelpPage>, command: Option<String>) -> Self {
+        let page = pages
+            .iter()
+            .position(|page| page.topic == command)
+            .unwrap_or_default();
         Self {
             page,
-            ..Self::default()
+            ..Self::new(pages)
         }
     }
 
@@ -98,7 +111,8 @@ impl HelpView {
         }
     }
 
-    pub(crate) fn key(&mut self, code: KeyCode, count: usize) {
+    pub(crate) fn key(&mut self, code: KeyCode) {
+        let count = self.pages.len();
         let Some(last) = count.checked_sub(1) else {
             return;
         };
@@ -226,7 +240,7 @@ impl HelpView {
         Some(text.collect::<Vec<_>>().join("\n"))
     }
 
-    pub(crate) fn hints(&self, count: usize) -> Vec<(&'static str, &'static str)> {
+    pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
         let copy = match self.selection {
             Selection::Spans { copied: false, .. } => Some(("ctrl+c", "copy")),
             Selection::Spans { copied: true, .. } => Some(("ctrl+c", "copied")),
@@ -236,7 +250,8 @@ impl HelpView {
             HelpFocus::Pages => [("→", "read"), ("↑↓", "pages")]
                 .into_iter()
                 .chain(
-                    count
+                    self.pages
+                        .len()
                         .min(JUMP.len())
                         .checked_sub(1)
                         .map(|last| (JUMP[last], "jump")),
@@ -248,11 +263,12 @@ impl HelpView {
         hints
     }
 
-    pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect, pages: &[HelpPage]) {
+    pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect) {
         let text = Style::new().fg(theme().text);
         let dim = Style::new().fg(theme().dim);
-        let digits = pages.len().to_string().len();
-        let labels: Vec<String> = pages
+        let digits = self.pages.len().to_string().len();
+        let labels: Vec<String> = self
+            .pages
             .iter()
             .enumerate()
             .map(|(index, page)| format!("{:>digits$}  {}", index + 1, title(page)))
@@ -301,7 +317,7 @@ impl HelpView {
         self.height = area.height;
         self.pane = content;
         self.text = area;
-        let Some(page) = pages.get(self.page) else {
+        let Some(page) = self.pages.get(self.page) else {
             return;
         };
         let top = match &page.topic {

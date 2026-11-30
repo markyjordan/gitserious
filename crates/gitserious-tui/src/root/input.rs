@@ -6,7 +6,6 @@ use super::navigation::Section;
 use super::{Action, Capabilities, Root, SessionRequest};
 use crate::commit::CommitRequest;
 use crate::config::{ConfigRequest, ConfigView, RootKeys};
-use crate::help::HelpPage;
 
 impl Root {
     /// Handles `event` and returns what only the session loop can do.
@@ -14,9 +13,8 @@ impl Root {
         &mut self,
         event: Event,
         capabilities: Capabilities<'_>,
-        help: &[HelpPage],
     ) -> Option<SessionRequest> {
-        match self.handle_event(event, capabilities, help)? {
+        match self.handle_event(event, capabilities)? {
             Action::Quit => {
                 self.commit.persist(capabilities.commit, true);
                 Some(SessionRequest::Quit)
@@ -36,7 +34,6 @@ impl Root {
         &mut self,
         event: Event,
         capabilities: Capabilities<'_>,
-        help: &[HelpPage],
     ) -> Option<Action> {
         if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Release) {
             return None;
@@ -147,7 +144,7 @@ impl Root {
                         let request = self.commit.key(key.code)?;
                         return self.execute(Action::Commit(request), capabilities);
                     }
-                    Section::Help => self.help.key(key.code, help.len()),
+                    Section::Help => self.help.key(key.code),
                     Section::Config => {}
                 }
             }

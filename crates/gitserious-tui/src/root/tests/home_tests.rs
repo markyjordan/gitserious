@@ -135,36 +135,36 @@ fn enter_opens_the_editor_whose_initialize_row_writes_the_chosen_taxonomies()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     let (mut root, mut terminal) = home_screen(&workspace, 87, 40)?;
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
+    terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     assert!(text.contains(" initialize fresh"), "{text}");
     assert!(
         text.contains("esc back  space include  enter initialize"),
         "the editor opens on the Initialize row"
     );
-    root.handle_event(key(KeyCode::Esc), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Esc), of(&workspace));
     assert!(workspace.created.borrow().is_none(), "esc writes nothing");
     assert_eq!(
         root.section,
         Section::Home,
         "esc closes the editor, not the root"
     );
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(rendered(&terminal).contains(" initialize gitserious "));
 
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
-    root.handle_event(key(KeyCode::Tab), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
+    root.handle_event(key(KeyCode::Tab), of(&workspace));
     assert_eq!(root.section, Section::Commit, "tab leaves the open editor");
-    root.handle_event(key(KeyCode::BackTab), of(&workspace), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::BackTab), of(&workspace));
+    terminal.draw(|frame| root.render(frame))?;
     assert!(
         rendered(&terminal).contains(" initialize fresh"),
         "the editor survives a visit to another section"
     );
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(rendered(&terminal).contains("enter initialize"));
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
     let created = workspace
         .created
         .borrow()
@@ -181,7 +181,7 @@ fn enter_opens_the_editor_whose_initialize_row_writes_the_chosen_taxonomies()
     );
     assert_eq!(root.section, Section::Home);
     assert_eq!(root.home.action(), Some(HomeAction::GoToCommit));
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
     assert_eq!(root.section, Section::Commit);
     Ok(())
 }
@@ -200,8 +200,8 @@ fn library_taxonomies_start_excluded_and_an_unreadable_library_is_named()
     let mut workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     workspace.library = Ok(vec![team]);
     let (mut root, mut terminal) = home_screen(&workspace, 87, 40)?;
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
+    terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     let row = text
         .lines()
@@ -210,9 +210,9 @@ fn library_taxonomies_start_excluded_and_an_unreadable_library_is_named()
     assert!(row.starts_with(" ○ –  team-changes  custom"), "{row}");
     assert!(row.trim_end().ends_with("3 types"));
     for code in [KeyCode::Up, KeyCode::Char(' '), KeyCode::Down] {
-        root.handle_event(key(code), of(&workspace), &[]);
+        root.handle_event(key(code), of(&workspace));
     }
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
     let created = workspace
         .created
         .borrow()
@@ -235,8 +235,8 @@ fn library_taxonomies_start_excluded_and_an_unreadable_library_is_named()
     let mut workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     workspace.library = Err("config.toml is not valid TOML".into());
     let (mut root, mut terminal) = home_screen(&workspace, 87, 40)?;
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
+    terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     assert!(
         text.contains("✗ Library taxonomies are unavailable: config.toml is not valid"),
@@ -255,19 +255,19 @@ fn a_failed_initialization_shows_why_and_keeps_the_offer() -> Result<(), Box<dyn
     let mut workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     workspace.failure = Some("gitserious.toml already exists");
     let (mut root, mut terminal) = home_screen(&workspace, 100, 30)?;
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
+    terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     assert!(text.contains("✗ gitserious.toml already exists"), "{text}");
     assert!(text.contains(" initialize fresh"), "the editor stays open");
-    root.handle_event(key(KeyCode::Esc), of(&workspace), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::Esc), of(&workspace));
+    terminal.draw(|frame| root.render(frame))?;
     assert!(rendered(&terminal).contains(" initialize gitserious "));
     assert!(workspace.created.borrow().is_none());
     root.execute(Action::Select(Section::Help), of(&workspace));
     root.execute(Action::Select(Section::Home), of(&workspace));
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(
         !rendered(&terminal).contains("already exists"),
         "a revisit starts clean"
@@ -279,7 +279,7 @@ fn a_failed_initialization_shows_why_and_keeps_the_offer() -> Result<(), Box<dyn
         missing: None,
     });
     let (mut root, _) = home_screen(&workspace, 87, 40)?;
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
     assert_eq!(root.section, Section::Home);
     assert!(!root.home.editing(), "enter has no step to take");
 
@@ -287,8 +287,8 @@ fn a_failed_initialization_shows_why_and_keeps_the_offer() -> Result<(), Box<dyn
         directory: fresh_root().as_path().to_path_buf(),
     });
     let (mut root, mut terminal) = home_screen(&workspace, 87, 40)?;
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
+    terminal.draw(|frame| root.render(frame))?;
     assert!(
         rendered(&terminal).contains(" initialize fresh"),
         "a plain directory opens the editor too"
@@ -299,10 +299,10 @@ fn a_failed_initialization_shows_why_and_keeps_the_offer() -> Result<(), Box<dyn
 #[test]
 fn home_draws_a_static_wordmark_and_tagline_in_bone() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
     for (width, height) in [(87, 40), (100, 30), (120, 30), (66, 18)] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
-        terminal.draw(|frame| root.render(frame, &[]))?;
+        terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
         let rows: Vec<&str> = text.lines().collect();
         let wordmark = rows
@@ -370,11 +370,11 @@ fn the_open_home_editor_leaves_q_slash_and_ctrl_c_to_the_root()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     let (mut root, _) = home_screen(&workspace, 87, 40)?;
-    root.handle_event(key(KeyCode::Enter), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Enter), of(&workspace));
     assert!(root.home.editing());
-    root.handle_event(key(KeyCode::Char('/')), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Char('/')), of(&workspace));
     assert!(matches!(root.overlay, Some(Overlay::Palette(_))));
-    root.handle_event(key(KeyCode::Esc), of(&workspace), &[]);
+    root.handle_event(key(KeyCode::Esc), of(&workspace));
     assert!(root.overlay.is_none());
     assert!(
         root.home.editing(),
@@ -382,7 +382,7 @@ fn the_open_home_editor_leaves_q_slash_and_ctrl_c_to_the_root()
     );
     for code in [KeyCode::Char('r'), KeyCode::Char('c'), KeyCode::Char('o')] {
         assert_eq!(
-            root.handle_event(key(code), of(&workspace), &[]),
+            root.handle_event(key(code), of(&workspace)),
             None,
             "{code:?}"
         );
@@ -391,11 +391,11 @@ fn the_open_home_editor_leaves_q_slash_and_ctrl_c_to_the_root()
     }
     let control_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
     assert_eq!(
-        root.handle_event(control_c, of(&workspace), &[]),
+        root.handle_event(control_c, of(&workspace)),
         Some(Action::Quit)
     );
     assert_eq!(
-        root.handle_event(key(KeyCode::Char('q')), of(&workspace), &[]),
+        root.handle_event(key(KeyCode::Char('q')), of(&workspace)),
         Some(Action::Quit)
     );
     assert!(workspace.created.borrow().is_none());
@@ -405,7 +405,7 @@ fn the_open_home_editor_leaves_q_slash_and_ctrl_c_to_the_root()
 #[test]
 fn regaining_focus_on_home_rereads_the_project() {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
-    let mut root = Root::new(InitialPage::Home, of(&workspace), &[]);
+    let mut root = Root::new(InitialPage::Home, of(&workspace), Vec::new());
     assert_eq!(root.home.action(), Some(HomeAction::InitializeGitserious));
     *workspace.state.borrow_mut() = ProjectOverview::Initialized {
         root: fresh_root(),
@@ -415,7 +415,7 @@ fn regaining_focus_on_home_rereads_the_project() {
         policy_untracked: false,
     };
 
-    root.handle_event(Event::FocusGained, of(&workspace), &[]);
+    root.handle_event(Event::FocusGained, of(&workspace));
 
     assert_eq!(root.home.action(), Some(HomeAction::GoToCommit));
 }

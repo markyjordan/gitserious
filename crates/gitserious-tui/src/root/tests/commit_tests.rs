@@ -5,26 +5,26 @@ fn full_git_result_scrolls_and_keeps_navigation_modal() -> Result<(), Box<dyn st
     use std::fmt::Write as _;
 
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
     root.execute(Action::Select(Section::Commit), of(&services));
     for index in 0..100 {
         writeln!(root.commit.notice_mut(), "Git diagnostic {index}")?;
     }
-    root.handle_event(key(KeyCode::Char('o')), of(&services), &[]);
-    root.handle_event(key(KeyCode::PageDown), of(&services), &[]);
-    root.handle_event(key(KeyCode::Tab), of(&services), &[]);
+    root.handle_event(key(KeyCode::Char('o')), of(&services));
+    root.handle_event(key(KeyCode::PageDown), of(&services));
+    root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Commit);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(rendered(&terminal).contains("Git diagnostic 10"));
-    root.handle_event(key(KeyCode::Esc), of(&services), &[]);
+    root.handle_event(key(KeyCode::Esc), of(&services));
     assert!(root.overlay.is_none());
     Ok(())
 }
 #[test]
 fn opening_commit_with_nothing_staged_lands_on_the_page_ready_to_author() {
     let services = Services;
-    let mut opened = Root::new(InitialPage::Commit, of(&services), &[]);
+    let mut opened = Root::new(InitialPage::Commit, of(&services), Vec::new());
     let visited = on_commit_page(&services);
 
     assert_eq!(opened.section, Section::Commit);
@@ -32,7 +32,7 @@ fn opening_commit_with_nothing_staged_lands_on_the_page_ready_to_author() {
     assert_eq!(commit_page(&opened), commit_page(&visited));
     assert_eq!(opened.commit.blocker(), None);
     assert_eq!(
-        opened.handle_event(key(KeyCode::Enter), of(&services), &[]),
+        opened.handle_event(key(KeyCode::Enter), of(&services)),
         None
     );
     assert!(opened.commit.editing());
@@ -42,7 +42,7 @@ fn opening_commit_with_nothing_staged_lands_on_the_page_ready_to_author() {
 #[test]
 fn opening_commit_with_changes_staged_opens_the_type_picker()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut opened = Root::new(InitialPage::Commit, of(&Ready), &[]);
+    let mut opened = Root::new(InitialPage::Commit, of(&Ready), Vec::new());
 
     assert_eq!(opened.section, Section::Commit);
     assert!(opened.commit.editing());
@@ -56,12 +56,12 @@ fn opening_commit_with_changes_staged_opens_the_type_picker()
 fn enter_on_a_blocked_commit_page_keeps_the_blocker_as_the_message()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = Unavailable;
-    let mut opened = Root::new(InitialPage::Commit, of(&workspace), &[]);
+    let mut opened = Root::new(InitialPage::Commit, of(&workspace), Vec::new());
     let before = rendered(&draw(&mut opened)?);
     assert!(before.contains("Start commit unavailable"), "{before}");
 
     for code in [KeyCode::Enter, KeyCode::Char('c')] {
-        assert_eq!(opened.handle_event(key(code), of(&workspace), &[]), None);
+        assert_eq!(opened.handle_event(key(code), of(&workspace)), None);
         assert!(!opened.commit.editing());
         assert!(opened.commit.notice().is_empty());
         assert_eq!(opened.commit.blocker(), Some("repository unavailable"));
@@ -97,7 +97,7 @@ fn a_submit_git_would_refuse_keeps_the_review_open_with_the_reason()
         assert!(text.contains("Nothing is staged."), "{text}");
         assert!(text.contains("enter commit"), "{text}");
         assert_eq!(
-            root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
+            root.handle_event(key(KeyCode::Enter), of(&Ready)),
             Some(Action::Commit(CommitRequest::Submit)),
             "{refusal:?}"
         );
@@ -108,20 +108,17 @@ fn a_submit_git_would_refuse_keeps_the_review_open_with_the_reason()
 #[test]
 fn a_missing_repository_blocks_the_commit_page_and_leaves_the_other_pages_open() {
     let workspace = Unavailable;
-    let mut opened = Root::new(InitialPage::Commit, of(&workspace), &[]);
-    let mut visited = Root::new(InitialPage::Home, of(&workspace), &[]);
+    let mut opened = Root::new(InitialPage::Commit, of(&workspace), Vec::new());
+    let mut visited = Root::new(InitialPage::Home, of(&workspace), Vec::new());
     visited.execute(Action::Select(Section::Commit), of(&workspace));
 
     assert_eq!(opened.commit.blocker(), Some("repository unavailable"));
     assert!(opened.commit.snapshot().is_none());
     assert_eq!(commit_page(&opened), commit_page(&visited));
-    assert_eq!(
-        opened.handle_event(key(KeyCode::Tab), of(&workspace), &[]),
-        None
-    );
+    assert_eq!(opened.handle_event(key(KeyCode::Tab), of(&workspace)), None);
     assert_eq!(opened.section, Section::Config);
     assert_eq!(
-        opened.handle_event(key(KeyCode::Char('q')), of(&workspace), &[]),
+        opened.handle_event(key(KeyCode::Char('q')), of(&workspace)),
         Some(Action::Quit)
     );
 }
@@ -131,12 +128,9 @@ fn cancelling_authoring_returns_to_commit_without_writing() {
     let mut root = on_commit_page(&Ready);
     let notice = root.commit.notice().to_owned();
 
-    assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
     assert!(root.commit.editing());
-    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Ready), &[]), None);
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Ready)), None);
 
     assert_eq!(root.section, Section::Commit);
     assert!(!root.commit.editing());
@@ -176,15 +170,12 @@ fn a_created_commit_returns_to_commit_and_a_rejected_one_keeps_the_review()
             .contains("The reviewed message is retained.")
     );
     assert!(root.commit.notice().contains("hook rejected"));
-    assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(rendered(&terminal).contains("feat: open the commit page"));
     assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
+        root.handle_event(key(KeyCode::Enter), of(&Ready)),
         Some(Action::Commit(CommitRequest::Submit))
     );
     Ok(())
@@ -221,7 +212,7 @@ fn a_failed_review_survives_navigation_refresh_and_cancelling_new_authoring()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = rejected_review_with(&Ready);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(rendered(&terminal).contains("The reviewed message is retained."));
 
     for expected in [
@@ -230,27 +221,18 @@ fn a_failed_review_survives_navigation_refresh_and_cancelling_new_authoring()
         Section::Home,
         Section::Commit,
     ] {
-        assert_eq!(root.handle_event(key(KeyCode::Tab), of(&Ready), &[]), None);
+        assert_eq!(root.handle_event(key(KeyCode::Tab), of(&Ready)), None);
         assert_eq!(root.section, expected);
         assert!(root.commit.has_pending_review());
     }
-    assert_eq!(
-        root.handle_event(key(KeyCode::Char('r')), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Char('r')), of(&Ready)), None);
     assert!(root.commit.has_pending_review());
-    assert_eq!(
-        root.handle_event(key(KeyCode::Char('c')), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Char('c')), of(&Ready)), None);
     assert!(root.commit.editing());
-    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Ready), &[]), None);
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Ready)), None);
     assert!(!root.commit.editing());
     assert!(root.commit.has_pending_review());
-    assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
     assert!(root.commit.editing());
     assert!(!root.commit.has_pending_review());
     Ok(())
@@ -266,12 +248,9 @@ fn repeated_rejections_remain_resumable_until_a_successful_retry() {
         assert!(root.commit.has_pending_review());
         assert!(root.commit.notice().contains(rejection));
         assert!(!root.commit.notice().contains("Commit created."));
+        assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
         assert_eq!(
-            root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
-            None
-        );
-        assert_eq!(
-            root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
+            root.handle_event(key(KeyCode::Enter), of(&Ready)),
             Some(Action::Commit(CommitRequest::Submit))
         );
     }
@@ -282,10 +261,7 @@ fn repeated_rejections_remain_resumable_until_a_successful_retry() {
     );
     assert!(!root.commit.has_pending_review());
     assert_eq!(root.commit.notice(), "Commit created.\nretry created");
-    assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
     assert!(root.commit.editing());
 }
 
@@ -297,14 +273,14 @@ fn editing(subject: &str) -> Root {
         key(KeyCode::Enter),
         Event::Paste(format!(": {subject}")),
     ] {
-        assert_eq!(root.handle_event(event, of(&Ready), &[]), None);
+        assert_eq!(root.handle_event(event, of(&Ready)), None);
     }
     root
 }
 
 fn draw(root: &mut Root) -> Result<Terminal<TestBackend>, Box<dyn std::error::Error>> {
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     Ok(terminal)
 }
 
@@ -312,10 +288,7 @@ fn draw(root: &mut Root) -> Result<Terminal<TestBackend>, Box<dyn std::error::Er
 fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_edit_badge()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = on_commit_page(&Ready);
-    assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
     assert!(root.commit.editing());
 
     let terminal = draw(&mut root)?;
@@ -362,12 +335,9 @@ fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_edit_badg
 fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std::error::Error>> {
     for (width, height) in [(80, 24), (100, 30)] {
         let mut root = on_commit_page(&Ready);
-        assert_eq!(
-            root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
-            None
-        );
+        assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
-        terminal.draw(|frame| root.render(frame, &[]))?;
+        terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
         let rows: Vec<_> = text.lines().collect();
         assert!(rows[3].trim_end().is_empty(), "{text}");
@@ -402,10 +372,10 @@ fn a_conditional_card_keeps_every_footer_key_at_80_columns()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     for _ in 0..3 {
-        assert_eq!(root.handle_event(key(KeyCode::Down), of(&Ready), &[]), None);
+        assert_eq!(root.handle_event(key(KeyCode::Down), of(&Ready)), None);
     }
     let mut terminal = Terminal::new(TestBackend::new(80, 24))?;
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
     let footer = rows[rows.len() - 2..].join("\n");
@@ -455,7 +425,7 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     assert!(!footer.contains("cancel"), "{footer}");
 
     assert_eq!(
-        root.handle_event(key(KeyCode::Enter), of(&Ready), &[]),
+        root.handle_event(key(KeyCode::Enter), of(&Ready)),
         Some(Action::Commit(CommitRequest::Submit))
     );
     let message = root
@@ -485,23 +455,22 @@ fn tab_reaches_the_nav_bar_and_returning_to_commit_keeps_the_draft()
         Section::Home,
         Section::Commit,
     ] {
-        assert_eq!(root.handle_event(key(KeyCode::Tab), of(&Ready), &[]), None);
+        assert_eq!(root.handle_event(key(KeyCode::Tab), of(&Ready)), None);
         assert_eq!(root.section, expected);
         assert!(root.commit.editing());
     }
     assert!(rendered(&draw(&mut root)?).contains("keep this subject"));
 
     let mut terminal = draw(&mut root)?;
-    root.handle_event(click(root.tabs.area(Section::Help)), of(&Ready), &[]);
+    root.handle_event(click(root.tabs.area(Section::Help)), of(&Ready));
     assert_eq!(root.section, Section::Help);
     root.handle_event(
         Event::Key(KeyEvent::new(KeyCode::BackTab, KeyModifiers::SHIFT)),
         of(&Ready),
-        &[],
     );
     assert_eq!(root.section, Section::Config);
     root.execute(Action::Select(Section::Commit), of(&Ready));
-    terminal.draw(|frame| root.render(frame, &[]))?;
+    terminal.draw(|frame| root.render(frame))?;
     assert!(rendered(&terminal).contains("keep this subject"));
     Ok(())
 }
@@ -510,13 +479,13 @@ fn tab_reaches_the_nav_bar_and_returning_to_commit_keeps_the_draft()
 fn keys_the_root_claims_elsewhere_reach_the_editor() -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("a");
     for code in [KeyCode::Char('/'), KeyCode::Char('q'), KeyCode::Char('r')] {
-        assert_eq!(root.handle_event(key(code), of(&Ready), &[]), None);
+        assert_eq!(root.handle_event(key(code), of(&Ready)), None);
     }
     assert!(root.overlay.is_none());
     assert_eq!(root.section, Section::Commit);
     assert!(rendered(&draw(&mut root)?).contains("a/qr"));
 
-    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Ready), &[]), None);
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Ready)), None);
     assert_eq!(root.section, Section::Commit, "esc stays with the editor");
     assert!(root.commit.editing());
     assert!(rendered(&draw(&mut root)?).contains("Discard Message"));
@@ -528,7 +497,7 @@ fn ctrl_g_shows_what_is_staged_and_esc_returns_to_the_draft()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("look before committing");
     let control_g = Event::Key(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL));
-    assert_eq!(root.handle_event(control_g, of(&Ready), &[]), None);
+    assert_eq!(root.handle_event(control_g, of(&Ready)), None);
     assert!(root.commit.modal());
 
     let text = rendered(&draw(&mut root)?);
@@ -537,10 +506,10 @@ fn ctrl_g_shows_what_is_staged_and_esc_returns_to_the_draft()
     assert!(!text.contains("Unstaged"), "{text}");
     assert!(!text.contains("README.md"), "{text}");
 
-    root.handle_event(key(KeyCode::Tab), of(&Ready), &[]);
-    root.handle_event(key(KeyCode::Char('x')), of(&Ready), &[]);
+    root.handle_event(key(KeyCode::Tab), of(&Ready));
+    root.handle_event(key(KeyCode::Char('x')), of(&Ready));
     assert_eq!(root.section, Section::Commit, "the staged view holds focus");
-    root.handle_event(key(KeyCode::Esc), of(&Ready), &[]);
+    root.handle_event(key(KeyCode::Esc), of(&Ready));
     assert!(!root.commit.modal());
     assert!(root.commit.editing());
     let text = rendered(&draw(&mut root)?);
@@ -553,21 +522,18 @@ fn ctrl_g_shows_what_is_staged_and_esc_returns_to_the_draft()
 fn quitting_with_a_draft_asks_first_from_any_page() {
     let mut root = editing("unsaved");
     let control_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
-    assert_eq!(root.handle_event(control_c, of(&Ready), &[]), None);
+    assert_eq!(root.handle_event(control_c, of(&Ready)), None);
     assert!(matches!(root.overlay, Some(Overlay::QuitConfirm)));
-    root.handle_event(key(KeyCode::Char('n')), of(&Ready), &[]);
+    root.handle_event(key(KeyCode::Char('n')), of(&Ready));
     assert!(root.commit.editing());
 
-    root.handle_event(key(KeyCode::Tab), of(&Ready), &[]);
-    root.handle_event(key(KeyCode::Tab), of(&Ready), &[]);
+    root.handle_event(key(KeyCode::Tab), of(&Ready));
+    root.handle_event(key(KeyCode::Tab), of(&Ready));
     assert_eq!(root.section, Section::Help);
-    assert_eq!(
-        root.handle_event(key(KeyCode::Char('q')), of(&Ready), &[]),
-        None
-    );
+    assert_eq!(root.handle_event(key(KeyCode::Char('q')), of(&Ready)), None);
     assert!(matches!(root.overlay, Some(Overlay::QuitConfirm)));
     assert_eq!(
-        root.handle_event(key(KeyCode::Char('y')), of(&Ready), &[]),
+        root.handle_event(key(KeyCode::Char('y')), of(&Ready)),
         Some(Action::Quit)
     );
 }
@@ -575,12 +541,9 @@ fn quitting_with_a_draft_asks_first_from_any_page() {
 #[test]
 fn approving_a_review_asks_the_session_loop_to_submit() {
     let mut root = rejected_review_with(&Ready);
+    assert_eq!(root.session_event(key(KeyCode::Enter), of(&Ready)), None);
     assert_eq!(
-        root.session_event(key(KeyCode::Enter), of(&Ready), &[]),
-        None
-    );
-    assert_eq!(
-        root.session_event(key(KeyCode::Enter), of(&Ready), &[]),
+        root.session_event(key(KeyCode::Enter), of(&Ready)),
         Some(SessionRequest::Submit)
     );
 }
