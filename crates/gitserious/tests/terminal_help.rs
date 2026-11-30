@@ -6,11 +6,14 @@ mod terminal;
 
 use std::error::Error;
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
+use std::sync::mpsc;
+use std::thread;
 use std::time::{Duration, Instant};
 
+use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 use support::{Home, stdout};
 use terminal::{Session, Streams};
 
@@ -240,6 +243,67 @@ fn an_empty_or_zero_opt_out_still_opens_the_tui() -> Result<(), Box<dyn Error>> 
         session.send(b"q")?;
         assert!(session.finish()?.success(), "{value:?}");
     }
+    Ok(())
+}
+
+/// Drives the pseudo-terminal directly, because a hangup needs every handle on its master
+/// closed and `Session` keeps one in its reader thread until the child exits.
+#[test]
+fn a_terminal_hangup_ends_the_tui_even_when_sighup_is_ignored() -> Result<(), Box<dyn Error>> {
+    let temp = tempfile::tempdir()?;
+    let home = Home::new()?;
+    let command = home.command(temp.path());
+    let mut builder = CommandBuilder::new("/bin/sh");
+    builder.args(["-c", "trap '' HUP; exec \"$@\" help", "terminal-test"]);
+    builder.arg(command.get_program());
+    builder.cwd(temp.path());
+    for (name, value) in command.get_envs() {
+        match value {
+            Some(value) => builder.env(name, value),
+            None => builder.env_remove(name),
+        }
+    }
+    builder.env("TERM", "xterm-256color");
+    let pair = native_pty_system().openpty(PtySize {
+        rows: 40,
+        cols: 120,
+        pixel_width: 0,
+        pixel_height: 0,
+    })?;
+    let mut reader = pair.master.try_clone_reader()?;
+    let mut child = pair.slave.spawn_command(builder)?;
+    drop(pair.slave);
+    let (sender, drawn) = mpsc::channel();
+    let watcher = thread::spawn(move || {
+        let mut parser = vt100::Parser::new(40, 120, 0);
+        let mut buffer = [0; 8192];
+        while let Ok(count @ 1..) = reader.read(&mut buffer) {
+            parser.process(&buffer[..count]);
+            if parser.screen().contents().contains("q quit") {
+                let _ = sender.send(());
+                return;
+            }
+        }
+    });
+    if drawn.recv_timeout(Duration::from_secs(15)).is_err() {
+        child.kill()?;
+        return Err("Help never drew".into());
+    }
+    let _ = watcher.join();
+    drop(pair.master);
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if Instant::now() > deadline {
+            child.kill()?;
+            return Err("gitserious kept running after its terminal hung up".into());
+        }
+        thread::sleep(Duration::from_millis(20));
+    };
+    assert!(status.signal().is_some(), "{status:?}");
     Ok(())
 }
 
