@@ -23,6 +23,7 @@ impl Root {
             }
             Action::Commit(CommitRequest::Submit) => Some(SessionRequest::Submit),
             Action::Commit(CommitRequest::EditPolicy) => Some(SessionRequest::EditPolicy),
+            Action::Copy(text) => Some(SessionRequest::Copy(text)),
             Action::Select(_) | Action::Home(_) | Action::Commit(_) | Action::Initialize => None,
         }
     }
@@ -76,6 +77,12 @@ impl Root {
         if let Event::Key(key) = &event {
             let control = key.modifiers.contains(KeyModifiers::CONTROL);
             if control && key.code == KeyCode::Char('c') {
+                if self.section == Section::Help
+                    && !self.too_small
+                    && let Some(text) = self.help.copy()
+                {
+                    return self.execute(Action::Copy(text), capabilities);
+                }
                 return self.execute(Action::Quit, capabilities);
             }
             if self.too_small {

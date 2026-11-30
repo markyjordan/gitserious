@@ -70,7 +70,7 @@ impl Palette {
                 }
                 KeyCode::Enter => {
                     if let Some((_, action)) = commands.get(self.selected) {
-                        return Step::Run(*action);
+                        return Step::Run(action.clone());
                     }
                 }
                 KeyCode::Backspace => {
