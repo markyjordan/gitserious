@@ -8,7 +8,7 @@ version on the right. Home shows the static GITSERIOUS wordmark and its
 tagline. The footer is the bottom row, with contextual `key action` hints on
 the left and `tab nav bar  / commands  q quit` on the right; popups show
 `[key] action`. Crowded footers drop arrow hints first. Bare invocation
-without terminal streams prints help. Home, Library, and Help work outside a
+without terminal streams, or with `GITSERIOUS_NO_TUI` set, prints help. Home, Library, and Help work outside a
 repository.
 
 Under the tagline, Home names the directory or repository and offers the one
@@ -127,17 +127,31 @@ picker when changes are staged, and this Commit page otherwise. Cancelling
 authoring returns to the page.
 
 Help lists its Overview page, then the Commit, Config, Help, and Init pages
-alphabetically, in a numbered sidebar
-beside the chosen page. `gitserious help` opens the shell at Help on the
-Overview, and `gitserious help <command>` on that command's page, or on the
-Overview when the command has none. The
-Overview shows what `gitserious help` prints, the concise help ending with a
-pointer to `gitserious help <COMMAND>` instead of `gitserious help`. Each command page opens with `gitserious help: <command>` and shows what
-`gitserious help <command>` prints. Pages wrap to the pane. Headings and command and flag names are bold;
-descriptions are dim. Help opens in the sidebar on the page chosen last. There,
-Up/Down or a page's number chooses the page, and clicking an entry selects it.
-Right or Enter moves into the page to read it: Up/Down scroll by a line, Page
-Up/Page Down by a screen, and Left returns to the sidebar.
+alphabetically, in a numbered sidebar beside the chosen page. `gitserious help`
+opens the shell at Help on the Overview, and `gitserious help <command>` on
+that command's page. Each page shows what `gitserious help` or
+`gitserious help <command>` prints, in the same man-page sections, under a top
+line that reads `gitserious help` or `gitserious help: <command>`. Pages wrap
+to the pane, at most to 80 columns. Headings and entry names are bold, and
+entry descriptions are dim. Help opens in the sidebar on the page chosen last.
+There, Up/Down or a page's number chooses the page, and clicking an entry
+selects it. Right or Enter moves into the page to read it, and Left returns to
+the sidebar. While reading, Up/Down or `k`/`j` scroll by a line, Page Up/Page
+Down or `b`/Space by a screen, `g` or Home goes to the top, and `G` or End
+goes to the last line. `q` still quits, and Esc goes Home when no search is
+open. Dragging selects text, and Ctrl+C copies the selection.
+
+`/` while reading opens a query line under the page. Enter searches forward
+from the top line on screen and scrolls the match into view. `n` and `N` move
+to the next and previous match and wrap around, and Esc closes the search. A
+query with an uppercase letter matches case exactly, and one without ignores
+case. Every match is highlighted, the current one more strongly, and the query
+line shows which match is current, as `2 of 5`. Choosing another page clears
+the search. While a query is typed, `q` types a q, Tab and Left do nothing,
+Enter searches, and Esc cancels. Ctrl+C still copies or quits. In the sidebar,
+`/` still opens the command palette and Esc goes Home. The footer shows only
+the keys that work, so it drops `/ commands` while reading and every root key
+while a query is typed.
 
 ## Configuration
 
