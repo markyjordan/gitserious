@@ -1,0 +1,112 @@
+use ratatui::crossterm::event::{KeyCode, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
+
+mod render;
+mod selection;
+
+use selection::{Cell, Selection};
+
+/// Lines to read: where they scroll to, what the mouse selects of them, and what copies.
+#[derive(Debug, Default)]
+pub(crate) struct Pager {
+    scroll: u16,
+    /// Content rows visible in the last render, which one page key moves.
+    height: u16,
+    /// The area of the last render, for mouse hits.
+    pane: Rect,
+    /// Where the last render drew the text, and the text of each line.
+    text: Rect,
+    lines: Vec<String>,
+    selection: Selection,
+}
+
+impl Pager {
+    /// Back to the top, with nothing selected.
+    pub(crate) fn reset(&mut self) {
+        self.scroll = 0;
+        self.selection = Selection::None;
+    }
+
+    pub(crate) fn key(&mut self, code: KeyCode) {
+        let screen = self.height.max(1);
+        match code {
+            KeyCode::Up => self.scroll = self.scroll.saturating_sub(1),
+            KeyCode::Down => self.scroll = self.scroll.saturating_add(1),
+            KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(screen),
+            KeyCode::PageDown => self.scroll = self.scroll.saturating_add(screen),
+            _ => {}
+        }
+    }
+
+    /// Whether the last render covered `column` and `row`.
+    pub(crate) fn contains(&self, column: u16, row: u16) -> bool {
+        self.pane.contains((column, row).into())
+    }
+
+    /// A press on the pager starts a selection, and one elsewhere clears it. Dragging selects,
+    /// and dragging past the top or bottom scrolls a line.
+    pub(crate) fn mouse(&mut self, mouse: MouseEvent) {
+        let (column, row) = (mouse.column, mouse.row);
+        match (mouse.kind, self.selection) {
+            (MouseEventKind::Down(MouseButton::Left), _) => {
+                self.selection = if self.contains(column, row) {
+                    Selection::Pressed(self.cell(column, row))
+                } else {
+                    Selection::None
+                };
+            }
+            (
+                MouseEventKind::Drag(MouseButton::Left),
+                Selection::Pressed(anchor) | Selection::Spans { anchor, .. },
+            ) => {
+                let head = self.cell(column, row);
+                self.selection = Selection::Spans {
+                    anchor,
+                    head,
+                    copied: false,
+                };
+            }
+            (MouseEventKind::Up(MouseButton::Left), Selection::Pressed(_)) => {
+                self.selection = Selection::None;
+            }
+            _ => {}
+        }
+    }
+
+    /// The text cell nearest `column` and `row`, after scrolling a line toward a row past the
+    /// text's top or bottom.
+    fn cell(&mut self, column: u16, row: u16) -> Cell {
+        let text = self.text;
+        let last = text.bottom().saturating_sub(1).max(text.y);
+        let maximum = self.lines.len().saturating_sub(usize::from(text.height));
+        if row < text.y {
+            self.scroll = self.scroll.saturating_sub(1);
+        } else if row > last {
+            self.scroll = (self.scroll + 1).min(u16::try_from(maximum).unwrap_or(u16::MAX));
+        }
+        let right = text.right().saturating_sub(1).max(text.x);
+        (
+            usize::from(self.scroll + (row.clamp(text.y, last) - text.y)),
+            column.clamp(text.x, right) - text.x,
+        )
+    }
+
+    /// The selected text, one line per line, which marks the selection copied.
+    pub(crate) fn copy(&mut self) -> Option<String> {
+        self.selection.copy(&self.lines)
+    }
+
+    /// The reading keys.
+    pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
+        vec![("↑↓", "scroll"), ("pgup/pgdn", "screen")]
+    }
+
+    /// Copying, while something is selected.
+    pub(crate) fn copy_hint(&self) -> Option<(&'static str, &'static str)> {
+        match self.selection {
+            Selection::Spans { copied: false, .. } => Some(("ctrl+c", "copy")),
+            Selection::Spans { copied: true, .. } => Some(("ctrl+c", "copied")),
+            Selection::None | Selection::Pressed(_) => None,
+        }
+    }
+}
