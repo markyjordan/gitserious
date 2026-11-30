@@ -38,21 +38,24 @@ pub struct Capabilities<'a> {
 }
 
 /// What only the session loop can do after an event.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum SessionRequest {
     /// Hand the approved commit to Git, which may need the terminal.
     Submit,
     /// Open `gitserious.toml` in Git's editor, which takes the terminal.
     EditPolicy,
+    /// Put the text on the clipboard.
+    Copy(String),
     Quit,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 enum Action {
     Select(Section),
     Home(HomeRequest),
     Commit(CommitRequest),
     Initialize,
+    Copy(String),
     Quit,
 }
 
@@ -162,6 +165,7 @@ impl Root {
                 self.commit.observe(&capabilities.project.overview());
                 return handed_back.map(Action::Commit);
             }
+            Action::Copy(text) => return Some(Action::Copy(text)),
             Action::Quit => {
                 if self.commit.has_unsaved_work() {
                     self.overlay = Some(Overlay::QuitConfirm);

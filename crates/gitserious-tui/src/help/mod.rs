@@ -29,15 +29,22 @@ enum Selection {
     None,
     /// Pressed on a cell and not yet dragged, which selects nothing.
     Pressed(Cell),
-    /// Dragged from `anchor` to `head`, which selects both and every cell between them.
-    Spans { anchor: Cell, head: Cell },
+    /// Dragged from `anchor` to `head`, which selects both and every cell between them, and
+    /// `copied` since.
+    Spans {
+        anchor: Cell,
+        head: Cell,
+        copied: bool,
+    },
 }
 
 impl Selection {
     /// Whether the page's `cell` is selected.
     fn contains(self, cell: Cell) -> bool {
         match self {
-            Self::Spans { anchor, head } => (anchor.min(head)..=anchor.max(head)).contains(&cell),
+            Self::Spans { anchor, head, .. } => {
+                (anchor.min(head)..=anchor.max(head)).contains(&cell)
+            }
             Self::None | Self::Pressed(_) => false,
         }
     }
@@ -145,7 +152,11 @@ impl HelpView {
                 Selection::Pressed(anchor) | Selection::Spans { anchor, .. },
             ) => {
                 let head = self.cell(column, row);
-                self.selection = Selection::Spans { anchor, head };
+                self.selection = Selection::Spans {
+                    anchor,
+                    head,
+                    copied: false,
+                };
             }
             (MouseEventKind::Up(MouseButton::Left), Selection::Pressed(_)) => {
                 self.selection = Selection::None;
@@ -183,8 +194,47 @@ impl HelpView {
         }
     }
 
+    /// The selected text, one line per page line, which marks the selection copied.
+    pub(crate) fn copy(&mut self) -> Option<String> {
+        let Selection::Spans {
+            anchor,
+            head,
+            copied,
+        } = &mut self.selection
+        else {
+            return None;
+        };
+        let ((first, start), (last, end)) = (*anchor.min(head), *anchor.max(head));
+        *copied = true;
+        let text = (first..=last).map(|line| {
+            let from = if line == first { start } else { 0 };
+            let to = if line == last { end } else { u16::MAX };
+            let mut column = 0;
+            let mut selected = String::new();
+            for character in self
+                .lines
+                .get(line)
+                .into_iter()
+                .flat_map(|text| text.chars())
+            {
+                if (from..=to).contains(&column) {
+                    selected.push(character);
+                }
+                let width = Span::raw(character.to_string()).width();
+                column = column.saturating_add(u16::try_from(width).unwrap_or(u16::MAX));
+            }
+            selected
+        });
+        Some(text.collect::<Vec<_>>().join("\n"))
+    }
+
     pub(crate) fn hints(&self, count: usize) -> Vec<(&'static str, &'static str)> {
-        match self.focus {
+        let copy = match self.selection {
+            Selection::Spans { copied: false, .. } => Some(("ctrl+c", "copy")),
+            Selection::Spans { copied: true, .. } => Some(("ctrl+c", "copied")),
+            Selection::None | Selection::Pressed(_) => None,
+        };
+        let mut hints: Vec<_> = match self.focus {
             HelpFocus::Pages => [("→", "read"), ("↑↓", "pages")]
                 .into_iter()
                 .chain(
@@ -195,7 +245,9 @@ impl HelpView {
                 )
                 .collect(),
             HelpFocus::Reading => vec![("↑↓", "scroll"), ("pgup/pgdn", "screen"), ("←", "pages")],
-        }
+        };
+        hints.extend(copy);
+        hints
     }
 
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect, pages: &[HelpPage]) {

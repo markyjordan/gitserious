@@ -687,3 +687,66 @@ fn choosing_another_page_clears_the_selection() -> Result<(), Box<dyn std::error
     assert!(highlighted(&terminal).is_empty());
     Ok(())
 }
+
+#[test]
+fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = Root::new(InitialPage::Home, of(&services), &[]);
+    let help = pages(100);
+    root.handle_event(key(KeyCode::BackTab), of(&services), &help);
+    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    terminal.draw(|frame| root.render(frame, &help))?;
+    let (x, y) = position(&terminal, "line 1").ok_or("missing page")?;
+    let control_c = || Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+
+    for event in [
+        mouse(MouseEventKind::Down(MouseButton::Left), (x + 2, y)),
+        mouse(MouseEventKind::Drag(MouseButton::Left), (x + 3, y + 2)),
+        mouse(MouseEventKind::Up(MouseButton::Left), (x + 3, y + 2)),
+    ] {
+        root.handle_event(event, of(&services), &help);
+    }
+    terminal.draw(|frame| root.render(frame, &help))?;
+    assert!(
+        footer(&terminal).contains(" ctrl+c copy "),
+        "{}",
+        footer(&terminal)
+    );
+
+    let copied = Some(SessionRequest::Copy("ne 1\nline 2\nline".into()));
+    assert_eq!(
+        root.session_event(control_c(), of(&services), &help),
+        copied
+    );
+    terminal.draw(|frame| root.render(frame, &help))?;
+    assert!(
+        footer(&terminal).contains(" ctrl+c copied "),
+        "{}",
+        footer(&terminal)
+    );
+    assert_eq!(highlighted(&terminal), ["ne 1", "line 2", "line"]);
+    assert_eq!(
+        root.session_event(control_c(), of(&services), &help),
+        copied,
+        "the selection stays to copy again"
+    );
+
+    let rail = position(&terminal, "1  Overview").ok_or("missing rail")?;
+    root.handle_event(
+        mouse(MouseEventKind::Down(MouseButton::Left), rail),
+        of(&services),
+        &help,
+    );
+    terminal.draw(|frame| root.render(frame, &help))?;
+    assert!(
+        !footer(&terminal).contains("ctrl+c"),
+        "{}",
+        footer(&terminal)
+    );
+    assert_eq!(
+        root.session_event(control_c(), of(&services), &help),
+        Some(SessionRequest::Quit)
+    );
+    Ok(())
+}
