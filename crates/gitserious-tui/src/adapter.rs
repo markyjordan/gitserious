@@ -19,15 +19,10 @@ impl RatatuiInteractiveUi {
 
     /// Runs the session on `capabilities` until the user quits.
     pub fn run(self, capabilities: Capabilities<'_>) -> Result<(), String> {
+        // A backup for library callers. The executable decides whether to open the TUI and
+        // refuses before it gets here.
         if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-            return Err(match self.start {
-                InitialPage::Config => "configuration editing requires an interactive terminal",
-                InitialPage::Commit => "commit requires an interactive terminal",
-                InitialPage::Home | InitialPage::Help { .. } => {
-                    "interactive shell requires an interactive terminal"
-                }
-            }
-            .into());
+            return Err("interactive shell requires an interactive terminal".into());
         }
         crate::runtime::run(|terminal| {
             let mut root = Root::new(self.start, capabilities, self.help);

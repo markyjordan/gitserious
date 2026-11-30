@@ -1,6 +1,7 @@
 mod help;
+mod terminal;
 
-use std::io::{self, IsTerminal};
+use std::io;
 use std::process::ExitCode;
 
 use gitserious_app::{
@@ -29,9 +30,12 @@ fn main() -> ExitCode {
         Err(error) => return write_error(&mut stderr, error),
     };
     let configuration = TomlGlobalConfigurationStore::new(paths.config().clone());
-    let terminal = io::stdin().is_terminal() && io::stdout().is_terminal();
+    let interactive = terminal::interactive();
 
-    match parse(std::env::args_os(), terminal) {
+    match parse(std::env::args_os(), interactive) {
+        Invocation::Open(start) if !interactive => {
+            write_error(&mut stderr, start.requires_terminal())
+        }
         Invocation::Open(start) => {
             let page = match start {
                 Destination::Home => InitialPage::Home,
