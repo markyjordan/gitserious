@@ -11,7 +11,12 @@
   <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-ffffff?style=flat&labelColor=edebdd" alt="License: MIT OR Apache-2.0">
 </p>
 
----
+`gitserious` is a Git-native CLI for structured commit messages that keep what
+the diff leaves out. Each project defines a commit taxonomy in
+`gitserious.toml`: the commit types it accepts and the fields each one
+requires. You compose commits against it in the terminal UI, or
+non-interactively from scripts and agents, and the result is a plain Git
+commit.
 
 ## Install
 
