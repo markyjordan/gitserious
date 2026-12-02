@@ -1,4 +1,4 @@
-<h1 align="center">gitserious</h1>
+<h1 align="center"><img src="./assets/brand/wordmark.svg" alt="gitserious"></h1>
 
 <p align="center">
   <em>Why did this commit message explain nothing?</em><br>
