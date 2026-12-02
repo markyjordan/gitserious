@@ -90,6 +90,23 @@ jobs:
           set -euo pipefail
           bash scripts/ci/run-automation-quality.sh release-policy-fixtures
 
+  status-fixtures:
+    name: status-fixtures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      # actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Exercise status script fixtures
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run-automation-quality.sh status-fixtures
+
   ci-script-fixtures:
     name: ci-script-fixtures
     runs-on: ubuntu-24.04
@@ -142,6 +159,7 @@ jobs:
       - actionlint
       - shellcheck
       - release-policy-fixtures
+      - status-fixtures
       - ci-script-fixtures
       - zizmor
     runs-on: ubuntu-24.04

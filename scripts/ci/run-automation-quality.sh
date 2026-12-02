@@ -25,18 +25,23 @@ run_release_policy_fixtures() {
   bash scripts/release/tests/run.sh
 }
 
+run_status_fixtures() {
+  bash scripts/status/tests/run.sh
+}
+
 component="${1:-}"
 case "$component" in
   actionlint) run_actionlint ;;
   shellcheck) run_shellcheck ;;
   release-policy-fixtures) run_release_policy_fixtures ;;
+  status-fixtures) run_status_fixtures ;;
   all)
-    for component in actionlint shellcheck release-policy-fixtures; do
+    for component in actionlint shellcheck release-policy-fixtures status-fixtures; do
       "$0" "$component"
     done
     ;;
   *)
-    echo "Usage: $0 <actionlint|shellcheck|release-policy-fixtures|all>" >&2
+    echo "Usage: $0 <actionlint|shellcheck|release-policy-fixtures|status-fixtures|all>" >&2
     exit 2
     ;;
 esac
