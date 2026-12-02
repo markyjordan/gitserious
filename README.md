@@ -1,8 +1,6 @@
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/wordmark-dark.svg">
-    <img src="./assets/brand/wordmark.svg" alt="gitserious">
-  </picture>
+  <img src="./assets/brand/wordmark.svg#gh-light-mode-only" alt="gitserious">
+  <img src="./assets/brand/wordmark-dark.svg#gh-dark-mode-only" alt="gitserious">
 </h1>
 
 <p align="center">
