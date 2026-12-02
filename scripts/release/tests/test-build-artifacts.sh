@@ -65,8 +65,8 @@ done
 )
 
 artifact_dir="$repo/target/release-artifacts"
-for artifact in CHANGELOG.md package-files.txt release-notes.md release-manifest.json \
-  SHA256SUMS gitserious-0.1.0-source.tar.gz; do
+for artifact in CHANGELOG.md install.sh package-files.txt release-notes.md \
+  release-manifest.json SHA256SUMS gitserious-0.1.0-source.tar.gz; do
   [[ -f "$artifact_dir/$artifact" ]] || {
     echo "Missing release artifact: ${artifact}" >&2
     exit 1
@@ -77,6 +77,10 @@ for target in "${targets[@]}"; do
   [[ -f "$artifact_dir/gitserious-0.1.0-${target}.sha256" ]] || exit 1
 done
 
+cmp -s "$artifact_dir/install.sh" "$script_dir/install.sh" || {
+  echo "Bundled install.sh does not match scripts/release/install.sh." >&2
+  exit 1
+}
 [[ "$(jq -r '.release_tag' "$artifact_dir/release-manifest.json")" == dry-run ]] || exit 1
 [[ "$(jq -r '.workspace_version' "$artifact_dir/release-manifest.json")" == 0.1.0 ]] || exit 1
 [[ "$(jq -r '.rust_toolchain' "$artifact_dir/release-manifest.json")" == 1.96.0 ]] || exit 1

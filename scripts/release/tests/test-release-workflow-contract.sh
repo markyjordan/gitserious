@@ -129,6 +129,11 @@ checksum_attestations="$(grep -Fc 'target/release-artifacts/SHA256SUMS' "$releas
   echo "RC and stable publication must attest SHA256SUMS." >&2
   exit 1
 }
+installer_attestations="$(grep -Fc 'target/release-artifacts/install.sh' "$release_workflow")"
+[[ "$installer_attestations" == 2 ]] || {
+  echo "RC and stable publication must attest install.sh." >&2
+  exit 1
+}
 for archive_output in \
   linux_x86_64_archive \
   macos_x86_64_archive \

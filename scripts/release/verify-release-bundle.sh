@@ -5,6 +5,7 @@ tag="${RELEASE_TAG:?RELEASE_TAG is required}"
 release_mode="${RELEASE_MODE:-dry-run}"
 artifact_dir="${ARTIFACT_DIR:-target/release-artifacts}"
 source_commit="${RELEASE_SOURCE_COMMIT:-}"
+installer_source="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install.sh"
 github_output="${GITHUB_OUTPUT:-}"
 
 case "$release_mode" in
@@ -51,7 +52,8 @@ fi
   "$tag" \
   "$release_mode" \
   "$source_commit" \
-  "$github_output" <<'PY'
+  "$github_output" \
+  "$installer_source" <<'PY'
 from __future__ import annotations
 
 import datetime as dt
@@ -69,6 +71,7 @@ expected_tag = sys.argv[2]
 expected_mode = sys.argv[3]
 expected_commit = sys.argv[4]
 github_output = pathlib.Path(sys.argv[5]) if sys.argv[5] else None
+installer_source = pathlib.Path(sys.argv[6])
 
 archive_members = {
     "LICENSE-APACHE-2.0",
@@ -198,6 +201,7 @@ if not isinstance(source_record["sha256"], str) or not digest_pattern.fullmatch(
 expected_files = {
     "CHANGELOG.md",
     "SHA256SUMS",
+    "install.sh",
     "package-files.txt",
     "release-manifest.json",
     "release-notes.md",
@@ -286,6 +290,9 @@ with tarfile.open(root / source_archive, "r:gz") as archive:
             fail(f"{source_archive} contains a path outside {source_prefix}: {member.name}")
     if f"{source_prefix}Cargo.toml" not in {member.name for member in source_members}:
         fail(f"{source_archive} does not contain the workspace Cargo.toml")
+
+if (root / "install.sh").read_bytes() != installer_source.read_bytes():
+    fail("install.sh does not match scripts/release/install.sh at the verified commit")
 
 heading = f"## [{version}]"
 if heading not in (root / "CHANGELOG.md").read_text(encoding="utf-8"):
