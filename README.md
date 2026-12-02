@@ -52,7 +52,7 @@ gitserious --version
 For pinned versions and verifying downloads, see
 [the release posture](./docs/eng/RELEASE_POSTURE.md#script-installation).
 
-## Quick start
+## Quickstart
 
 ## Documentation
 
