@@ -88,6 +88,7 @@ protected_path_cases=(
   .github/maintainers/registry.tsv
   scripts/ci/example.sh
   scripts/release/example.sh
+  scripts/release/install.sh
   scripts/archive/example.sh
   scripts/security/example.sh
   scripts/dev/example.sh

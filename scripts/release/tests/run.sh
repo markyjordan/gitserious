@@ -7,6 +7,7 @@ fixtures=(
   test-build-artifacts.sh
   test-build-release-binary.sh
   test-check-release.sh
+  test-install.sh
   test-prepare-release.sh
   test-publish-release-candidate.sh
   test-publish-stable.sh
