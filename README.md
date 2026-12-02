@@ -46,3 +46,34 @@ gitserious --version
 
 For pinned versions and verifying downloads, see
 [the release posture](./docs/eng/RELEASE_POSTURE.md#script-installation).
+
+## Quick start
+
+## Documentation
+
+Information covering engineering considerations, architectural decisions,
+system diagrams, implementation details, product philosophy, and related
+materials can be found in [docs/](./docs).
+
+Additionally, the `gitserious` command manual can be viewed by running:
+
+```shell
+gitserious help
+```
+
+> [!IMPORTANT]
+> Before anyone gets the wrong idea, it would be remiss not to note that
+> "serious" in no way guarantees the guidance in the output is exhaustive,
+> risk-free, or remotely helpful.
+
+## Roadmap
+
+Please refer to [ROADMAP](./docs/product/roadmap/ROADMAP.md) to see where the
+project is heading. Ideas are welcome! Please refer to the
+contribution guidance below.
+
+## Contributing
+
+We are currently a team of one and fervently welcome and appreciate open
+source contributions. Please see [CONTRIBUTING](./CONTRIBUTING.md) to get
+started (with sponsoring my sleep schedule).
