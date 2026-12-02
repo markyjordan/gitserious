@@ -91,6 +91,7 @@ done
 
 protected_path_cases=(
   .github/workflows/ci.yml
+  .github/workflows/publish-status.yml
   .github/actions/example/action.yml
   .github/dependabot.yml
   .github/zizmor.yml
@@ -98,6 +99,8 @@ protected_path_cases=(
   scripts/ci/example.sh
   scripts/release/example.sh
   scripts/release/install.sh
+  scripts/status/count-downloads.py
+  scripts/status/publish-downloads.sh
   scripts/archive/example.sh
   scripts/security/example.sh
   scripts/dev/example.sh

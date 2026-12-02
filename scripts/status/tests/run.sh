@@ -5,6 +5,7 @@ test_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 fixtures=(
   test-count-downloads.sh
+  test-publish-downloads.sh
 )
 
 for fixture in "${fixtures[@]}"; do
