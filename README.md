@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="./assets/brand/wordmark.svg#gh-light-mode-only" alt="gitserious">
+  <img src="./assets/brand/wordmark-light.svg#gh-light-mode-only" alt="gitserious">
   <img src="./assets/brand/wordmark-dark.svg#gh-dark-mode-only" alt="gitserious">
 </h1>
 
