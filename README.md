@@ -87,3 +87,15 @@ development through [GitHub Sponsors](https://github.com/sponsors/markyjordan).
 Sponsorship buys maintenance time: bug fixes, releases, and the occasional
 feature that would otherwise sit on the roadmap. Thank you for taking your
 commits seriously.
+
+## License
+
+The `gitserious` binary and all supporting internal workspace crates are
+dual-licensed under either of the following, at your option:
+
+- [MIT License](./LICENSE-MIT)
+- [Apache License, Version 2.0](./LICENSE-APACHE-2.0)
+
+Unless you explicitly state otherwise, any contribution you intentionally
+submit for inclusion in `gitserious`, as defined in the Apache-2.0 license,
+shall be dual-licensed as above, without any additional terms or conditions.
