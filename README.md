@@ -18,19 +18,31 @@ requires. You compose commits against it in the terminal UI, or
 non-interactively from scripts and agents, and the result is a plain Git
 commit.
 
-## Install
+## Installation
 
-On Linux x64 and macOS:
+### Shell installer (macOS, Linux x64)
 
-```sh
+```shell
 curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | bash
 ```
 
-With Homebrew on Apple Silicon or Linux x64:
+### Homebrew (Apple Silicon, Linux x64)
 
-```sh
+```shell
 brew install markyjordan/tap/gitserious
 ```
 
-For pinned versions, Windows, and verifying downloads, see
-[the release posture](docs/eng/RELEASE_POSTURE.md#script-installation).
+### Cargo
+
+```shell
+cargo install gitserious --locked
+```
+
+Confirm the install with:
+
+```shell
+gitserious --version
+```
+
+For pinned versions and verifying downloads, see
+[the release posture](./docs/eng/RELEASE_POSTURE.md#script-installation).
