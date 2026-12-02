@@ -13,6 +13,7 @@ head_sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 old_sha="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 normal_paths="$fixture_dir/normal-paths.txt"
 protected_paths="$fixture_dir/protected-paths.txt"
+lockfile_paths="$fixture_dir/lockfile-paths.txt"
 reviews="$fixture_dir/reviews.tsv"
 attestations="$fixture_dir/attestations.tsv"
 permissions="$fixture_dir/permissions.tsv"
@@ -27,6 +28,7 @@ printf 'markyjordan\t%s\tkeys/markyjordan.asc\n' \
   6A04F89D74210E5922AB916BFA77CAC10AB52129 >"$registry"
 printf 'markyjordan\tadmin\tadmin\n' >"$permissions"
 printf '%s\n' README.md >"$normal_paths"
+printf '%s\n' Cargo.lock >"$lockfile_paths"
 : >"$reviews"
 : >"$attestations"
 
@@ -80,6 +82,13 @@ expect_fail "unsigned maintainer documentation head" \
 expect_pass "external contributor documentation head needs no personal signature" \
   run_fixture "$normal_paths" "$reviews" "$attestations" contributor "$failing_signature_fixture"
 
+expect_pass "app bot documentation head" \
+  run_fixture "$normal_paths" "$reviews" "$attestations" 'dependabot[bot]'
+for malformed_login in '[bot]' 'foo[bot]x' 'foo[bot][bot]' 'foo[BOT]' '-foo[bot]'; do
+  expect_fail "malformed author login ${malformed_login}" \
+    run_fixture "$normal_paths" "$reviews" "$attestations" "$malformed_login"
+done
+
 protected_path_cases=(
   .github/workflows/ci.yml
   .github/actions/example/action.yml
@@ -119,11 +128,21 @@ printf '%s\n' README.md Cargo.lock >"$protected_paths"
 expect_fail "rename from protected lockfile" \
   run_fixture "$protected_paths" "$reviews" "$attestations"
 
+expect_fail "app bot lockfile without approval" \
+  run_fixture "$lockfile_paths" "$reviews" "$attestations" 'dependabot[bot]'
+
 printf '%s\n' "${protected_path_cases[@]}" >"$protected_paths"
 
 printf 'markyjordan\tOWNER\tAPPROVED\t2026-07-12T20:00:00Z\t%s\n' "$head_sha" >"$reviews"
 expect_pass "owner approval on current head" \
   run_fixture "$protected_paths" "$reviews" "$attestations"
+
+expect_pass "owner approval on app bot lockfile head" \
+  run_fixture "$lockfile_paths" "$reviews" "$attestations" 'dependabot[bot]'
+
+printf 'dependabot[bot]\tNONE\tAPPROVED\t2026-07-12T20:00:00Z\t%s\n' "$head_sha" >"$reviews"
+expect_fail "app bot lockfile self-approval" \
+  run_fixture "$lockfile_paths" "$reviews" "$attestations" 'dependabot[bot]'
 
 printf 'outside-collaborator\tCOLLABORATOR\tAPPROVED\t2026-07-12T20:00:00Z\t%s\n' \
   "$head_sha" >"$reviews"

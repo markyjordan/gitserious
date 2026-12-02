@@ -28,7 +28,9 @@ if [[ ! "$head_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
   echo "PR_HEAD_SHA must be a full commit SHA; got $head_sha." >&2
   exit 1
 fi
-if [[ ! "$pr_author" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$ ]]; then
+# GitHub App authors such as dependabot[bot] carry a [bot] suffix. They are
+# never registered maintainers, so they are gated like any other contributor.
+if [[ ! "$pr_author" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?(\[bot\])?$ ]]; then
   echo "PR_AUTHOR_LOGIN is not a valid GitHub login: $pr_author" >&2
   exit 1
 fi
