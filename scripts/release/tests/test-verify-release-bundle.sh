@@ -13,7 +13,7 @@ source_commit=cccccccccccccccccccccccccccccccccccccccc
 build_fixture() {
   rm -rf "$artifact_dir"
   mkdir -p "$artifact_dir"
-  python3 - "$artifact_dir" "$source_commit" <<'PY'
+  python3 - "$artifact_dir" "$source_commit" "$script_dir/install.sh" <<'PY'
 import hashlib
 import io
 import json
@@ -25,6 +25,7 @@ import zipfile
 
 root = pathlib.Path(sys.argv[1])
 source_commit = sys.argv[2]
+installer = pathlib.Path(sys.argv[3])
 version = "0.1.0"
 
 
@@ -86,6 +87,7 @@ with tarfile.open(source_archive, "w:gz") as archive:
     "## [0.1.0] - TBD\n\n- Fixture release.\n", encoding="utf-8"
 )
 (root / "package-files.txt").write_text("Cargo.toml\nsrc/main.rs\n", encoding="utf-8")
+(root / "install.sh").write_bytes(installer.read_bytes())
 
 manifest = {
     "release_tag": "v0.1.0-rc1",

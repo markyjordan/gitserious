@@ -43,11 +43,12 @@ if [[ -z "$python_command" ]]; then
   fi
 fi
 
+release_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 metadata_file="$(mktemp)"
 target_file="$(mktemp)"
 trap 'rm -f "$metadata_file" "$target_file"' EXIT
 # shellcheck source=scripts/shared/rust-toolchain.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/shared/rust-toolchain.sh"
+source "$(dirname "$release_script_dir")/shared/rust-toolchain.sh"
 require_pinned_toolchain
 
 "$CARGO" metadata --locked --no-deps --format-version 1 >"$metadata_file"
@@ -139,6 +140,7 @@ PY
 done
 
 cp CHANGELOG.md "$artifact_dir/CHANGELOG.md"
+cp "$release_script_dir/install.sh" "$artifact_dir/install.sh"
 "$CARGO" package --locked --workspace --list >"$artifact_dir/package-files.txt"
 
 awk -v heading="## [${version}]" '
