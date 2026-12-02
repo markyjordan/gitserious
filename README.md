@@ -77,3 +77,13 @@ contribution guidance below.
 We are currently a team of one and fervently welcome and appreciate open
 source contributions. Please see [CONTRIBUTING](./CONTRIBUTING.md) to get
 started (with sponsoring my sleep schedule).
+
+## Sponsoring
+
+`gitserious` is built and maintained by one person. If it has earned a place in
+your workflow and you'd like to see it keep getting better, you can support its
+development through [GitHub Sponsors](https://github.com/sponsors/markyjordan).
+
+Sponsorship buys maintenance time: bug fixes, releases, and the occasional
+feature that would otherwise sit on the roadmap. Thank you for taking your
+commits seriously.
