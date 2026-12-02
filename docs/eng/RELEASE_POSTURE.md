@@ -115,7 +115,9 @@ flowchart LR
   Assemble --> Manifest["release-manifest.json + SHA256SUMS"]
   Assemble --> Source["checksummed source archive"]
   Assemble --> Notes["release-notes.md + CHANGELOG.md"]
+  Assemble --> Installer["install.sh copied from the release commit"]
   Manifest --> Verify["verify exact files, layouts, digests, tag, mode, and commit"]
+  Installer --> Verify
   Source --> Verify
   Notes --> Verify
   Verify --> Mode{"request mode and tag type"}
@@ -154,7 +156,7 @@ intentionally begins supporting multiple public binary variants.
 
 Each archive has a sibling `<archive>.sha256`. The final bundle also includes
 `SHA256SUMS`, `release-manifest.json`, `release-notes.md`, `CHANGELOG.md`,
-`package-files.txt`, and a versioned source archive. Stable source uses
+`package-files.txt`, `install.sh`, and a versioned source archive. Stable source uses
 `gitserious-X.Y.Z-source.tar.gz`; an RC uses
 `gitserious-X.Y.Z-rcN-source.tar.gz`. The archive root has the same versioned
 name. The manifest binds the tag, source commit, workspace version, locked Rust
@@ -167,14 +169,15 @@ summary before approving either protected publication environment.
 
 The assembled bundle is verified before it becomes an Actions artifact and
 again after the protected publication job downloads it. Verification requires
-the exact fourteen-file bundle, canonical four-target order and archive
+the exact fifteen-file bundle, canonical four-target order and archive
 layouts, individual and aggregate digests, tag/mode/commit alignment, source
-archive prefix, changelog heading, and manifest schema. The RC and stable
+archive prefix, changelog heading, manifest schema, and an `install.sh` that is
+byte-identical to `scripts/release/install.sh` at the release commit. The RC and stable
 publishers repeat that verification and reject an existing GitHub Release before
 using one `gh release create <tag> <all-assets>` operation. There is no
 upload/update/`--clobber` recovery path. GitHub provenance names the four native
-archives explicitly and also covers the source archive, aggregate checksum
-index, and manifest.
+archives explicitly and also covers the source archive, installer, aggregate
+checksum index, and manifest.
 
 Stable crate publication order is `gitserious-app`, `gitserious-cli`,
 `gitserious-core`, `gitserious-fs`, then `gitserious`. A retry skips an already
@@ -455,6 +458,49 @@ publication failure.
 | GitHub Release exists but tap handoff failed | Re-dispatch **Update Homebrew Tap** for the same tag | No |
 | Published binaries are good but formula metadata is bad | Repair through a new tap PR | No |
 
+## Script Installation
+
+On Linux x64 and macOS, one command installs the latest stable release:
+
+```sh
+curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | bash
+```
+
+`releases/latest` resolves to the newest stable GitHub Release, so the script
+comes from the same immutable release as the binary it installs. The script
+selects the archive for the platform, with Apple Silicon detected under
+Rosetta. It installs only after the archive matches its sibling `.sha256`.
+It installs into `~/.local/bin` and adds that directory to `PATH` once, in the
+startup file of the user's shell. Windows, musl Linux, and other architectures
+stop with a pointer to the release page.
+
+| Variable | Effect |
+| --- | --- |
+| `GITSERIOUS_VERSION` | Install this tag instead of the latest, such as `v0.1.0` or `v0.1.0-rc1` |
+| `GITSERIOUS_INSTALL_DIR` | Install into this directory instead of `~/.local/bin` |
+| `GITSERIOUS_NO_MODIFY_PATH=1` | Leave shell startup files unchanged |
+
+`releases/latest` never selects a prerelease. To install a candidate, fetch
+the script from that tag and name the tag:
+
+```sh
+curl -fsSL https://github.com/markyjordan/gitserious/releases/download/v0.1.0-rc1/install.sh |
+  GITSERIOUS_VERSION=v0.1.0-rc1 bash
+```
+
+To check the script before running it, download it and verify its
+provenance:
+
+```sh
+curl -fsSLO https://github.com/markyjordan/gitserious/releases/latest/download/install.sh
+gh attestation verify install.sh --repo markyjordan/gitserious
+bash install.sh
+```
+
+`scripts/release/install.sh` is a protected path. Changing it takes a
+maintainer approval on the exact head through `trusted-automation-review`,
+and the bundle verifier publishes only that reviewed copy.
+
 ## Direct Binary Installation and Verification
 
 GitHub users select the archive for their OS and architecture. On macOS or
@@ -572,9 +618,11 @@ absence of crates.io/Homebrew mutation. A failed candidate may be superseded by
 the next unused RC tag after its correction; RC publication remains optional.
 
 For `v0.1.0`, verify the five crate identities, four direct binaries, checksum
-files, manifest, source archive, attestations, immutable tag/Release, and exactly
-one tap PR. After its manual merge, test both a clean
-`brew install markyjordan/tap/gitserious` and the ordinary upgrade path.
+files, manifest, source archive, installer, attestations, immutable
+tag/Release, and exactly one tap PR. Run the `releases/latest` curl installer
+on Apple Silicon, Intel macOS, and Linux x64. After the tap PR's manual merge,
+test both a clean `brew install markyjordan/tap/gitserious` and the ordinary
+upgrade path.
 
 ## References
 

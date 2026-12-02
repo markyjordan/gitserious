@@ -12,3 +12,20 @@
 </p>
 
 ---
+
+## Install
+
+On Linux x64 and macOS:
+
+```sh
+curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | bash
+```
+
+With Homebrew on Apple Silicon or Linux x64:
+
+```sh
+brew install markyjordan/tap/gitserious
+```
+
+For pinned versions, Windows, and verifying downloads, see
+[the release posture](docs/eng/RELEASE_POSTURE.md#script-installation).
