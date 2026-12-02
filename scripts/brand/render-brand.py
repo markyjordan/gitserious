@@ -31,10 +31,10 @@ class Asset(NamedTuple):
     padding: int
 
 
-# wordmark.svg and wordmark-light.svg are for GitHub's dark and light themes.
+# wordmark.svg and wordmark-dark.svg are for GitHub's light and dark themes.
 ASSETS = [
-    Asset("wordmark.svg", LIGHT, None, 0),
-    Asset("wordmark-light.svg", DARK, None, 0),
+    Asset("wordmark.svg", DARK, None, 0),
+    Asset("wordmark-dark.svg", LIGHT, None, 0),
     Asset("logo.svg", LIGHT, DARK, 4),
 ]
 
