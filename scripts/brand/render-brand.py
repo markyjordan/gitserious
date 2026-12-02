@@ -3,7 +3,7 @@
 
 Usage: render-brand.py [--check]
 
-Writes assets/brand/wordmark.svg and assets/brand/logo.svg from WORDMARK in
+Writes the assets in ASSETS under assets/brand from WORDMARK in
 crates/gitserious-tui/src/home/mod.rs. With --check, writes nothing and exits
 nonzero if a committed asset differs from what it would write.
 """
@@ -11,16 +11,32 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "crates/gitserious-tui/src/home/mod.rs"
 BRAND = ROOT / "assets/brand"
 
-BACKGROUND = "#161b22"
-FOREGROUND = "#F0F6FC"
+DARK = "#161b22"
+LIGHT = "#F0F6FC"
 # Pixels per unit, so every cell edge lands on a whole device pixel.
 SCALE = 8
-PADDING = 4
+
+
+class Asset(NamedTuple):
+    name: str
+    text: str
+    # None leaves the background transparent.
+    background: Optional[str]
+    padding: int
+
+
+# wordmark.svg and wordmark-light.svg are for GitHub's dark and light themes.
+ASSETS = [
+    Asset("wordmark.svg", LIGHT, None, 0),
+    Asset("wordmark-light.svg", DARK, None, 0),
+    Asset("logo.svg", LIGHT, DARK, 4),
+]
 
 # A terminal cell is about twice as tall as wide, so each cell becomes a top
 # and a bottom square pixel.
@@ -71,17 +87,6 @@ def pixel_grid(rows):
     return grid
 
 
-def first_letter(grid):
-    for x in range(len(grid[0])):
-        if not any(row[x] for row in grid):
-            return [row[:x] for row in grid]
-    fail("WORDMARK has no blank column after its first letter")
-
-
-def number(value):
-    return f"{value:g}"
-
-
 def runs(row):
     start = None
     for x, filled in enumerate(row + [False]):
@@ -92,35 +97,27 @@ def runs(row):
             start = None
 
 
-def svg(grid, width, height, left, top):
+def svg(grid, asset):
+    width = len(grid[0]) + 2 * asset.padding
+    height = len(grid) + 2 * asset.padding
     path = "".join(
-        f"M{number(left + x)} {number(top + y)}h{run}v1h-{run}z"
+        f"M{asset.padding + x} {asset.padding + y}h{run}v1h-{run}z"
         for y, row in enumerate(grid)
         for x, run in runs(row)
+    )
+    background = (
+        f'<rect width="{width}" height="{height}" fill="{asset.background}"/>\n'
+        if asset.background
+        else ""
     )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width * SCALE}" height="{height * SCALE}" role="img">\n'
         "<title>gitserious</title>\n"
-        f'<rect width="{width}" height="{height}" fill="{BACKGROUND}"/>\n'
-        f'<path fill="{FOREGROUND}" shape-rendering="crispEdges" d="{path}"/>\n'
+        f"{background}"
+        f'<path fill="{asset.text}" shape-rendering="crispEdges" d="{path}"/>\n'
         "</svg>\n"
     )
-
-
-def wordmark_svg(grid):
-    width = len(grid[0]) + 2 * PADDING
-    height = len(grid) + 2 * PADDING
-    return svg(grid, width, height, PADDING, PADDING)
-
-
-def logo_svg(grid):
-    # The tile matches the wordmark's height, so the letter keeps the same
-    # size and vertical padding it has there.
-    letter = first_letter(grid)
-    side = len(letter) + 2 * PADDING
-    left = (side - len(letter[0])) / 2
-    return svg(letter, side, side, left, PADDING)
 
 
 def main():
@@ -133,10 +130,7 @@ def main():
     arguments = parser.parse_args()
 
     grid = pixel_grid(wordmark_rows(SOURCE.read_text(encoding="utf-8")))
-    assets = {
-        BRAND / "wordmark.svg": wordmark_svg(grid),
-        BRAND / "logo.svg": logo_svg(grid),
-    }
+    assets = {BRAND / asset.name: svg(grid, asset) for asset in ASSETS}
 
     if arguments.check:
         stale = [
