@@ -241,6 +241,7 @@ jobs:
             target/release-artifacts/${{ steps.verify-release-candidate.outputs.macos_aarch64_archive }}
             target/release-artifacts/${{ steps.verify-release-candidate.outputs.windows_x86_64_archive }}
             target/release-artifacts/${{ steps.verify-release-candidate.outputs.source_archive }}
+            target/release-artifacts/install.sh
             target/release-artifacts/SHA256SUMS
             target/release-artifacts/release-manifest.json
 
@@ -313,6 +314,7 @@ jobs:
             target/release-artifacts/${{ steps.verify-stable.outputs.macos_aarch64_archive }}
             target/release-artifacts/${{ steps.verify-stable.outputs.windows_x86_64_archive }}
             target/release-artifacts/${{ steps.verify-stable.outputs.source_archive }}
+            target/release-artifacts/install.sh
             target/release-artifacts/SHA256SUMS
             target/release-artifacts/release-manifest.json
 
