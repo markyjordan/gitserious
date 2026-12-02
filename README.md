@@ -52,7 +52,7 @@ gitserious --version
 For pinned versions and verifying downloads, see
 [the release posture](./docs/eng/RELEASE_POSTURE.md#script-installation).
 
-## Quick start
+## Quickstart
 
 ## Documentation
 
@@ -67,9 +67,9 @@ gitserious help
 ```
 
 > [!IMPORTANT]
-> Before anyone gets the wrong idea, it would be remiss not to note that
-> "serious" in no way guarantees the guidance in the output is exhaustive,
-> risk-free, or remotely helpful.
+> Before anyone gets the wrong idea, it's worth mentioning that "serious" in no
+> way guarantees the guidance in the output is exhaustive, risk-free, or
+> remotely helpful.
 
 ## Roadmap
 
