@@ -107,6 +107,23 @@ jobs:
           set -euo pipefail
           bash scripts/ci/run-automation-quality.sh status-fixtures
 
+  brand:
+    name: brand
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      # actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Check brand assets match the TUI wordmark
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run-automation-quality.sh brand
+
   ci-script-fixtures:
     name: ci-script-fixtures
     runs-on: ubuntu-24.04
@@ -160,6 +177,7 @@ jobs:
       - shellcheck
       - release-policy-fixtures
       - status-fixtures
+      - brand
       - ci-script-fixtures
       - zizmor
     runs-on: ubuntu-24.04
