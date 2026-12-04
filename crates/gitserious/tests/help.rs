@@ -22,8 +22,9 @@ const COMMANDS: [Option<&str>; 5] = [
 ];
 const COLUMNS: usize = 80;
 /// Every section a `help` page can have, in the order it has them.
-const SECTIONS: [&str; 6] = [
+const SECTIONS: [&str; 7] = [
     "NAME",
+    "SYNOPSIS",
     "USAGE",
     "DESCRIPTION",
     "COMMANDS",
@@ -111,7 +112,7 @@ fn sections(help: &str) -> Vec<(&str, Vec<&str>)> {
     sections
 }
 
-/// The usage lines below the concise help's `Usage:` or a page's `USAGE`.
+/// The usage lines below the concise help's `Usage:`, or a page's `USAGE` or `SYNOPSIS`.
 fn usage(help: &str) -> Vec<String> {
     if let Some((_, rest)) = help.split_once("Usage: ") {
         let usage = rest.split("\n\n").next().unwrap_or_default();
@@ -119,7 +120,7 @@ fn usage(help: &str) -> Vec<String> {
     }
     sections(help)
         .into_iter()
-        .find(|(heading, _)| *heading == "USAGE")
+        .find(|(heading, _)| matches!(*heading, "USAGE" | "SYNOPSIS"))
         .map(|(_, body)| {
             body.iter()
                 .take_while(|line| !line.is_empty())
@@ -312,24 +313,41 @@ fn the_help_command_prints_the_overview_listing_every_command_and_option()
 -> Result<(), Box<dyn Error>> {
     assert_eq!(
         detailed(None)?,
-        "\
+        format!(
+            "\
+GITSERIOUS(1)                  gitserious Manual                 GITSERIOUS(1)
+
 NAME
     gitserious - Structured commits that keep what the diff leaves out
 
-USAGE
+SYNOPSIS
     gitserious [COMMAND]
     gitserious [OPTIONS]
 
 COMMANDS
-    commit    Create a commit with a structured message
-    config    Configure gitserious and its behavior
-    help      Display documentation for gitserious commands
-    init      Initialize gitserious in the current repository
+    gitserious-commit(1)
+        Create a commit with a structured message.
+
+    gitserious-config(1)
+        Configure gitserious and its behavior.
+
+    gitserious-help(1)
+        Display documentation for gitserious commands.
+
+    gitserious-init(1)
+        Initialize gitserious in the current repository.
 
 OPTIONS
-    -h, --help       Print the concise help
-    -V, --version    Print the version
-"
+    -h, --help
+        Print the concise help.
+
+    -V, --version
+        Print the version.
+
+gitserious {}                   2026-12-03                    GITSERIOUS(1)
+",
+            env!("CARGO_PKG_VERSION")
+        )
     );
     Ok(())
 }
@@ -344,7 +362,12 @@ fn every_help_page_has_its_sections_in_order_with_bodies_indented_four_columns()
         let mut ordered = headings.clone();
         ordered.sort_by_key(|heading| SECTIONS.iter().position(|known| known == heading));
 
-        assert_eq!(headings.get(..2), Some(&["NAME", "USAGE"][..]), "{help}");
+        let usage = if command.is_none() {
+            "SYNOPSIS"
+        } else {
+            "USAGE"
+        };
+        assert_eq!(headings.get(..2), Some(&["NAME", usage][..]), "{help}");
         assert!(
             headings.iter().all(|heading| SECTIONS.contains(heading)),
             "{help}"
@@ -513,12 +536,12 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
         let names: &[&str] = match page.topic.as_deref() {
             None => &[
                 "NAME",
-                "USAGE",
+                "SYNOPSIS",
                 "COMMANDS",
-                "commit",
-                "config",
-                "help",
-                "init",
+                "gitserious-commit(1)",
+                "gitserious-config(1)",
+                "gitserious-help(1)",
+                "gitserious-init(1)",
                 "OPTIONS",
                 "-h, --help",
                 "-V, --version",
@@ -532,7 +555,7 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
             assert!(
                 spans
                     .iter()
-                    .any(|span| span.content == "Print the concise help"
+                    .any(|span| span.content == "Print the concise help."
                         && !span.style.add_modifier.contains(Modifier::BOLD)),
                 "{spans:?}"
             );

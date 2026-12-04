@@ -241,6 +241,7 @@ pub(super) fn new_taxonomy_keys() -> Vec<Event> {
 pub(super) fn numbered(topic: Option<&str>, count: usize) -> HelpPage {
     HelpPage {
         topic: topic.map(str::to_owned),
+        frame: None,
         sections: vec![HelpSection {
             heading: "LINES".into(),
             body: HelpBody::Lines((1..=count).map(|number| format!("line {number}")).collect()),

@@ -10,12 +10,37 @@ const INDENT: usize = 4;
 /// The room between an entry's term and its detail, from the widest term in its section.
 const GAP: usize = 4;
 
+/// How far a tagged paragraph's detail sits right of its term.
+const TAG: usize = 4;
+
+/// The columns a man page leaves empty at the right of the window.
+const MARGIN: usize = 2;
+
+/// The widest a man page's text runs, narrower than its header and footer.
+const MEASURE: usize = 71;
+
 /// One page of the Help section: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HelpPage {
     /// The command the page documents; the overview documents none.
     pub topic: Option<String>,
+    /// The header and footer of a page laid out as a man page.
+    pub frame: Option<HelpFrame>,
     pub sections: Vec<HelpSection>,
+}
+
+/// What a man page's header and footer show.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HelpFrame {
+    /// The page and its section, as `GITSERIOUS(1)`, at both ends of the header and the end of
+    /// the footer.
+    pub title: String,
+    /// The manual's name, centered in the header.
+    pub manual: String,
+    /// The program and its version, which open the footer.
+    pub source: String,
+    /// When the page last changed, centered in the footer.
+    pub date: String,
 }
 
 /// A man-page section.
@@ -33,6 +58,9 @@ pub enum HelpBody {
     Paragraphs(Vec<String>),
     /// Terms with their details aligned in a column.
     Entries(Vec<HelpEntry>),
+    /// Terms set apart by a blank line, each detail indented under its term. A term narrower
+    /// than the indent shares its line with the detail.
+    Tagged(Vec<HelpEntry>),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -42,15 +70,27 @@ pub struct HelpEntry {
 }
 
 impl HelpPage {
-    /// The page laid out as a man page `width` columns wide: headings and entry terms bold,
-    /// bodies in the text color, and entry details dim.
+    /// The page laid out as a man page `width` columns wide: headings and terms bold, bodies
+    /// and tagged details in the text color, and entry details dim.
     #[must_use]
     pub fn lines(&self, width: u16) -> Vec<Line<'static>> {
         let text = Style::new().fg(theme().text);
         let strong = text.add_modifier(Modifier::BOLD);
         let dim = Style::new().fg(theme().dim);
-        let room = usize::from(width).saturating_sub(INDENT);
+        let width = usize::from(width);
+        let measure = match self.frame {
+            Some(_) => width.saturating_sub(MARGIN).min(MEASURE),
+            None => width,
+        };
+        let room = measure.saturating_sub(INDENT);
         let mut lines = Vec::new();
+        if let Some(frame) = &self.frame {
+            lines.push(Line::styled(
+                title_line(width, [&frame.title, &frame.manual, &frame.title]),
+                text,
+            ));
+            lines.push(Line::default());
+        }
         for (index, section) in self.sections.iter().enumerate() {
             if index > 0 {
                 lines.push(Line::default());
@@ -95,10 +135,52 @@ impl HelpPage {
                         }));
                     }
                 }
+                HelpBody::Tagged(entries) => {
+                    for (index, entry) in entries.iter().enumerate() {
+                        if index > 0 {
+                            lines.push(Line::default());
+                        }
+                        let mut details = wrap(&entry.detail, room.saturating_sub(TAG)).into_iter();
+                        let mut first = body(Span::styled(entry.term.clone(), strong));
+                        if entry.term.width() < TAG
+                            && let Some(detail) = details.next()
+                        {
+                            first.push_span(" ".repeat(TAG - entry.term.width()));
+                            first.push_span(Span::styled(detail, text));
+                        }
+                        lines.push(first);
+                        lines.extend(details.map(|detail| {
+                            let mut line = body(" ".repeat(TAG).into());
+                            line.push_span(Span::styled(detail, text));
+                            line
+                        }));
+                    }
+                }
             }
+        }
+        if let Some(frame) = &self.frame {
+            lines.push(Line::default());
+            lines.push(Line::styled(
+                title_line(width, [&frame.source, &frame.date, &frame.title]),
+                text,
+            ));
         }
         lines
     }
+}
+
+/// A man page's header or footer: the middle part centered in the window, and the others at the
+/// ends of the line, all at least a space apart.
+fn title_line(width: usize, [left, middle, right]: [&str; 3]) -> String {
+    let start = (width.saturating_sub(middle.width()) / 2).max(left.width() + 1);
+    let end = start + middle.width();
+    let gap = width.saturating_sub(MARGIN + right.width()).max(end + 1) - end;
+    format!(
+        "{left}{:pad$}{middle}{:gap$}{right}",
+        "",
+        "",
+        pad = start - left.width()
+    )
 }
 
 /// A line of a section's body, indented under its heading.
@@ -137,6 +219,7 @@ mod tests {
     fn headings_and_terms_are_bold_bodies_text_and_details_dim() {
         let page = HelpPage {
             topic: None,
+            frame: None,
             sections: vec![
                 HelpSection {
                     heading: "USAGE".into(),
