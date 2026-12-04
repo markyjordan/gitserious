@@ -25,7 +25,7 @@ const NO_BREAK: char = '\u{a0}';
 const MANUAL: &str = "Gitserious Manual";
 
 /// When the Overview last changed, which its footer shows.
-const DATE: &str = "2026-12-03";
+const DATE: &str = "2026-12-04";
 
 /// One Help page, a man page: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -163,10 +163,10 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
             ),
             ("COMMANDS", HelpBody::Tagged(commands)),
             ("OPTIONS", HelpBody::Tagged(options)),
-            ("EXAMPLES", tagged(manual.examples)),
             ("EXIT STATUS", tagged(manual.exit_status)),
             ("ENVIRONMENT", tagged(manual.environment)),
             ("FILES", tagged(manual.files)),
+            ("EXAMPLES", tagged(manual.examples)),
             (
                 "SEE ALSO",
                 HelpBody::Paragraphs(

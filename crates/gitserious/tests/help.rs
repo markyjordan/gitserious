@@ -22,17 +22,17 @@ const COMMANDS: [Option<&str>; 5] = [
     Some("help"),
 ];
 const COLUMNS: usize = 80;
-/// Every section a `help` page can have, in the order it has them.
+/// Every section a `help` page can have, in the order man-pages(7) gives them.
 const SECTIONS: [&str; 10] = [
     "NAME",
     "SYNOPSIS",
     "DESCRIPTION",
     "COMMANDS",
     "OPTIONS",
-    "EXAMPLES",
     "EXIT STATUS",
     "ENVIRONMENT",
     "FILES",
+    "EXAMPLES",
     "SEE ALSO",
 ];
 

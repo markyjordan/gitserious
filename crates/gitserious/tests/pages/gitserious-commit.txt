@@ -33,13 +33,6 @@ DESCRIPTION
 
     Commit requires a terminal.
 
-EXAMPLES
-    git add src/parser.rs && gitserious commit
-        Stage one file, then write a structured commit for it.
-
-    git add -p && gitserious commit
-        Stage parts of files, then commit them.
-
 EXIT STATUS
     0   The interface closed normally, whether or not a commit was
         made. If git rejects the commit, for example in a hook, the
@@ -57,8 +50,15 @@ FILES
     $GIT_DIR/gitserious/draft.toml
         The saved draft. Each worktree keeps its own.
 
+EXAMPLES
+    git add src/parser.rs && gitserious commit
+        Stage one file, then write a structured commit for it.
+
+    git add -p && gitserious commit
+        Stage parts of files, then commit them.
+
 SEE ALSO
     gitserious(1), gitserious-config(1), gitserious-init(1),
     git-commit(1), git-add(1)
 
-gitserious 0.1.0                   2026-12-03             GITSERIOUS-COMMIT(1)
+gitserious 0.1.0                   2026-12-04             GITSERIOUS-COMMIT(1)

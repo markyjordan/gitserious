@@ -75,8 +75,9 @@ page's name, as `gitserious-commit`. A command without one still gets a page of
 what clap knows, and `every_page_has_a_written_manual` fails until it has one.
 
 A page has a `HelpFrame` for its header and footer, then the sections below in
-this order. `catalog` leaves out a section with nothing in it, so no section is
-empty.
+the order man-pages(7) gives them. COMMANDS, which man-pages(7) does not name,
+follows DESCRIPTION. `catalog` leaves out a section with nothing in it, so no
+section is empty.
 
 | Section | Holds | Read from |
 |---|---|---|
@@ -85,10 +86,10 @@ empty.
 | DESCRIPTION | what the command does, in paragraphs | the manual's `description` |
 | COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` |
 | OPTIONS | each positional argument by name, as `COMMAND`, with the values it takes, then each flag, as `-h, --help`, each with its help as a sentence | `get_positionals`, `get_possible_values`, and the arguments that are not positional |
-| EXAMPLES | a command line and what it does | the manual's `examples` |
 | EXIT STATUS | each exit code and when the command exits with it | the manual's `exit_status` |
 | ENVIRONMENT | each variable the command reads and what it changes | the manual's `environment` |
 | FILES | each file the command reads or writes and what it holds | the manual's `files` |
+| EXAMPLES | a command line and what it does | the manual's `examples` |
 | SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` |
 
 Each section's body is one of the three `HelpBody` shapes. SYNOPSIS is `Lines`,
@@ -146,7 +147,7 @@ EXIT STATUS
 The footer closes the page:
 
 ```text
-gitserious 0.1.0                   2026-12-03                    GITSERIOUS(1)
+gitserious 0.1.0                   2026-12-04                    GITSERIOUS(1)
 ```
 
 ## Help reaches the TUI once, as plain data

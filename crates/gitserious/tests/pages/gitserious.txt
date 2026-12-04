@@ -44,19 +44,6 @@ OPTIONS
     -V, --version
         Print the version.
 
-EXAMPLES
-    gitserious init
-        Set up gitserious in the current repository.
-
-    gitserious commit
-        Write a structured commit message for the current changes.
-
-    gitserious help commit
-        Show the manual for the commit command.
-
-    GITSERIOUS_NO_TUI=1 gitserious help
-        Print this page as text instead of opening it in the interface.
-
 EXIT STATUS
     0   Success. This includes quitting without committing and running
         init in a repository that is already initialized.
@@ -99,8 +86,21 @@ FILES
     $GIT_DIR/gitserious/draft.toml
         The unsent commit message. Each worktree keeps its own.
 
+EXAMPLES
+    gitserious init
+        Set up gitserious in the current repository.
+
+    gitserious commit
+        Write a structured commit message for the current changes.
+
+    gitserious help commit
+        Show the manual for the commit command.
+
+    GITSERIOUS_NO_TUI=1 gitserious help
+        Print this page as text instead of opening it in the interface.
+
 SEE ALSO
     gitserious-commit(1), gitserious-config(1), gitserious-help(1),
     gitserious-init(1), git(1)
 
-gitserious 0.1.0                   2026-12-03                    GITSERIOUS(1)
+gitserious 0.1.0                   2026-12-04                    GITSERIOUS(1)
