@@ -356,7 +356,7 @@ The Help refactor started from `0d3a819` on `dev`. The counts and rows above sti
 
 | File | Tests at `0d3a819` | Tests after | What changed |
 |---|---|---|---|
-| `crates/gitserious-cli/src/help.rs` | 0 | 1 | New. `help_lists_the_overview_then_every_command_once_alphabetically` checks that the Overview comes first, the commands follow alphabetically, and every clap subcommand has exactly one page. |
+| `crates/gitserious-cli/src/help/mod.rs` | 0 | 1 | New. `help_lists_the_overview_then_every_command_once_alphabetically` checks that the Overview comes first, the commands follow alphabetically, and every clap subcommand has exactly one page. |
 | `crates/gitserious-tui/src/help/page.rs` | 1 | 2 | `help_spans_are_strong_only_while_sgr_bold_is_on` went with the ANSI parser. `a_page_is_plain_data_that_holds_no_closure` and `headings_and_terms_are_bold_bodies_text_and_details_dim` are new. |
 | `crates/gitserious-tui/src/help/mod.rs` | 0 | 1 | New. `the_pager_uses_nothing_from_help` reads every source under `help/pager/` from disk and fails on `crate::help` or a `super` path that leaves the pager. |
 | `crates/gitserious-tui/src/help/pager/tests.rs` | 0 | 5 | New. The tests render lines in a pager and read what it draws, to check where each reading key moves and stops, which keys the pager captures, and how matches follow a narrower rewrap. |
