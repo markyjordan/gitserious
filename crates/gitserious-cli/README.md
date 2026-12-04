@@ -65,7 +65,10 @@ shows no `[OPTIONS]`.
 `help::catalog` builds one `HelpDocument` for each Help page from clap's
 `Command`: the Overview first, then each command alphabetically. The words come
 from the doc comments on the `Command` variants in `src/commands/mod.rs`, so a
-new command gets a page with no other change.
+new command gets a page, and a line in the Overview's COMMANDS and SEE ALSO,
+with no other change. The Overview's DESCRIPTION, EXIT STATUS, ENVIRONMENT,
+FILES, and EXAMPLES say what clap has no field for, so `src/help.rs` writes
+them as constants.
 
 A page is a list of sections in the order below. `catalog` leaves out a section
 with nothing in it, so no section is empty. The Overview is a man page: its
@@ -77,16 +80,22 @@ command's page has no frame yet and names its usage USAGE.
 | NAME | `gitserious - <summary>`, or `gitserious-<command> - <summary>`, without the summary's closing period | `get_about` | every page |
 | SYNOPSIS | the usage lines without clap's `Usage:` prefix | `render_usage` | the Overview |
 | USAGE | the usage lines without clap's `Usage:` prefix | `render_usage` | every command's page |
-| DESCRIPTION | the long about after its first paragraph, which NAME already shows | `get_long_about` | every command's page |
+| DESCRIPTION | the long about after its first paragraph, which NAME already shows, or what gitserious is for and how it starts | `get_long_about`, or `DESCRIPTION` | every page |
 | COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` | the Overview |
 | ARGUMENTS | each positional argument and its help | `get_positionals` | the `help` page, for `[COMMAND]` |
 | OPTIONS | each flag that is not hidden, as `-h, --help`, and its help as a sentence | the arguments that are not positional | the Overview |
+| EXIT STATUS | each exit code and when gitserious exits with it | `EXIT_STATUS` | the Overview |
+| ENVIRONMENT | each variable gitserious reads and what it changes | `ENVIRONMENT` | the Overview |
+| FILES | each file gitserious reads or writes and what it holds | `FILES` | the Overview |
+| EXAMPLES | a command line and what it does | `EXAMPLES` | the Overview |
+| SEE ALSO | each command's page, then `git(1)` | `get_subcommands` | the Overview |
 
 Each section's body is one of the four `HelpBody` shapes. SYNOPSIS and USAGE
 are `Lines`, which never wrap. NAME and DESCRIPTION are `Paragraphs`, which
-wrap and have a blank line between them. ARGUMENTS is `Entries`, each a term
-and its detail in a column. The Overview's COMMANDS and OPTIONS are `Tagged`,
-man's tagged paragraphs.
+wrap and have a blank line between them, as is SEE ALSO. ARGUMENTS is
+`Entries`, each a term and its detail in a column. The Overview's COMMANDS,
+OPTIONS, EXIT STATUS, ENVIRONMENT, FILES, and EXAMPLES are `Tagged`, man's
+tagged paragraphs.
 
 `help::print` lays a page out to a given width with these rules:
 
@@ -127,7 +136,9 @@ DESCRIPTION
     An existing `gitserious.toml` is never rewritten.
 ```
 
-`gitserious help` prints the Overview:
+`gitserious help` prints the Overview, which
+`the_help_command_prints_the_overview_as_a_man_page` in
+`crates/gitserious/tests/help.rs` pins in full. At 80 columns it opens:
 
 ```text
 GITSERIOUS(1)                  gitserious Manual                 GITSERIOUS(1)
@@ -139,26 +150,24 @@ SYNOPSIS
     gitserious [COMMAND]
     gitserious [OPTIONS]
 
-COMMANDS
-    gitserious-commit(1)
-        Create a commit with a structured message.
+DESCRIPTION
+    gitserious is a git extension for recording why a change was made.
+    Its commit command prompts for a structured message covering the
+    intent of the change and the context behind it, then stores the
+    result in the commit itself.
+```
 
-    gitserious-config(1)
-        Configure gitserious and its behavior.
+A term narrower than the indent shares its line, as in EXIT STATUS:
 
-    gitserious-help(1)
-        Display documentation for gitserious commands.
+```text
+EXIT STATUS
+    0   Success. This includes quitting without committing and running
+        init in a repository that is already initialized.
+```
 
-    gitserious-init(1)
-        Initialize gitserious in the current repository.
+The footer closes the page:
 
-OPTIONS
-    -h, --help
-        Print the concise help.
-
-    -V, --version
-        Print the version.
-
+```text
 gitserious 0.1.0                   2026-12-03                    GITSERIOUS(1)
 ```
 

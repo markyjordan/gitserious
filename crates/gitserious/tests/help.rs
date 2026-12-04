@@ -22,7 +22,7 @@ const COMMANDS: [Option<&str>; 5] = [
 ];
 const COLUMNS: usize = 80;
 /// Every section a `help` page can have, in the order it has them.
-const SECTIONS: [&str; 7] = [
+const SECTIONS: [&str; 12] = [
     "NAME",
     "SYNOPSIS",
     "USAGE",
@@ -30,6 +30,11 @@ const SECTIONS: [&str; 7] = [
     "COMMANDS",
     "ARGUMENTS",
     "OPTIONS",
+    "EXIT STATUS",
+    "ENVIRONMENT",
+    "FILES",
+    "EXAMPLES",
+    "SEE ALSO",
 ];
 
 /// Every stream of the child is a pipe, so clap takes the terminal width from `COLUMNS`.
@@ -309,13 +314,11 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
 }
 
 #[test]
-fn the_help_command_prints_the_overview_listing_every_command_and_option()
--> Result<(), Box<dyn Error>> {
+fn the_help_command_prints_the_overview_as_a_man_page() -> Result<(), Box<dyn Error>> {
     assert_eq!(
         detailed(None)?,
         format!(
-            "\
-GITSERIOUS(1)                  gitserious Manual                 GITSERIOUS(1)
+            r"GITSERIOUS(1)                  gitserious Manual                 GITSERIOUS(1)
 
 NAME
     gitserious - Structured commits that keep what the diff leaves out
@@ -323,6 +326,23 @@ NAME
 SYNOPSIS
     gitserious [COMMAND]
     gitserious [OPTIONS]
+
+DESCRIPTION
+    gitserious is a git extension for recording why a change was made.
+    Its commit command prompts for a structured message covering the
+    intent of the change and the context behind it, then stores the
+    result in the commit itself.
+
+    The fields a message asks for come from a taxonomy. Each project
+    chooses its taxonomies in gitserious.toml at the root of the
+    repository, so every commit in the project follows the same
+    conventions. Taxonomies you define yourself are kept in your
+    Library and are available to all your projects. See
+    gitserious-config(1).
+
+    Run with no command in a terminal, gitserious opens its interactive
+    interface. When standard input or output is not a terminal, it
+    prints the concise help instead.
 
 COMMANDS
     gitserious-commit(1)
@@ -343,6 +363,65 @@ OPTIONS
 
     -V, --version
         Print the version.
+
+EXIT STATUS
+    0   Success. This includes quitting without committing and running
+        init in a repository that is already initialized.
+
+    1   The command failed, and the reason is printed to stderr. commit
+        and config also exit 1 when run without a terminal.
+
+    2   The command line was invalid, such as an unknown command, an
+        unknown option or an unexpected argument. The reason and a
+        usage summary are printed to stderr.
+
+ENVIRONMENT
+    GITSERIOUS_NO_TUI
+        Set to any value other than empty or 0 to keep gitserious out
+        of its interactive interface, even in a terminal.
+
+    XDG_CONFIG_HOME
+        The base directory for the global configuration on Unix. If it
+        is unset, empty or relative, ~/.config is used.
+
+    COLUMNS
+        The width for printed help when the terminal width is unknown.
+        Help is never wider than 80 columns.
+
+FILES
+    gitserious.toml
+        The project's taxonomy policy, at the root of the repository.
+
+    .gitserious/
+        Local state for the project, at the root of the repository.
+        Ignored by git.
+
+    $XDG_CONFIG_HOME/gitserious/config.toml
+        Global settings and your taxonomy Library on Unix, including
+        macOS.
+
+    %APPDATA%\gitserious\config\config.toml
+        Global settings and your taxonomy Library on Windows.
+
+    $GIT_DIR/gitserious/draft.toml
+        The unsent commit message. Each worktree keeps its own.
+
+EXAMPLES
+    gitserious init
+        Set up gitserious in the current repository.
+
+    gitserious commit
+        Write a structured commit message for the current changes.
+
+    gitserious help commit
+        Show the manual for the commit command.
+
+    GITSERIOUS_NO_TUI=1 gitserious help
+        Print this page as text instead of opening it in the interface.
+
+SEE ALSO
+    gitserious-commit(1), gitserious-config(1), gitserious-help(1),
+    gitserious-init(1), git(1)
 
 gitserious {}                   2026-12-03                    GITSERIOUS(1)
 ",
@@ -537,6 +616,7 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
             None => &[
                 "NAME",
                 "SYNOPSIS",
+                "DESCRIPTION",
                 "COMMANDS",
                 "gitserious-commit(1)",
                 "gitserious-config(1)",
@@ -545,6 +625,26 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
                 "OPTIONS",
                 "-h, --help",
                 "-V, --version",
+                "EXIT STATUS",
+                "0",
+                "1",
+                "2",
+                "ENVIRONMENT",
+                "GITSERIOUS_NO_TUI",
+                "XDG_CONFIG_HOME",
+                "COLUMNS",
+                "FILES",
+                "gitserious.toml",
+                ".gitserious/",
+                "$XDG_CONFIG_HOME/gitserious/config.toml",
+                r"%APPDATA%\gitserious\config\config.toml",
+                "$GIT_DIR/gitserious/draft.toml",
+                "EXAMPLES",
+                "gitserious init",
+                "gitserious commit",
+                "gitserious help commit",
+                "GITSERIOUS_NO_TUI=1 gitserious help",
+                "SEE ALSO",
             ],
             Some("help") => &["NAME", "USAGE", "DESCRIPTION", "ARGUMENTS", "[COMMAND]"],
             Some(_) => &["NAME", "USAGE", "DESCRIPTION"],
