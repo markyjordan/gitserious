@@ -235,10 +235,10 @@ fn overview(root: &mut Command) -> HelpDocument {
             ),
             ("COMMANDS", HelpBody::Tagged(commands)),
             ("OPTIONS", HelpBody::Tagged(options)),
+            ("EXAMPLES", tagged(&EXAMPLES)),
             ("EXIT STATUS", tagged(&EXIT_STATUS)),
             ("ENVIRONMENT", tagged(&ENVIRONMENT)),
             ("FILES", tagged(&FILES)),
-            ("EXAMPLES", tagged(&EXAMPLES)),
             ("SEE ALSO", HelpBody::Paragraphs(vec![see_also])),
         ]),
     }
