@@ -146,8 +146,11 @@ fn man_page(
         .into_iter()
         .chain(manual.see_also.iter().map(|page| (*page).to_owned()))
         .collect();
-    let options = options(command)
-        .into_iter()
+    let options = command
+        .get_positionals()
+        .filter(|argument| !argument.is_hide_set())
+        .map(operand)
+        .chain(options(command))
         .map(|option| HelpEntry {
             detail: format!("{}.", option.detail),
             ..option
@@ -269,6 +272,30 @@ fn summary(command: &Command) -> String {
         .map(ToString::to_string)
         .unwrap_or_default();
     about.trim_end_matches('.').to_owned()
+}
+
+/// A positional argument as a man page names it, as `COMMAND`, with the values it takes after
+/// its help.
+fn operand(argument: &Arg) -> HelpEntry {
+    let help = argument
+        .get_help()
+        .map(ToString::to_string)
+        .unwrap_or_default();
+    let mut values: Vec<String> = argument
+        .get_possible_values()
+        .iter()
+        .map(|value| value.get_name().to_owned())
+        .collect();
+    values.sort();
+    let detail = match values.split_last() {
+        None => help,
+        Some((last, [])) => format!("{help}: {last}"),
+        Some((last, rest)) => format!("{help}: {} or {last}", rest.join(", ")),
+    };
+    HelpEntry {
+        term: argument.get_id().as_str().to_uppercase(),
+        detail,
+    }
 }
 
 /// The flags that are not positional.

@@ -84,8 +84,8 @@ without a manual has no frame and names its usage USAGE.
 | USAGE | the usage lines without clap's `Usage:` prefix | `render_usage` | a command's page without a manual |
 | DESCRIPTION | the manual's paragraphs, or for a page without a manual, the long about after its first paragraph, which NAME already shows | `get_long_about`, or the manual's `description` | every page |
 | COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` | a man page whose command has subcommands, which is the Overview |
-| ARGUMENTS | each positional argument and its help | `get_positionals` | the `help` page, for `[COMMAND]` |
-| OPTIONS | each flag that is not hidden, as `-h, --help`, and its help as a sentence | the arguments that are not positional | a man page whose command takes flags, which is the Overview |
+| ARGUMENTS | each positional argument and its help | `get_positionals` | a command's page without a manual that takes one, which no page does now |
+| OPTIONS | each positional argument by name, as `COMMAND`, with the values it takes, then each flag, as `-h, --help`, each with its help as a sentence | `get_positionals`, `get_possible_values`, and the arguments that are not positional | a man page whose command takes arguments, which is the Overview and the `help` page |
 | EXAMPLES | a command line and what it does | the manual's `examples` | a man page whose manual has them |
 | EXIT STATUS | each exit code and when gitserious exits with it | the manual's `exit_status` | a man page whose manual has them |
 | ENVIRONMENT | each variable gitserious reads and what it changes | the manual's `environment` | a man page whose manual has them |
