@@ -76,7 +76,7 @@ fn help_names_gitserious_whatever_the_executable_is_called() -> Result<(), Box<d
     for (arguments, usage) in [
         (
             &["--help"][..],
-            "Usage: gitserious [COMMAND]\n       gitserious [OPTIONS]\n",
+            "Usage:\n  gitserious [COMMAND]\n  gitserious [OPTIONS]\n",
         ),
         (&["help", "commit"][..], "SYNOPSIS\n    gitserious commit\n"),
     ] {
