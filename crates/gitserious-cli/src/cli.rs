@@ -11,12 +11,14 @@ use crate::invocation::{Answer, Destination, Invocation};
 
 const HELP_WIDTH: usize = 80;
 
-/// Clap's help template with the version above the description, a blank line between them.
+/// Clap's help template with the version above the description, a blank line between them, and
+/// the usage forms below their heading as SYNOPSIS lists them.
 const CONCISE_TEMPLATE: &str = "\
 {name} {version}
 
 {about-with-newline}
-{usage-heading} {usage}
+{usage-heading}
+{usage}
 
 {all-args}{after-help}";
 
@@ -148,20 +150,28 @@ pub(crate) fn root() -> clap::Command {
 /// The root takes a command or one of its options, never both. Clap would list the options form
 /// first and leave out `[OPTIONS]`, because the root's only options are help and version.
 fn with_root_usage(root: clap::Command) -> clap::Command {
+    let usage = root_usage(&root).join("\n       ");
+    root.override_usage(StyledStr::from(usage))
+}
+
+/// The root's usage forms, styled as clap styles a usage.
+fn root_usage(root: &clap::Command) -> [String; 2] {
     let styles = root.get_styles();
     let (literal, placeholder) = (styles.get_literal(), styles.get_placeholder());
     let name = root.get_name();
-    let usage = format!(
-        "{literal}{name}{literal:#} {placeholder}[COMMAND]{placeholder:#}\n       \
-         {literal}{name}{literal:#} {placeholder}[OPTIONS]{placeholder:#}"
-    );
-    root.override_usage(StyledStr::from(usage))
+    ["[COMMAND]", "[OPTIONS]"]
+        .map(|form| format!("{literal}{name}{literal:#} {placeholder}{form}{placeholder:#}"))
 }
 
 /// What `-h` and `--help` print: the version, then the root's summary, which points to
 /// `gitserious help`.
 fn concise() -> String {
-    let help = root().help_template(CONCISE_TEMPLATE).render_help();
+    let root = root();
+    let usage = root_usage(&root).map(|form| format!("  {form}")).join("\n");
+    let help = root
+        .override_usage(StyledStr::from(usage))
+        .help_template(CONCISE_TEMPLATE)
+        .render_help();
     format!("{}\n", help.to_string().trim_end())
 }
 

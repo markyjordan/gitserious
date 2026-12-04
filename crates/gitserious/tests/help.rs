@@ -118,13 +118,9 @@ fn sections(help: &str) -> Vec<(&str, Vec<&str>)> {
 
 /// The usage lines below the concise help's `Usage:` or a page's `SYNOPSIS`.
 fn usage(help: &str) -> Vec<String> {
-    if let Some((_, rest)) = help.split_once("Usage: ") {
-        let usage = rest.split("\n\n").next().unwrap_or_default();
-        return usage.lines().map(|line| line.trim().to_owned()).collect();
-    }
     sections(help)
         .into_iter()
-        .find(|(heading, _)| *heading == "SYNOPSIS")
+        .find(|(heading, _)| ["Usage:", "SYNOPSIS"].contains(heading))
         .map(|(_, body)| {
             body.iter()
                 .take_while(|line| !line.is_empty())

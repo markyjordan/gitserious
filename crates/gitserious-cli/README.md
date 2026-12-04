@@ -58,7 +58,9 @@ the command named. For a version flag it is
 
 The root takes a command or one of its options, never both, so its usage
 reads `gitserious [COMMAND]` above `gitserious [OPTIONS]`. A command's usage
-shows no `[OPTIONS]`.
+shows no `[OPTIONS]`. The concise help lists the forms on their own lines
+below `Usage:`, as SYNOPSIS does. A usage error keeps clap's layout, with the
+first form beside `Usage:`.
 
 ## Help pages are man pages
 
