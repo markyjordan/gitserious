@@ -4,10 +4,11 @@ mod help;
 mod support;
 
 use std::error::Error;
+use std::path::Path;
 use std::process::Output;
 
 use gitserious_cli::help::{catalog, print};
-use gitserious_tui::HelpPage;
+use gitserious_tui::{HelpBody, HelpEntry, HelpPage};
 use help::help_pages;
 use ratatui::style::Modifier;
 use support::Home;
@@ -313,121 +314,27 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
     Ok(())
 }
 
+/// The man pages `help` prints at 80 columns, each as written in `tests/pages`.
+const PAGES: [(Option<&str>, &str); 2] =
+    [(None, "gitserious"), (Some("commit"), "gitserious-commit")];
+/// The command pages not yet written as man pages.
+const LEGACY: [&str; 3] = ["config", "help", "init"];
+
 #[test]
-fn the_help_command_prints_the_overview_as_a_man_page() -> Result<(), Box<dyn Error>> {
-    assert_eq!(
-        detailed(None)?,
-        format!(
-            r"GITSERIOUS(1)                  Gitserious Manual                 GITSERIOUS(1)
+fn each_man_page_prints_as_written() -> Result<(), Box<dyn Error>> {
+    for (command, page) in PAGES {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/pages")
+            .join(format!("{page}.txt"));
+        let written = std::fs::read_to_string(&path)?
+            .replace("\r\n", "\n")
+            .replace(
+                "gitserious 0.1.0",
+                concat!("gitserious ", env!("CARGO_PKG_VERSION")),
+            );
 
-NAME
-    gitserious - Structured commits that keep what the diff leaves out
-
-SYNOPSIS
-    gitserious [COMMAND]
-    gitserious [OPTIONS]
-
-DESCRIPTION
-    gitserious is a git extension for recording why a change was made.
-    Its commit command prompts for a structured message covering the
-    intent of the change and the context behind it, then stores the
-    result in the commit itself.
-
-    The fields a message asks for come from a taxonomy. Each project
-    chooses its taxonomies in gitserious.toml at the root of the
-    repository, so every commit in the project follows the same
-    conventions. Taxonomies you define yourself are kept in your
-    Library and are available to all your projects. See
-    gitserious-config(1).
-
-    Run with no command in a terminal, gitserious opens its interactive
-    interface. When standard input or output is not a terminal, it
-    prints the concise help instead.
-
-COMMANDS
-    gitserious-commit(1)
-        Create a commit with a structured message.
-
-    gitserious-config(1)
-        Configure gitserious and its behavior.
-
-    gitserious-help(1)
-        Display documentation for gitserious commands.
-
-    gitserious-init(1)
-        Initialize gitserious in the current repository.
-
-OPTIONS
-    -h, --help
-        Print the concise help.
-
-    -V, --version
-        Print the version.
-
-EXAMPLES
-    gitserious init
-        Set up gitserious in the current repository.
-
-    gitserious commit
-        Write a structured commit message for the current changes.
-
-    gitserious help commit
-        Show the manual for the commit command.
-
-    GITSERIOUS_NO_TUI=1 gitserious help
-        Print this page as text instead of opening it in the interface.
-
-EXIT STATUS
-    0   Success. This includes quitting without committing and running
-        init in a repository that is already initialized.
-
-    1   The command failed, and the reason is printed to stderr. commit
-        and config also exit 1 when run without a terminal.
-
-    2   The command line was invalid, such as an unknown command, an
-        unknown option or an unexpected argument. The reason and a
-        usage summary are printed to stderr.
-
-ENVIRONMENT
-    GITSERIOUS_NO_TUI
-        Set to any value other than empty or 0 to keep gitserious out
-        of its interactive interface, even in a terminal.
-
-    XDG_CONFIG_HOME
-        The base directory for the global configuration on Unix. If it
-        is unset, empty or relative, ~/.config is used.
-
-    COLUMNS
-        The width for printed help when the terminal width is unknown.
-        Help is never wider than 80 columns.
-
-FILES
-    gitserious.toml
-        The project's taxonomy policy, at the root of the repository.
-
-    .gitserious/
-        Local state for the project, at the root of the repository.
-        Ignored by git.
-
-    $XDG_CONFIG_HOME/gitserious/config.toml
-        Global settings and your taxonomy Library on Unix, including
-        macOS.
-
-    %APPDATA%\gitserious\config\config.toml
-        Global settings and your taxonomy Library on Windows.
-
-    $GIT_DIR/gitserious/draft.toml
-        The unsent commit message. Each worktree keeps its own.
-
-SEE ALSO
-    gitserious-commit(1), gitserious-config(1), gitserious-help(1),
-    gitserious-init(1), git(1)
-
-gitserious {}                   2026-12-03                    GITSERIOUS(1)
-",
-            env!("CARGO_PKG_VERSION")
-        )
-    );
+        assert_eq!(detailed(command)?, written, "{}", path.display());
+    }
     Ok(())
 }
 
@@ -441,10 +348,10 @@ fn every_help_page_has_its_sections_in_order_with_bodies_indented_four_columns()
         let mut ordered = headings.clone();
         ordered.sort_by_key(|heading| SECTIONS.iter().position(|known| known == heading));
 
-        let usage = if command.is_none() {
-            "SYNOPSIS"
-        } else {
+        let usage = if command.is_some_and(|command| LEGACY.contains(&command)) {
             "USAGE"
+        } else {
+            "SYNOPSIS"
         };
         assert_eq!(headings.get(..2), Some(&["NAME", usage][..]), "{help}");
         assert!(
@@ -473,24 +380,34 @@ fn every_help_page_has_its_sections_in_order_with_bodies_indented_four_columns()
 fn command_help_is_a_man_page_named_after_its_command() -> Result<(), Box<dyn Error>> {
     for command in DOCUMENTED {
         let help = detailed(Some(command))?;
-        let sections = sections(&help);
-        let headings: Vec<&str> = sections.iter().map(|(heading, _)| *heading).collect();
-        let name = sections
+        let name = sections(&help)
             .first()
             .and_then(|(_, body)| body.first())
-            .map(|line| line.trim());
+            .map(|line| line.trim().to_owned());
+
+        assert!(
+            name.as_deref()
+                .is_some_and(|name| name.starts_with(&format!("gitserious-{command} - "))
+                    && !name.ends_with('.')),
+            "{command}: {help}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_command_page_without_a_manual_keeps_the_layout_before_man_pages() -> Result<(), Box<dyn Error>>
+{
+    for command in LEGACY {
+        let help = detailed(Some(command))?;
+        let sections = sections(&help);
+        let headings: Vec<&str> = sections.iter().map(|(heading, _)| *heading).collect();
 
         assert_eq!(
-            headings,
-            ["NAME", "USAGE", "DESCRIPTION"],
+            headings.get(..3),
+            Some(&["NAME", "USAGE", "DESCRIPTION"][..]),
             "{command}: {help}"
         );
-        assert!(
-            name.is_some_and(|name| name.starts_with(&format!("gitserious-{command} - "))
-                && !name.ends_with('.')),
-            "{command}: {help}"
-        );
-        assert!(!help.contains("gitserious help"), "{command}: {help}");
         for heading in ["Usage:", "Examples", "SYNOPSIS", "EXIT STATUS"] {
             assert!(!help.contains(heading), "{command}: {help}");
         }
@@ -512,9 +429,11 @@ fn command_help_puts_each_argument_beside_its_description() -> Result<(), Box<dy
 #[test]
 fn help_wraps_each_paragraph_to_the_terminal_width_up_to_80_columns() -> Result<(), Box<dyn Error>>
 {
-    let paragraph = "Commit opens the type picker when changes are staged, and the Commit \
-                     page otherwise. You choose a type, write its properties, and review \
-                     the exact message before gitserious passes it to `git commit`.";
+    let paragraph = "Commit needs gitserious.toml at the root of the repository. Without it, \
+                     the Commit page offers to initialize gitserious, and outside a git \
+                     repository it offers to create one as well. If gitserious.toml exists but \
+                     does not load, the Commit page can open it in git's editor so you can fix \
+                     it.";
     let arguments = ["help", "commit"];
     let wide = succeed_at(80, &arguments)?;
 
@@ -522,7 +441,7 @@ fn help_wraps_each_paragraph_to_the_terminal_width_up_to_80_columns() -> Result<
     for (columns, help) in [(60, succeed_at(60, &arguments)?), (80, wide)] {
         let lines: Vec<_> = help
             .lines()
-            .skip_while(|line| !line.starts_with("    Commit opens"))
+            .skip_while(|line| !line.starts_with("    Commit needs"))
             .take_while(|line| !line.is_empty())
             .collect();
 
@@ -612,43 +531,18 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
             .filter(|span| span.style.add_modifier.contains(Modifier::BOLD))
             .map(|span| span.content.as_ref())
             .collect();
-        let names: &[&str] = match page.topic.as_deref() {
-            None => &[
-                "NAME",
-                "SYNOPSIS",
-                "DESCRIPTION",
-                "COMMANDS",
-                "gitserious-commit(1)",
-                "gitserious-config(1)",
-                "gitserious-help(1)",
-                "gitserious-init(1)",
-                "OPTIONS",
-                "-h, --help",
-                "-V, --version",
-                "EXAMPLES",
-                "gitserious init",
-                "gitserious commit",
-                "gitserious help commit",
-                "GITSERIOUS_NO_TUI=1 gitserious help",
-                "EXIT STATUS",
-                "0",
-                "1",
-                "2",
-                "ENVIRONMENT",
-                "GITSERIOUS_NO_TUI",
-                "XDG_CONFIG_HOME",
-                "COLUMNS",
-                "FILES",
-                "gitserious.toml",
-                ".gitserious/",
-                "$XDG_CONFIG_HOME/gitserious/config.toml",
-                r"%APPDATA%\gitserious\config\config.toml",
-                "$GIT_DIR/gitserious/draft.toml",
-                "SEE ALSO",
-            ],
-            Some("help") => &["NAME", "USAGE", "DESCRIPTION", "ARGUMENTS", "[COMMAND]"],
-            Some(_) => &["NAME", "USAGE", "DESCRIPTION"],
-        };
+        let names: Vec<&str> = page
+            .sections
+            .iter()
+            .flat_map(|section| {
+                let terms: &[HelpEntry] = match &section.body {
+                    HelpBody::Entries(entries) | HelpBody::Tagged(entries) => entries,
+                    HelpBody::Lines(_) | HelpBody::Paragraphs(_) => &[],
+                };
+                std::iter::once(section.heading.as_str())
+                    .chain(terms.iter().map(|entry| entry.term.as_str()))
+            })
+            .collect();
 
         assert_eq!(strong, names, "{:?}", page.topic);
         if page.topic.is_none() {

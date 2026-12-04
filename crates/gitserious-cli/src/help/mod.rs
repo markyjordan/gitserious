@@ -22,6 +22,9 @@ const MARGIN: usize = 2;
 /// The widest a man page's text runs, narrower than its header and footer.
 const MEASURE: usize = 71;
 
+/// The space between two words that a line never breaks, as in `git\u{a0}add\u{a0}-p`.
+const NO_BREAK: char = '\u{a0}';
+
 /// The manual every page belongs to, which each header names.
 const MANUAL: &str = "Gitserious Manual";
 
@@ -415,10 +418,13 @@ fn title_line(width: usize, [left, middle, right]: [&str; 3]) -> String {
 }
 
 /// `text` in lines of at most `width` columns, breaking only between words; a longer word gets
-/// a line of its own.
+/// a line of its own. Words joined by a no-break space stay on one line, which shows a space.
 fn wrap(text: &str, width: usize) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
-    for word in text.split_whitespace() {
+    for word in text
+        .split(|character: char| character.is_whitespace() && character != NO_BREAK)
+        .filter(|word| !word.is_empty())
+    {
         match lines.last_mut() {
             Some(line) if line.chars().count() + 1 + word.chars().count() <= width => {
                 line.push(' ');
@@ -428,11 +434,26 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
         }
     }
     lines
+        .into_iter()
+        .map(|line| line.replace(NO_BREAK, " "))
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_no_break_space_keeps_its_words_on_one_line_and_prints_as_a_space() {
+        assert_eq!(
+            wrap(
+                "To stage part of a file, run git\u{a0}add\u{a0}-p first.",
+                37
+            ),
+            ["To stage part of a file, run", "git add -p first."]
+        );
+        assert_eq!(wrap("run git add -p", 13), ["run git add", "-p"]);
+    }
 
     #[test]
     fn help_lists_the_overview_then_every_command_once_alphabetically() {

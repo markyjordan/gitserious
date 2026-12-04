@@ -3,13 +3,6 @@ use clap::Subcommand;
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
     /// Create a commit with a structured message.
-    ///
-    /// Commit opens the type picker when changes are staged, and the Commit
-    /// page otherwise. You choose a type, write its properties, and review
-    /// the exact message before gitserious passes it to `git commit`.
-    ///
-    /// Only staged changes are committed. Stage whole files on the Commit
-    /// page, or parts of files with `git add -p`.
     Commit,
     /// Configure gitserious and its behavior.
     ///

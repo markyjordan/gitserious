@@ -73,29 +73,29 @@ page's manual by the page's name. A page with a manual is a man page, and a
 command without one keeps the older layout below.
 
 A page is a list of sections in the order below. `catalog` leaves out a section
-with nothing in it, so no section is empty. The Overview is a man page: its
-`HelpFrame` gives it a header and a footer, and it names its usage SYNOPSIS. A
-command's page has no frame yet and names its usage USAGE.
+with nothing in it, so no section is empty. A man page's `HelpFrame` gives it
+a header and a footer, and it names its usage SYNOPSIS. A command's page
+without a manual has no frame and names its usage USAGE.
 
 | Section | Holds | Read from | Appears on |
 |---|---|---|---|
 | NAME | `gitserious - <summary>`, or `gitserious-<command> - <summary>`, without the summary's closing period | `get_about` | every page |
-| SYNOPSIS | the usage lines without clap's `Usage:` prefix | `render_usage` | the Overview |
-| USAGE | the usage lines without clap's `Usage:` prefix | `render_usage` | every command's page |
-| DESCRIPTION | the long about after its first paragraph, which NAME already shows, or what gitserious is for and how it starts | `get_long_about`, or the manual's `description` | every page |
-| COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` | the Overview |
+| SYNOPSIS | the usage lines without clap's `Usage:` prefix | `render_usage` | every man page |
+| USAGE | the usage lines without clap's `Usage:` prefix | `render_usage` | a command's page without a manual |
+| DESCRIPTION | the manual's paragraphs, or for a page without a manual, the long about after its first paragraph, which NAME already shows | `get_long_about`, or the manual's `description` | every page |
+| COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` | a man page whose command has subcommands, which is the Overview |
 | ARGUMENTS | each positional argument and its help | `get_positionals` | the `help` page, for `[COMMAND]` |
-| OPTIONS | each flag that is not hidden, as `-h, --help`, and its help as a sentence | the arguments that are not positional | the Overview |
-| EXAMPLES | a command line and what it does | the manual's `examples` | the Overview |
-| EXIT STATUS | each exit code and when gitserious exits with it | the manual's `exit_status` | the Overview |
-| ENVIRONMENT | each variable gitserious reads and what it changes | the manual's `environment` | the Overview |
-| FILES | each file gitserious reads or writes and what it holds | the manual's `files` | the Overview |
-| SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` | the Overview |
+| OPTIONS | each flag that is not hidden, as `-h, --help`, and its help as a sentence | the arguments that are not positional | a man page whose command takes flags, which is the Overview |
+| EXAMPLES | a command line and what it does | the manual's `examples` | a man page whose manual has them |
+| EXIT STATUS | each exit code and when gitserious exits with it | the manual's `exit_status` | a man page whose manual has them |
+| ENVIRONMENT | each variable gitserious reads and what it changes | the manual's `environment` | a man page whose manual has them |
+| FILES | each file gitserious reads or writes and what it holds | the manual's `files` | a man page whose manual has them |
+| SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` | every man page |
 
 Each section's body is one of the four `HelpBody` shapes. SYNOPSIS and USAGE
 are `Lines`, which never wrap. NAME and DESCRIPTION are `Paragraphs`, which
 wrap and have a blank line between them, as is SEE ALSO. ARGUMENTS is
-`Entries`, each a term and its detail in a column. The Overview's COMMANDS,
+`Entries`, each a term and its detail in a column. A man page's COMMANDS,
 OPTIONS, EXAMPLES, EXIT STATUS, ENVIRONMENT, and FILES are `Tagged`, man's
 tagged paragraphs.
 
@@ -106,7 +106,8 @@ tagged paragraphs.
   Wrapped lines keep the indent.
 - One blank line separates two sections.
 - Prose wraps greedily and breaks only between words. A word longer than the
-  line gets a line of its own.
+  line gets a line of its own. Words joined by a no-break space (U+00A0), as in
+  `git\u{a0}add\u{a0}-p`, stay on one line and print with a plain space.
 - Entries put each detail in one column, 4 columns past the section's widest
   term. A long detail wraps under its own column.
 - Tagged entries have a blank line between them. Each detail starts on the
@@ -138,9 +139,9 @@ DESCRIPTION
     An existing `gitserious.toml` is never rewritten.
 ```
 
-`gitserious help` prints the Overview, which
-`the_help_command_prints_the_overview_as_a_man_page` in
-`crates/gitserious/tests/help.rs` pins in full. At 80 columns it opens:
+`gitserious help` prints the Overview. `crates/gitserious/tests/pages/` holds
+each man page as `help` prints it at 80 columns, and
+`each_man_page_prints_as_written` checks every one. The Overview opens:
 
 ```text
 GITSERIOUS(1)                  Gitserious Manual                 GITSERIOUS(1)
