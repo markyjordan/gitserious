@@ -30,10 +30,10 @@ const SECTIONS: [&str; 12] = [
     "COMMANDS",
     "ARGUMENTS",
     "OPTIONS",
+    "EXAMPLES",
     "EXIT STATUS",
     "ENVIRONMENT",
     "FILES",
-    "EXAMPLES",
     "SEE ALSO",
 ];
 
@@ -364,6 +364,19 @@ OPTIONS
     -V, --version
         Print the version.
 
+EXAMPLES
+    gitserious init
+        Set up gitserious in the current repository.
+
+    gitserious commit
+        Write a structured commit message for the current changes.
+
+    gitserious help commit
+        Show the manual for the commit command.
+
+    GITSERIOUS_NO_TUI=1 gitserious help
+        Print this page as text instead of opening it in the interface.
+
 EXIT STATUS
     0   Success. This includes quitting without committing and running
         init in a repository that is already initialized.
@@ -405,19 +418,6 @@ FILES
 
     $GIT_DIR/gitserious/draft.toml
         The unsent commit message. Each worktree keeps its own.
-
-EXAMPLES
-    gitserious init
-        Set up gitserious in the current repository.
-
-    gitserious commit
-        Write a structured commit message for the current changes.
-
-    gitserious help commit
-        Show the manual for the commit command.
-
-    GITSERIOUS_NO_TUI=1 gitserious help
-        Print this page as text instead of opening it in the interface.
 
 SEE ALSO
     gitserious-commit(1), gitserious-config(1), gitserious-help(1),
@@ -625,6 +625,11 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
                 "OPTIONS",
                 "-h, --help",
                 "-V, --version",
+                "EXAMPLES",
+                "gitserious init",
+                "gitserious commit",
+                "gitserious help commit",
+                "GITSERIOUS_NO_TUI=1 gitserious help",
                 "EXIT STATUS",
                 "0",
                 "1",
@@ -639,11 +644,6 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
                 "$XDG_CONFIG_HOME/gitserious/config.toml",
                 r"%APPDATA%\gitserious\config\config.toml",
                 "$GIT_DIR/gitserious/draft.toml",
-                "EXAMPLES",
-                "gitserious init",
-                "gitserious commit",
-                "gitserious help commit",
-                "GITSERIOUS_NO_TUI=1 gitserious help",
                 "SEE ALSO",
             ],
             Some("help") => &["NAME", "USAGE", "DESCRIPTION", "ARGUMENTS", "[COMMAND]"],

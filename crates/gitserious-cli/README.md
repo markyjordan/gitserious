@@ -66,8 +66,8 @@ shows no `[OPTIONS]`.
 `Command`: the Overview first, then each command alphabetically. The words come
 from the doc comments on the `Command` variants in `src/commands/mod.rs`, so a
 new command gets a page, and a line in the Overview's COMMANDS and SEE ALSO,
-with no other change. The Overview's DESCRIPTION, EXIT STATUS, ENVIRONMENT,
-FILES, and EXAMPLES say what clap has no field for, so `src/help.rs` writes
+with no other change. The Overview's DESCRIPTION, EXAMPLES, EXIT STATUS,
+ENVIRONMENT, and FILES say what clap has no field for, so `src/help.rs` writes
 them as constants.
 
 A page is a list of sections in the order below. `catalog` leaves out a section
@@ -84,17 +84,17 @@ command's page has no frame yet and names its usage USAGE.
 | COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` | the Overview |
 | ARGUMENTS | each positional argument and its help | `get_positionals` | the `help` page, for `[COMMAND]` |
 | OPTIONS | each flag that is not hidden, as `-h, --help`, and its help as a sentence | the arguments that are not positional | the Overview |
+| EXAMPLES | a command line and what it does | `EXAMPLES` | the Overview |
 | EXIT STATUS | each exit code and when gitserious exits with it | `EXIT_STATUS` | the Overview |
 | ENVIRONMENT | each variable gitserious reads and what it changes | `ENVIRONMENT` | the Overview |
 | FILES | each file gitserious reads or writes and what it holds | `FILES` | the Overview |
-| EXAMPLES | a command line and what it does | `EXAMPLES` | the Overview |
 | SEE ALSO | each command's page, then `git(1)` | `get_subcommands` | the Overview |
 
 Each section's body is one of the four `HelpBody` shapes. SYNOPSIS and USAGE
 are `Lines`, which never wrap. NAME and DESCRIPTION are `Paragraphs`, which
 wrap and have a blank line between them, as is SEE ALSO. ARGUMENTS is
 `Entries`, each a term and its detail in a column. The Overview's COMMANDS,
-OPTIONS, EXIT STATUS, ENVIRONMENT, FILES, and EXAMPLES are `Tagged`, man's
+OPTIONS, EXAMPLES, EXIT STATUS, ENVIRONMENT, and FILES are `Tagged`, man's
 tagged paragraphs.
 
 `help::print` lays a page out to a given width with these rules:
