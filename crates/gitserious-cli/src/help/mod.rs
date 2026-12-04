@@ -3,15 +3,11 @@
 use clap::{Arg, Command};
 
 use crate::cli::root;
-use manuals::Manual;
 
 mod manuals;
 
 /// How far each section's body sits right of its heading.
 const INDENT: usize = 4;
-
-/// The room between an entry's term and its detail, from the widest term in its section.
-const GAP: usize = 4;
 
 /// How far a tagged paragraph's detail sits right of its term.
 const TAG: usize = 4;
@@ -31,13 +27,12 @@ const MANUAL: &str = "Gitserious Manual";
 /// When the Overview last changed, which its footer shows.
 const DATE: &str = "2026-12-03";
 
-/// One Help page: the overview, or a command's documentation.
+/// One Help page, a man page: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HelpDocument {
     /// The command the page documents; the overview documents none.
     pub topic: Option<String>,
-    /// The header and footer of a page laid out as a man page.
-    pub frame: Option<HelpFrame>,
+    pub frame: HelpFrame,
     pub sections: Vec<HelpSection>,
 }
 
@@ -68,8 +63,6 @@ pub enum HelpBody {
     Lines(Vec<String>),
     /// Prose, each wrapped to the page and set apart by a blank line.
     Paragraphs(Vec<String>),
-    /// Terms with their details aligned in a column.
-    Entries(Vec<HelpEntry>),
     /// Terms set apart by a blank line, each detail indented under its term. A term narrower
     /// than the indent shares its line with the detail.
     Tagged(Vec<HelpEntry>),
@@ -107,27 +100,15 @@ pub(crate) fn documenting(topic: Option<&str>) -> HelpDocument {
     catalog.swap_remove(page)
 }
 
-/// The page that documents `topic`, or the overview for none: a man page once its manual is
-/// written.
+/// The man page that documents `topic`, or the overview for none: its NAME, SYNOPSIS, COMMANDS,
+/// and OPTIONS from clap, and the rest from its manual. COMMANDS and SEE ALSO refer to each
+/// subcommand's page.
 fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
     let name = topic.as_ref().map_or_else(
         || "gitserious".to_owned(),
         |topic| format!("gitserious-{topic}"),
     );
-    match manuals::manual(&name) {
-        Some(manual) => man_page(command, topic, &name, manual),
-        None => document(command),
-    }
-}
-
-/// A man page named `name`: its NAME, SYNOPSIS, COMMANDS, and OPTIONS from clap, and the rest
-/// from its manual. COMMANDS and SEE ALSO refer to each subcommand's page.
-fn man_page(
-    command: &mut Command,
-    topic: Option<String>,
-    name: &str,
-    manual: &Manual,
-) -> HelpDocument {
+    let manual = manuals::manual(&name);
     let mut subcommands: Vec<&Command> = command.get_subcommands().collect();
     subcommands.sort_by_key(|command| command.get_name());
     let pages: Vec<String> = subcommands
@@ -158,12 +139,12 @@ fn man_page(
         .collect();
     HelpDocument {
         topic,
-        frame: Some(HelpFrame {
+        frame: HelpFrame {
             title: format!("{}(1)", name.to_uppercase()),
             manual: MANUAL.to_owned(),
             source: format!("gitserious {}", env!("CARGO_PKG_VERSION")),
             date: DATE.to_owned(),
-        }),
+        },
         sections: sections([
             (
                 "NAME",
@@ -196,41 +177,6 @@ fn man_page(
                 ),
             ),
         ]),
-    }
-}
-
-/// A command's page, named for the command.
-fn document(command: &mut Command) -> HelpDocument {
-    let topic = command.get_name().to_owned();
-    let description = command
-        .get_long_about()
-        .map(ToString::to_string)
-        .unwrap_or_default();
-    HelpDocument {
-        sections: sections([
-            (
-                "NAME",
-                HelpBody::Paragraphs(vec![format!("gitserious-{topic} - {}", summary(command))]),
-            ),
-            ("USAGE", usage(command)),
-            (
-                "DESCRIPTION",
-                HelpBody::Paragraphs(
-                    description
-                        .split("\n\n")
-                        .skip(1)
-                        .map(str::to_owned)
-                        .collect(),
-                ),
-            ),
-            (
-                "ARGUMENTS",
-                HelpBody::Entries(entries(command.get_positionals(), ToString::to_string)),
-            ),
-            ("OPTIONS", HelpBody::Entries(options(command))),
-        ]),
-        topic: Some(topic),
-        frame: None,
     }
 }
 
@@ -298,22 +244,13 @@ fn operand(argument: &Arg) -> HelpEntry {
     }
 }
 
-/// The flags that are not positional.
+/// The flags that are not positional or hidden.
 fn options(command: &Command) -> Vec<HelpEntry> {
-    entries(
-        command.get_arguments().filter(|arg| !arg.is_positional()),
-        flags,
-    )
-}
-
-fn entries<'a>(
-    arguments: impl Iterator<Item = &'a Arg>,
-    term: fn(&Arg) -> String,
-) -> Vec<HelpEntry> {
-    arguments
-        .filter(|argument| !argument.is_hide_set())
+    command
+        .get_arguments()
+        .filter(|argument| !argument.is_positional() && !argument.is_hide_set())
         .map(|argument| HelpEntry {
-            term: term(argument),
+            term: flags(argument),
             detail: argument
                 .get_help()
                 .map(ToString::to_string)
@@ -333,7 +270,7 @@ impl HelpBody {
     fn is_empty(&self) -> bool {
         match self {
             Self::Lines(lines) | Self::Paragraphs(lines) => lines.is_empty(),
-            Self::Entries(entries) | Self::Tagged(entries) => entries.is_empty(),
+            Self::Tagged(entries) => entries.is_empty(),
         }
     }
 }
@@ -341,19 +278,13 @@ impl HelpBody {
 /// The page as `gitserious help` prints it, `width` columns wide.
 #[must_use]
 pub fn print(document: &HelpDocument, width: usize) -> String {
-    let measure = match document.frame {
-        Some(_) => width.saturating_sub(MARGIN).min(MEASURE),
-        None => width,
-    };
-    let room = measure.saturating_sub(INDENT);
-    let mut text = String::new();
-    if let Some(frame) = &document.frame {
-        text.push_str(&title_line(
-            width,
-            [&frame.title, &frame.manual, &frame.title],
-        ));
-        text.push_str("\n\n");
-    }
+    let room = width
+        .saturating_sub(MARGIN)
+        .min(MEASURE)
+        .saturating_sub(INDENT);
+    let frame = &document.frame;
+    let mut text = title_line(width, [&frame.title, &frame.manual, &frame.title]);
+    text.push_str("\n\n");
     for (index, section) in document.sections.iter().enumerate() {
         if index > 0 {
             text.push('\n');
@@ -370,31 +301,6 @@ pub fn print(document: &HelpDocument, width: usize) -> String {
                     blank.into_iter().chain(wrap(paragraph, room))
                 })
                 .collect(),
-            HelpBody::Entries(entries) => {
-                let column = entries
-                    .iter()
-                    .map(|entry| entry.term.chars().count())
-                    .max()
-                    .unwrap_or_default()
-                    + GAP;
-                entries
-                    .iter()
-                    .flat_map(|entry| {
-                        let details = wrap(&entry.detail, room.saturating_sub(column));
-                        if details.is_empty() {
-                            return vec![entry.term.clone()];
-                        }
-                        details
-                            .into_iter()
-                            .enumerate()
-                            .map(|(index, detail)| {
-                                let term = if index == 0 { entry.term.as_str() } else { "" };
-                                format!("{term:column$}{detail}")
-                            })
-                            .collect()
-                    })
-                    .collect()
-            }
             HelpBody::Tagged(entries) => entries
                 .iter()
                 .enumerate()
@@ -423,14 +329,12 @@ pub fn print(document: &HelpDocument, width: usize) -> String {
             text.push('\n');
         }
     }
-    if let Some(frame) = &document.frame {
-        text.push('\n');
-        text.push_str(&title_line(
-            width,
-            [&frame.source, &frame.date, &frame.title],
-        ));
-        text.push('\n');
-    }
+    text.push('\n');
+    text.push_str(&title_line(
+        width,
+        [&frame.source, &frame.date, &frame.title],
+    ));
+    text.push('\n');
     text
 }
 
@@ -503,5 +407,19 @@ mod tests {
             );
         }
         assert_eq!(catalog.len(), root().get_subcommands().count() + 1);
+    }
+
+    #[test]
+    fn every_page_has_a_written_manual() {
+        for document in catalog() {
+            assert!(
+                document
+                    .sections
+                    .iter()
+                    .any(|section| section.heading == "DESCRIPTION"),
+                "{:?} needs a manual in help/manuals.rs",
+                document.topic
+            );
+        }
     }
 }

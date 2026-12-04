@@ -9,12 +9,12 @@ pub fn help_pages() -> Vec<HelpPage> {
 fn page(document: HelpDocument) -> HelpPage {
     HelpPage {
         topic: document.topic,
-        frame: document.frame.map(|frame| HelpFrame {
-            title: frame.title,
-            manual: frame.manual,
-            source: frame.source,
-            date: frame.date,
-        }),
+        frame: HelpFrame {
+            title: document.frame.title,
+            manual: document.frame.manual,
+            source: document.frame.source,
+            date: document.frame.date,
+        },
         sections: document
             .sections
             .into_iter()
@@ -30,9 +30,6 @@ fn body(body: cli::HelpBody) -> HelpBody {
     match body {
         cli::HelpBody::Lines(lines) => HelpBody::Lines(lines),
         cli::HelpBody::Paragraphs(paragraphs) => HelpBody::Paragraphs(paragraphs),
-        cli::HelpBody::Entries(entries) => {
-            HelpBody::Entries(entries.into_iter().map(entry).collect())
-        }
         cli::HelpBody::Tagged(entries) => {
             HelpBody::Tagged(entries.into_iter().map(entry).collect())
         }

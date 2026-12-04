@@ -242,12 +242,7 @@ pub(super) fn new_taxonomy_keys() -> Vec<Event> {
 pub(super) fn numbered(topic: Option<&str>, count: usize) -> HelpPage {
     HelpPage {
         topic: topic.map(str::to_owned),
-        frame: Some(HelpFrame {
-            title: title(topic),
-            manual: "Gitserious Manual".into(),
-            source: "gitserious 0.1.0".into(),
-            date: "2026-12-03".into(),
-        }),
+        frame: frame(topic),
         sections: vec![HelpSection {
             heading: "LINES".into(),
             body: HelpBody::Lines((1..=count).map(|number| format!("line {number}")).collect()),
@@ -289,6 +284,16 @@ pub(super) fn pages(overview: usize) -> Vec<HelpPage> {
         numbered(Some("config"), 1),
         numbered(Some("commit"), 1),
     ]
+}
+
+/// The header and footer of the page on `topic`.
+pub(super) fn frame(topic: Option<&str>) -> HelpFrame {
+    HelpFrame {
+        title: title(topic),
+        manual: "Gitserious Manual".into(),
+        source: "gitserious 0.1.0".into(),
+        date: "2026-12-03".into(),
+    }
 }
 
 /// The title a `numbered` page's header opens with: `GITSERIOUS(1)`, or `GITSERIOUS-INIT(1)`.

@@ -11,18 +11,27 @@ pub(super) struct Manual {
     pub(super) see_also: &'static [&'static str],
 }
 
-/// The manual of the page named `page`, as `gitserious` or `gitserious-commit`, once it is
-/// written.
-pub(super) fn manual(page: &str) -> Option<&'static Manual> {
+/// The manual of the page named `page`, as `gitserious` or `gitserious-commit`. A command
+/// without one still gets a page of what clap knows about it.
+pub(super) fn manual(page: &str) -> &'static Manual {
     match page {
-        "gitserious" => Some(&OVERVIEW),
-        "gitserious-commit" => Some(&COMMIT),
-        "gitserious-config" => Some(&CONFIG),
-        "gitserious-help" => Some(&HELP),
-        "gitserious-init" => Some(&INIT),
-        _ => None,
+        "gitserious" => &OVERVIEW,
+        "gitserious-commit" => &COMMIT,
+        "gitserious-config" => &CONFIG,
+        "gitserious-help" => &HELP,
+        "gitserious-init" => &INIT,
+        _ => &UNWRITTEN,
     }
 }
+
+const UNWRITTEN: Manual = Manual {
+    description: &[],
+    examples: &[],
+    exit_status: &[],
+    environment: &[],
+    files: &[],
+    see_also: &["gitserious(1)"],
+};
 
 const OVERVIEW: Manual = Manual {
     description: &[
