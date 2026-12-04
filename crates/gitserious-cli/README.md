@@ -122,26 +122,9 @@ A framed page is laid out as man lays out a page:
   short of it, so at 80 columns both lines are 78 wide.
 - Text wraps at 71 columns, or 2 short of a narrower width.
 
-`gitserious help init` prints this at 80 columns:
-
-```text
-NAME
-    gitserious-init - Initialize gitserious in the current repository
-
-USAGE
-    gitserious init
-
-DESCRIPTION
-    Init writes `gitserious.toml` at the root of the current Git repository. It
-    holds complete copies of the taxonomies your Library gives new projects. The
-    Library's default taxonomy becomes the project default.
-
-    An existing `gitserious.toml` is never rewritten.
-```
-
-`gitserious help` prints the Overview. `crates/gitserious/tests/pages/` holds
-each man page as `help` prints it at 80 columns, and
-`each_man_page_prints_as_written` checks every one. The Overview opens:
+`crates/gitserious/tests/pages/` holds every page as `help` prints it at 80
+columns, and `each_man_page_prints_as_written` checks each one. The Overview,
+which `gitserious help` prints, opens:
 
 ```text
 GITSERIOUS(1)                  Gitserious Manual                 GITSERIOUS(1)
