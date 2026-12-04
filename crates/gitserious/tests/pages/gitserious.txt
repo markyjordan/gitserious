@@ -29,7 +29,7 @@ COMMANDS
         Create a commit with a structured message.
 
     gitserious-config(1)
-        Configure gitserious and its behavior.
+        Browse the project's taxonomies and edit your Library.
 
     gitserious-help(1)
         Display documentation for gitserious commands.
