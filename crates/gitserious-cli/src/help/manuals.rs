@@ -18,6 +18,7 @@ pub(super) fn manual(page: &str) -> Option<&'static Manual> {
         "gitserious" => Some(&OVERVIEW),
         "gitserious-commit" => Some(&COMMIT),
         "gitserious-config" => Some(&CONFIG),
+        "gitserious-help" => Some(&HELP),
         _ => None,
     }
 }
@@ -226,4 +227,44 @@ const CONFIG: Manual = Manual {
         "gitserious-init(1)",
         "gitserious-commit(1)",
     ],
+};
+
+const HELP: Manual = Manual {
+    description: &[
+        "gitserious help shows the manual page for COMMAND, or the gitserious(1) overview if no \
+         command is given.",
+        "In a terminal, help opens the page in the interactive interface. When standard input or \
+         output is not a terminal, or GITSERIOUS_NO_TUI is set, it prints the page as text.",
+        "The -h and --help options print a shorter summary. Commands do not accept -h or --help, \
+         so use gitserious\u{a0}help\u{a0}COMMAND instead.",
+    ],
+    examples: &[
+        ("gitserious help commit", "Show the manual page for commit."),
+        (
+            "gitserious help commit | less",
+            "Print the commit page as text and read it in a pager.",
+        ),
+    ],
+    exit_status: &[
+        ("0", "The page was shown or printed."),
+        ("1", "gitserious failed. The reason is printed to stderr."),
+        (
+            "2",
+            "COMMAND is not a gitserious command. The valid commands are printed to stderr.",
+        ),
+    ],
+    environment: &[
+        (
+            "GITSERIOUS_NO_TUI",
+            "Set to any value other than empty or 0 to print pages as text instead of opening them \
+             in the interface.",
+        ),
+        (
+            "COLUMNS",
+            "The width for printed pages when the terminal width is unknown. Pages are never wider \
+             than 80 columns.",
+        ),
+    ],
+    files: &[],
+    see_also: &["gitserious(1)"],
 };

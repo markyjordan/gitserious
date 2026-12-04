@@ -1,0 +1,51 @@
+GITSERIOUS-HELP(1)             Gitserious Manual            GITSERIOUS-HELP(1)
+
+NAME
+    gitserious-help - Display documentation for gitserious commands
+
+SYNOPSIS
+    gitserious help [COMMAND]
+
+DESCRIPTION
+    gitserious help shows the manual page for COMMAND, or the
+    gitserious(1) overview if no command is given.
+
+    In a terminal, help opens the page in the interactive interface.
+    When standard input or output is not a terminal, or
+    GITSERIOUS_NO_TUI is set, it prints the page as text.
+
+    The -h and --help options print a shorter summary. Commands do not
+    accept -h or --help, so use gitserious help COMMAND instead.
+
+OPTIONS
+    COMMAND
+        The command to document: commit, config, help or init.
+
+EXAMPLES
+    gitserious help commit
+        Show the manual page for commit.
+
+    gitserious help commit | less
+        Print the commit page as text and read it in a pager.
+
+EXIT STATUS
+    0   The page was shown or printed.
+
+    1   gitserious failed. The reason is printed to stderr.
+
+    2   COMMAND is not a gitserious command. The valid commands are
+        printed to stderr.
+
+ENVIRONMENT
+    GITSERIOUS_NO_TUI
+        Set to any value other than empty or 0 to print pages as text
+        instead of opening them in the interface.
+
+    COLUMNS
+        The width for printed pages when the terminal width is unknown.
+        Pages are never wider than 80 columns.
+
+SEE ALSO
+    gitserious(1)
+
+gitserious 0.1.0                   2026-12-03               GITSERIOUS-HELP(1)

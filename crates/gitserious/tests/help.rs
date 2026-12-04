@@ -315,13 +315,14 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
 }
 
 /// The man pages `help` prints at 80 columns, each as written in `tests/pages`.
-const PAGES: [(Option<&str>, &str); 3] = [
+const PAGES: [(Option<&str>, &str); 4] = [
     (None, "gitserious"),
     (Some("commit"), "gitserious-commit"),
     (Some("config"), "gitserious-config"),
+    (Some("help"), "gitserious-help"),
 ];
 /// The command pages not yet written as man pages.
-const LEGACY: [&str; 2] = ["help", "init"];
+const LEGACY: [&str; 1] = ["init"];
 
 #[test]
 fn each_man_page_prints_as_written() -> Result<(), Box<dyn Error>> {
@@ -415,17 +416,6 @@ fn a_command_page_without_a_manual_keeps_the_layout_before_man_pages() -> Result
             assert!(!help.contains(heading), "{command}: {help}");
         }
     }
-    Ok(())
-}
-
-#[test]
-fn command_help_puts_each_argument_beside_its_description() -> Result<(), Box<dyn Error>> {
-    let help = detailed(Some("help"))?;
-
-    assert!(
-        help.ends_with("\nARGUMENTS\n    [COMMAND]    The command to document\n"),
-        "{help}"
-    );
     Ok(())
 }
 
