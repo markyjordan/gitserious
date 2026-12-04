@@ -13,7 +13,7 @@ const HELP_WIDTH: usize = 80;
 
 /// Clap's help template with the version above the description, a blank line between them.
 const CONCISE_TEMPLATE: &str = "\
-{name} v{version}
+{name} {version}
 
 {about-with-newline}
 {usage-heading} {usage}
