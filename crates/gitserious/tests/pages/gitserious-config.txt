@@ -53,4 +53,4 @@ FILES
 SEE ALSO
     gitserious(1), gitserious-init(1), gitserious-commit(1)
 
-gitserious 0.1.0                   2026-12-03             GITSERIOUS-CONFIG(1)
+gitserious 0.1.0                   2026-12-04             GITSERIOUS-CONFIG(1)

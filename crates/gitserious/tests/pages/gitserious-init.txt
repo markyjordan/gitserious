@@ -27,14 +27,6 @@ DESCRIPTION
     It prints one line naming the repository root and the project's
     default taxonomy.
 
-EXAMPLES
-    git init && gitserious init
-        Create a repository and add gitserious to it.
-
-    gitserious init
-        Add gitserious to the repository you are in. Running it again
-        is safe, because it never rewrites gitserious.toml.
-
 EXIT STATUS
     0   gitserious was initialized, or was already initialized.
 
@@ -54,8 +46,16 @@ FILES
     $XDG_CONFIG_HOME/gitserious/config.toml
         The Library that init copies from (see gitserious-config(1)).
 
+EXAMPLES
+    git init && gitserious init
+        Create a repository and add gitserious to it.
+
+    gitserious init
+        Add gitserious to the repository you are in. Running it again
+        is safe, because it never rewrites gitserious.toml.
+
 SEE ALSO
     gitserious(1), gitserious-config(1), gitserious-commit(1),
     git-init(1)
 
-gitserious 0.1.0                   2026-12-03               GITSERIOUS-INIT(1)
+gitserious 0.1.0                   2026-12-04               GITSERIOUS-INIT(1)
