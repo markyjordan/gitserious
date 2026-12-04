@@ -106,7 +106,8 @@ tagged paragraphs.
   Wrapped lines keep the indent.
 - One blank line separates two sections.
 - Prose wraps greedily and breaks only between words. A word longer than the
-  line gets a line of its own.
+  line gets a line of its own. Words joined by a no-break space (U+00A0), as in
+  `git\u{a0}add\u{a0}-p`, stay on one line and print with a plain space.
 - Entries put each detail in one column, 4 columns past the section's widest
   term. A long detail wraps under its own column.
 - Tagged entries have a blank line between them. Each detail starts on the

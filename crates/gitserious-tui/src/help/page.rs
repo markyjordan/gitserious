@@ -19,6 +19,9 @@ const MARGIN: usize = 2;
 /// The widest a man page's text runs, narrower than its header and footer.
 const MEASURE: usize = 71;
 
+/// The space between two words that a line never breaks, as in `git\u{a0}add\u{a0}-p`.
+const NO_BREAK: char = '\u{a0}';
+
 /// One page of the Help section: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HelpPage {
@@ -189,10 +192,13 @@ fn body(span: Span<'static>) -> Line<'static> {
 }
 
 /// `text` in lines of at most `width` columns, breaking only between words; a longer word gets
-/// a line of its own.
+/// a line of its own. Words joined by a no-break space stay on one line, which shows a space.
 fn wrap(text: &str, width: usize) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
-    for word in text.split_whitespace() {
+    for word in text
+        .split(|character: char| character.is_whitespace() && character != NO_BREAK)
+        .filter(|word| !word.is_empty())
+    {
         match lines.last_mut() {
             Some(line) if line.width() + 1 + word.width() <= width => {
                 line.push(' ');
@@ -202,6 +208,9 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
         }
     }
     lines
+        .into_iter()
+        .map(|line| line.replace(NO_BREAK, " "))
+        .collect()
 }
 
 #[cfg(test)]
