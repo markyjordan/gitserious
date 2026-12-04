@@ -15,7 +15,7 @@ fn question_mark_does_not_open_help_but_the_help_tab_still_works() {
 fn overview(detail: &str) -> HelpPage {
     HelpPage {
         topic: None,
-        frame: None,
+        frame: frame(None),
         sections: vec![
             HelpSection {
                 heading: "NAME".into(),
@@ -24,13 +24,13 @@ fn overview(detail: &str) -> HelpPage {
                 ]),
             },
             HelpSection {
-                heading: "USAGE".into(),
+                heading: "SYNOPSIS".into(),
                 body: HelpBody::Lines(vec!["gitserious [COMMAND]".into()]),
             },
             HelpSection {
                 heading: "COMMANDS".into(),
-                body: HelpBody::Entries(vec![HelpEntry {
-                    term: "commit".into(),
+                body: HelpBody::Tagged(vec![HelpEntry {
+                    term: "gitserious-commit(1)".into(),
                     detail: detail.into(),
                 }]),
             },
@@ -39,7 +39,7 @@ fn overview(detail: &str) -> HelpPage {
 }
 
 #[test]
-fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
+fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     let mut root = Root::new(
@@ -54,8 +54,11 @@ fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
     let text = rendered(&terminal);
     assert!(!text.contains("┌ Help"), "{text}");
     assert!(!text.contains("gitserious help"), "{text}");
-    let (x, y) = position(&terminal, "NAME").ok_or("missing NAME")?;
-    assert_eq!(y, 2, "the page starts one blank row under the header");
+    let (x, y) = position(&terminal, "GITSERIOUS(1)").ok_or("missing header")?;
+    assert_eq!(
+        y, 2,
+        "the page starts one blank row under the shell's header"
+    );
     let buffer = terminal.backend().buffer();
     assert_eq!(
         buffer[(x - 2, y)].symbol(),
@@ -63,11 +66,12 @@ fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
         "one column right of the rule"
     );
     assert_eq!(buffer[(x - 1, y)].symbol(), " ");
+    assert_eq!(position(&terminal, "NAME"), Some((x, y + 2)));
     assert_eq!(
         position(&terminal, "gitserious - Structured"),
-        Some((x + 4, y + 1))
+        Some((x + 4, y + 3))
     );
-    for needle in ["NAME", "USAGE", "COMMANDS", "commit "] {
+    for needle in ["NAME", "SYNOPSIS", "COMMANDS", "gitserious-commit(1)"] {
         let (x, y) = position(&terminal, needle).ok_or(needle)?;
         assert!(buffer[(x, y)].modifier.contains(Modifier::BOLD), "{needle}");
         assert_eq!(buffer[(x, y)].fg, theme().text, "{needle}");
@@ -75,7 +79,8 @@ fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
     for (needle, color) in [
         ("gitserious - Structured", theme().text),
         ("gitserious [COMMAND]", theme().text),
-        ("Author", theme().dim),
+        ("Author", theme().text),
+        ("GITSERIOUS(1)", theme().text),
     ] {
         let (x, y) = position(&terminal, needle).ok_or(needle)?;
         assert!(
@@ -124,8 +129,9 @@ fn help_pages_open_at_their_header_with_no_prompt() -> Result<(), Box<dyn std::e
 }
 
 #[test]
-fn help_keeps_a_wrapped_description_under_its_column() -> Result<(), Box<dyn std::error::Error>> {
-    const DESCRIPTION: &str = "Author and create a durable commit from the staged index";
+fn help_keeps_a_wrapped_description_indented_under_its_term()
+-> Result<(), Box<dyn std::error::Error>> {
+    const DESCRIPTION: &str = "Author and create a durable commit from the staged index.";
     let services = Services;
     let mut root = Root::new(
         InitialPage::Home,
@@ -138,43 +144,43 @@ fn help_keeps_a_wrapped_description_under_its_column() -> Result<(), Box<dyn std
 
     let text = rendered(&terminal);
     let (left, _) = position(&terminal, "COMMANDS").ok_or("missing heading")?;
-    let rows: Vec<String> = text
+    let (term, y) = position(&terminal, "gitserious-commit(1)").ok_or("missing term")?;
+    assert_eq!(term, left + 4, "{text}");
+    let details: Vec<String> = text
         .lines()
-        .map(|row| row.chars().skip(usize::from(left)).collect())
+        .skip(usize::from(y) + 1)
+        .map(|row| row.chars().skip(usize::from(left)).collect::<String>())
+        .map(|row| row.trim_end().to_owned())
+        .take_while(|row| !row.is_empty())
         .collect();
-    let (column, y) = position(&terminal, "Author").ok_or("missing description")?;
-    let continuation = &rows[usize::from(y) + 1];
-    assert_eq!(
-        continuation.len() - continuation.trim_start().len(),
-        usize::from(column - left),
+    assert!(details.len() > 1, "the description wraps: {text}");
+    assert!(
+        details
+            .iter()
+            .all(|row| row.starts_with("        ") && !row.starts_with("         ")),
         "{text}"
     );
-    assert_eq!(
-        format!(
-            "{} {}",
-            rows[usize::from(y)].trim_end(),
-            continuation.trim()
-        ),
-        format!("    commit    {DESCRIPTION}"),
-        "{text}"
-    );
+    let words: Vec<&str> = details.iter().map(|row| row.trim()).collect();
+    assert_eq!(words.join(" "), DESCRIPTION, "{text}");
     Ok(())
 }
 
 #[test]
-fn pages_wrap_to_eighty_columns_on_a_wider_terminal() -> Result<(), Box<dyn std::error::Error>> {
+fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
+-> Result<(), Box<dyn std::error::Error>> {
     const PROSE: &str = "Structured commits keep what the diff leaves out: the intent behind a \
         change, the decision it settled, and the constraints a later reader must not break.";
     let services = Services;
     let help = vec![HelpPage {
         topic: None,
-        frame: None,
+        frame: frame(None),
         sections: vec![HelpSection {
             heading: "DESCRIPTION".into(),
             body: HelpBody::Paragraphs(vec![PROSE.into()]),
         }],
     }];
-    for (width, widest) in [(MINIMUM_WIDTH, 50), (160, 80)] {
+    // The page is the pane's width up to 80 columns, and its text stops 2 short, at most at 71.
+    for (width, widest) in [(MINIMUM_WIDTH, 48), (160, 71)] {
         let mut root = Root::new(InitialPage::Home, of(&services), help.clone());
         root.handle_event(key(KeyCode::BackTab), of(&services));
         let mut terminal = Terminal::new(TestBackend::new(width, 18))?;

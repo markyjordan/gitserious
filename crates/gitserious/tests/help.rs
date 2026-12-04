@@ -23,13 +23,11 @@ const COMMANDS: [Option<&str>; 5] = [
 ];
 const COLUMNS: usize = 80;
 /// Every section a `help` page can have, in the order it has them.
-const SECTIONS: [&str; 12] = [
+const SECTIONS: [&str; 10] = [
     "NAME",
     "SYNOPSIS",
-    "USAGE",
     "DESCRIPTION",
     "COMMANDS",
-    "ARGUMENTS",
     "OPTIONS",
     "EXAMPLES",
     "EXIT STATUS",
@@ -118,7 +116,7 @@ fn sections(help: &str) -> Vec<(&str, Vec<&str>)> {
     sections
 }
 
-/// The usage lines below the concise help's `Usage:`, or a page's `USAGE` or `SYNOPSIS`.
+/// The usage lines below the concise help's `Usage:` or a page's `SYNOPSIS`.
 fn usage(help: &str) -> Vec<String> {
     if let Some((_, rest)) = help.split_once("Usage: ") {
         let usage = rest.split("\n\n").next().unwrap_or_default();
@@ -126,7 +124,7 @@ fn usage(help: &str) -> Vec<String> {
     }
     sections(help)
         .into_iter()
-        .find(|(heading, _)| matches!(*heading, "USAGE" | "SYNOPSIS"))
+        .find(|(heading, _)| *heading == "SYNOPSIS")
         .map(|(_, body)| {
             body.iter()
                 .take_while(|line| !line.is_empty())
@@ -503,7 +501,7 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
             .iter()
             .flat_map(|section| {
                 let terms: &[HelpEntry] = match &section.body {
-                    HelpBody::Entries(entries) | HelpBody::Tagged(entries) => entries,
+                    HelpBody::Tagged(entries) => entries,
                     HelpBody::Lines(_) | HelpBody::Paragraphs(_) => &[],
                 };
                 std::iter::once(section.heading.as_str())

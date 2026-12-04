@@ -62,65 +62,55 @@ shows no `[OPTIONS]`.
 
 ## Help pages are man pages
 
-`help::catalog` builds one `HelpDocument` for each Help page from clap's
-`Command`: the Overview first, then each command alphabetically. The words come
-from the doc comments on the `Command` variants in `src/commands/mod.rs`, so a
-new command gets a page, and a line in the Overview's COMMANDS and SEE ALSO,
-with no other change. A man page's DESCRIPTION, EXAMPLES, EXIT STATUS,
-ENVIRONMENT, FILES, and the end of SEE ALSO say what clap has no field for, so
-its `Manual` in `src/help/manuals.rs` holds them. `manuals::manual` finds a
-page's manual by the page's name. A page with a manual is a man page, and a
-command without one keeps the older layout below.
+`help::catalog` builds one man page, a `HelpDocument`, for each Help page from
+clap's `Command`: the Overview first, then each command alphabetically. NAME,
+SYNOPSIS, COMMANDS, and OPTIONS come from clap. The summaries come from the doc
+comments on the `Command` variants in `src/commands/mod.rs`, so a new command
+gets a line in the Overview's COMMANDS and SEE ALSO with no other change. The
+rest of a page says what clap has no field for, so its `Manual` in
+`src/help/manuals.rs` holds it. `manuals::manual` finds a page's manual by the
+page's name, as `gitserious-commit`. A command without one still gets a page of
+what clap knows, and `every_page_has_a_written_manual` fails until it has one.
 
-A page is a list of sections in the order below. `catalog` leaves out a section
-with nothing in it, so no section is empty. A man page's `HelpFrame` gives it
-a header and a footer, and it names its usage SYNOPSIS. A command's page
-without a manual has no frame and names its usage USAGE.
+A page has a `HelpFrame` for its header and footer, then the sections below in
+this order. `catalog` leaves out a section with nothing in it, so no section is
+empty.
 
-| Section | Holds | Read from | Appears on |
-|---|---|---|---|
-| NAME | `gitserious - <summary>`, or `gitserious-<command> - <summary>`, without the summary's closing period | `get_about` | every page |
-| SYNOPSIS | the usage lines without clap's `Usage:` prefix | `render_usage` | every man page |
-| USAGE | the usage lines without clap's `Usage:` prefix | `render_usage` | a command's page without a manual |
-| DESCRIPTION | the manual's paragraphs, or for a page without a manual, the long about after its first paragraph, which NAME already shows | `get_long_about`, or the manual's `description` | every page |
-| COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` | a man page whose command has subcommands, which is the Overview |
-| ARGUMENTS | each positional argument and its help | `get_positionals` | a command's page without a manual that takes one, which no page does now |
-| OPTIONS | each positional argument by name, as `COMMAND`, with the values it takes, then each flag, as `-h, --help`, each with its help as a sentence | `get_positionals`, `get_possible_values`, and the arguments that are not positional | a man page whose command takes arguments, which is the Overview and the `help` page |
-| EXAMPLES | a command line and what it does | the manual's `examples` | a man page whose manual has them |
-| EXIT STATUS | each exit code and when gitserious exits with it | the manual's `exit_status` | a man page whose manual has them |
-| ENVIRONMENT | each variable gitserious reads and what it changes | the manual's `environment` | a man page whose manual has them |
-| FILES | each file gitserious reads or writes and what it holds | the manual's `files` | a man page whose manual has them |
-| SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` | every man page |
+| Section | Holds | Read from |
+|---|---|---|
+| NAME | `gitserious - <summary>`, or `gitserious-<command> - <summary>`, without the summary's closing period | `get_about` |
+| SYNOPSIS | the usage lines without clap's `Usage:` prefix | `render_usage` |
+| DESCRIPTION | what the command does, in paragraphs | the manual's `description` |
+| COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` |
+| OPTIONS | each positional argument by name, as `COMMAND`, with the values it takes, then each flag, as `-h, --help`, each with its help as a sentence | `get_positionals`, `get_possible_values`, and the arguments that are not positional |
+| EXAMPLES | a command line and what it does | the manual's `examples` |
+| EXIT STATUS | each exit code and when the command exits with it | the manual's `exit_status` |
+| ENVIRONMENT | each variable the command reads and what it changes | the manual's `environment` |
+| FILES | each file the command reads or writes and what it holds | the manual's `files` |
+| SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` |
 
-Each section's body is one of the four `HelpBody` shapes. SYNOPSIS and USAGE
-are `Lines`, which never wrap. NAME and DESCRIPTION are `Paragraphs`, which
-wrap and have a blank line between them, as is SEE ALSO. ARGUMENTS is
-`Entries`, each a term and its detail in a column. A man page's COMMANDS,
-OPTIONS, EXAMPLES, EXIT STATUS, ENVIRONMENT, and FILES are `Tagged`, man's
-tagged paragraphs.
+Each section's body is one of the three `HelpBody` shapes. SYNOPSIS is `Lines`,
+which never wrap. NAME, DESCRIPTION, and SEE ALSO are `Paragraphs`, which wrap
+and have a blank line between them. The rest are `Tagged`, man's tagged
+paragraphs.
 
-`help::print` lays a page out to a given width with these rules:
-
-- A heading is uppercase, starts at column 0, and has no colon.
-- A body starts 4 columns right of its heading and wraps at the width minus 4.
-  Wrapped lines keep the indent.
-- One blank line separates two sections.
-- Prose wraps greedily and breaks only between words. A word longer than the
-  line gets a line of its own. Words joined by a no-break space (U+00A0), as in
-  `git\u{a0}add\u{a0}-p`, stay on one line and print with a plain space.
-- Entries put each detail in one column, 4 columns past the section's widest
-  term. A long detail wraps under its own column.
-- Tagged entries have a blank line between them. Each detail starts on the
-  line below its term, 4 columns in. A term narrower than 4 columns shares its
-  line with the detail, which still starts 4 columns in.
-
-A framed page is laid out as man lays out a page:
+`help::print` lays a page out to a given width as man lays out a page:
 
 - The header shows the title at both ends and the manual's name in the middle.
   The footer shows the source, the date in the middle, and the title.
 - The middle part is centered on the width. The right end stops 2 columns
   short of it, so at 80 columns both lines are 78 wide.
-- Text wraps at 71 columns, or 2 short of a narrower width.
+- A heading is uppercase, starts at column 0, and has no colon.
+- A body starts 4 columns right of its heading. Text wraps at 71 columns, or 2
+  short of a narrower width. Wrapped lines keep the indent.
+- One blank line separates two sections, and the header and the footer from
+  the sections.
+- Prose wraps greedily and breaks only between words. A word longer than the
+  line gets a line of its own. Words joined by a no-break space (U+00A0), as in
+  `git\u{a0}add\u{a0}-p`, stay on one line and print with a plain space.
+- Tagged entries have a blank line between them. Each detail starts on the
+  line below its term, 4 columns in. A term narrower than 4 columns shares its
+  line with the detail, which still starts 4 columns in.
 
 `crates/gitserious/tests/pages/` holds every page as `help` prints it at 80
 columns, and `each_man_page_prints_as_written` checks each one. The Overview,
@@ -163,18 +153,17 @@ The CLI and the TUI do not depend on each other, so each crate owns its own
 copy of a page's shape. `gitserious_cli::help` defines `HelpDocument`,
 `HelpFrame`, `HelpSection`, `HelpBody`, and `HelpEntry`. `gitserious_tui`
 exports `HelpPage` and its own `HelpFrame`, `HelpSection`, `HelpBody`, and
-`HelpEntry`. The
-executable's `src/help.rs` maps each document to a page field for field.
+`HelpEntry`. The executable's `src/help.rs` maps each document to a page field
+for field.
 `main` calls its `help_pages` once, before the TUI starts, and passes the pages
 to `RatatuiInteractiveUi::at`. After that, no CLI code runs in the TUI.
 
 Only words and structure cross. No ANSI escape and no style flag crosses the
 boundary. Each side lays out the page itself, `help::print` for printed help
-and `HelpPage::lines` for the TUI, with the same sections, indent, wrapping,
-and entry column. The TUI styles a page from its structure. Headings and terms
-are bold, bodies and tagged details use the text color, and entry details are
-dim. It wraps a page to its pane, at most to 80 columns, and draws nothing
-above the page.
+and `HelpPage::lines` for the TUI, with the same header, sections, indent,
+wrapping, and footer. The TUI styles a page from its structure. Headings and
+terms are bold, and everything else uses the text color. It lays a page out to
+its pane, at most to 80 columns, and draws nothing above the page.
 
 `each_help_page_shows_what_its_help_command_prints_at_the_same_width` in
 `crates/gitserious/tests/help.rs` keeps the two layouts in step. For each page,
