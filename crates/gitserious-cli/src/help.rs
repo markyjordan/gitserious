@@ -19,6 +19,9 @@ const MARGIN: usize = 2;
 /// The widest a man page's text runs, narrower than its header and footer.
 const MEASURE: usize = 71;
 
+/// The manual every page belongs to, which each header names.
+const MANUAL: &str = "Gitserious Manual";
+
 /// When the Overview last changed, which its footer shows.
 const DATE: &str = "2026-12-03";
 
@@ -219,7 +222,7 @@ fn overview(root: &mut Command) -> HelpDocument {
         topic: None,
         frame: Some(HelpFrame {
             title: format!("{}(1)", name.to_uppercase()),
-            manual: format!("{name} Manual"),
+            manual: MANUAL.to_owned(),
             source: format!("{name} {}", env!("CARGO_PKG_VERSION")),
             date: DATE.to_owned(),
         }),

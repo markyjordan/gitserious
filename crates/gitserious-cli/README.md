@@ -141,7 +141,7 @@ DESCRIPTION
 `crates/gitserious/tests/help.rs` pins in full. At 80 columns it opens:
 
 ```text
-GITSERIOUS(1)                  gitserious Manual                 GITSERIOUS(1)
+GITSERIOUS(1)                  Gitserious Manual                 GITSERIOUS(1)
 
 NAME
     gitserious - Structured commits that keep what the diff leaves out

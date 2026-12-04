@@ -318,7 +318,7 @@ fn the_help_command_prints_the_overview_as_a_man_page() -> Result<(), Box<dyn Er
     assert_eq!(
         detailed(None)?,
         format!(
-            r"GITSERIOUS(1)                  gitserious Manual                 GITSERIOUS(1)
+            r"GITSERIOUS(1)                  Gitserious Manual                 GITSERIOUS(1)
 
 NAME
     gitserious - Structured commits that keep what the diff leaves out
