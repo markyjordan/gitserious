@@ -16,6 +16,7 @@ pub(super) struct Manual {
 pub(super) fn manual(page: &str) -> Option<&'static Manual> {
     match page {
         "gitserious" => Some(&OVERVIEW),
+        "gitserious-commit" => Some(&COMMIT),
         _ => None,
     }
 }
@@ -107,4 +108,68 @@ const OVERVIEW: Manual = Manual {
         ),
     ],
     see_also: &["git(1)"],
+};
+
+const COMMIT: Manual = Manual {
+    description: &[
+        "gitserious commit opens the Commit page in the interactive interface. You choose a commit \
+         type from the project's taxonomies, fill in the properties that type asks for, and review \
+         the exact message before gitserious passes it to git commit. Git runs its hooks as usual \
+         and keeps the message exactly as you reviewed it.",
+        "Only staged changes are committed. The Commit page can stage whole files or all tracked \
+         changes. To stage part of a file, run git\u{a0}add\u{a0}-p first.",
+        "If you quit partway through, gitserious saves your message as a draft and offers it back \
+         the next time you run commit in the same worktree.",
+        "Commit needs gitserious.toml at the root of the repository. Without it, the Commit page \
+         offers to initialize gitserious, and outside a git repository it offers to create one as \
+         well. If gitserious.toml exists but does not load, the Commit page can open it in git's \
+         editor so you can fix it.",
+        "Commit will not start during a merge, cherry-pick or revert, or while a rebase is stopped \
+         on conflicts. Finish or abort the operation with git first.",
+        "Commit requires a terminal.",
+    ],
+    examples: &[
+        (
+            "git add src/parser.rs && gitserious commit",
+            "Stage one file, then write a structured commit for it.",
+        ),
+        (
+            "git add -p && gitserious commit",
+            "Stage parts of files, then commit them.",
+        ),
+    ],
+    exit_status: &[
+        (
+            "0",
+            "The interface closed normally, whether or not a commit was made. If git rejects the \
+             commit, for example in a hook, the reason is shown on the Commit page.",
+        ),
+        (
+            "1",
+            "gitserious failed, or commit was run without a terminal. The reason is printed to \
+             stderr.",
+        ),
+        (
+            "2",
+            "The command line was invalid, such as an unexpected argument.",
+        ),
+    ],
+    environment: &[],
+    files: &[
+        (
+            "gitserious.toml",
+            "The project's taxonomies, at the root of the repository.",
+        ),
+        (
+            "$GIT_DIR/gitserious/draft.toml",
+            "The saved draft. Each worktree keeps its own.",
+        ),
+    ],
+    see_also: &[
+        "gitserious(1)",
+        "gitserious-config(1)",
+        "gitserious-init(1)",
+        "git-commit(1)",
+        "git-add(1)",
+    ],
 };

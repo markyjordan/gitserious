@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::Output;
 
 use gitserious_cli::help::{catalog, print};
-use gitserious_tui::HelpPage;
+use gitserious_tui::{HelpBody, HelpEntry, HelpPage};
 use help::help_pages;
 use ratatui::style::Modifier;
 use support::Home;
@@ -315,7 +315,10 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
 }
 
 /// The man pages `help` prints at 80 columns, each as written in `tests/pages`.
-const PAGES: [(Option<&str>, &str); 1] = [(None, "gitserious")];
+const PAGES: [(Option<&str>, &str); 2] =
+    [(None, "gitserious"), (Some("commit"), "gitserious-commit")];
+/// The command pages not yet written as man pages.
+const LEGACY: [&str; 3] = ["config", "help", "init"];
 
 #[test]
 fn each_man_page_prints_as_written() -> Result<(), Box<dyn Error>> {
@@ -345,10 +348,10 @@ fn every_help_page_has_its_sections_in_order_with_bodies_indented_four_columns()
         let mut ordered = headings.clone();
         ordered.sort_by_key(|heading| SECTIONS.iter().position(|known| known == heading));
 
-        let usage = if command.is_none() {
-            "SYNOPSIS"
-        } else {
+        let usage = if command.is_some_and(|command| LEGACY.contains(&command)) {
             "USAGE"
+        } else {
+            "SYNOPSIS"
         };
         assert_eq!(headings.get(..2), Some(&["NAME", usage][..]), "{help}");
         assert!(
@@ -377,24 +380,34 @@ fn every_help_page_has_its_sections_in_order_with_bodies_indented_four_columns()
 fn command_help_is_a_man_page_named_after_its_command() -> Result<(), Box<dyn Error>> {
     for command in DOCUMENTED {
         let help = detailed(Some(command))?;
-        let sections = sections(&help);
-        let headings: Vec<&str> = sections.iter().map(|(heading, _)| *heading).collect();
-        let name = sections
+        let name = sections(&help)
             .first()
             .and_then(|(_, body)| body.first())
-            .map(|line| line.trim());
+            .map(|line| line.trim().to_owned());
+
+        assert!(
+            name.as_deref()
+                .is_some_and(|name| name.starts_with(&format!("gitserious-{command} - "))
+                    && !name.ends_with('.')),
+            "{command}: {help}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_command_page_without_a_manual_keeps_the_layout_before_man_pages() -> Result<(), Box<dyn Error>>
+{
+    for command in LEGACY {
+        let help = detailed(Some(command))?;
+        let sections = sections(&help);
+        let headings: Vec<&str> = sections.iter().map(|(heading, _)| *heading).collect();
 
         assert_eq!(
-            headings,
-            ["NAME", "USAGE", "DESCRIPTION"],
+            headings.get(..3),
+            Some(&["NAME", "USAGE", "DESCRIPTION"][..]),
             "{command}: {help}"
         );
-        assert!(
-            name.is_some_and(|name| name.starts_with(&format!("gitserious-{command} - "))
-                && !name.ends_with('.')),
-            "{command}: {help}"
-        );
-        assert!(!help.contains("gitserious help"), "{command}: {help}");
         for heading in ["Usage:", "Examples", "SYNOPSIS", "EXIT STATUS"] {
             assert!(!help.contains(heading), "{command}: {help}");
         }
@@ -416,9 +429,11 @@ fn command_help_puts_each_argument_beside_its_description() -> Result<(), Box<dy
 #[test]
 fn help_wraps_each_paragraph_to_the_terminal_width_up_to_80_columns() -> Result<(), Box<dyn Error>>
 {
-    let paragraph = "Commit opens the type picker when changes are staged, and the Commit \
-                     page otherwise. You choose a type, write its properties, and review \
-                     the exact message before gitserious passes it to `git commit`.";
+    let paragraph = "Commit needs gitserious.toml at the root of the repository. Without it, \
+                     the Commit page offers to initialize gitserious, and outside a git \
+                     repository it offers to create one as well. If gitserious.toml exists but \
+                     does not load, the Commit page can open it in git's editor so you can fix \
+                     it.";
     let arguments = ["help", "commit"];
     let wide = succeed_at(80, &arguments)?;
 
@@ -426,7 +441,7 @@ fn help_wraps_each_paragraph_to_the_terminal_width_up_to_80_columns() -> Result<
     for (columns, help) in [(60, succeed_at(60, &arguments)?), (80, wide)] {
         let lines: Vec<_> = help
             .lines()
-            .skip_while(|line| !line.starts_with("    Commit opens"))
+            .skip_while(|line| !line.starts_with("    Commit needs"))
             .take_while(|line| !line.is_empty())
             .collect();
 
@@ -516,43 +531,18 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
             .filter(|span| span.style.add_modifier.contains(Modifier::BOLD))
             .map(|span| span.content.as_ref())
             .collect();
-        let names: &[&str] = match page.topic.as_deref() {
-            None => &[
-                "NAME",
-                "SYNOPSIS",
-                "DESCRIPTION",
-                "COMMANDS",
-                "gitserious-commit(1)",
-                "gitserious-config(1)",
-                "gitserious-help(1)",
-                "gitserious-init(1)",
-                "OPTIONS",
-                "-h, --help",
-                "-V, --version",
-                "EXAMPLES",
-                "gitserious init",
-                "gitserious commit",
-                "gitserious help commit",
-                "GITSERIOUS_NO_TUI=1 gitserious help",
-                "EXIT STATUS",
-                "0",
-                "1",
-                "2",
-                "ENVIRONMENT",
-                "GITSERIOUS_NO_TUI",
-                "XDG_CONFIG_HOME",
-                "COLUMNS",
-                "FILES",
-                "gitserious.toml",
-                ".gitserious/",
-                "$XDG_CONFIG_HOME/gitserious/config.toml",
-                r"%APPDATA%\gitserious\config\config.toml",
-                "$GIT_DIR/gitserious/draft.toml",
-                "SEE ALSO",
-            ],
-            Some("help") => &["NAME", "USAGE", "DESCRIPTION", "ARGUMENTS", "[COMMAND]"],
-            Some(_) => &["NAME", "USAGE", "DESCRIPTION"],
-        };
+        let names: Vec<&str> = page
+            .sections
+            .iter()
+            .flat_map(|section| {
+                let terms: &[HelpEntry] = match &section.body {
+                    HelpBody::Entries(entries) | HelpBody::Tagged(entries) => entries,
+                    HelpBody::Lines(_) | HelpBody::Paragraphs(_) => &[],
+                };
+                std::iter::once(section.heading.as_str())
+                    .chain(terms.iter().map(|entry| entry.term.as_str()))
+            })
+            .collect();
 
         assert_eq!(strong, names, "{:?}", page.topic);
         if page.topic.is_none() {
