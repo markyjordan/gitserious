@@ -90,11 +90,12 @@ section is empty.
 | ENVIRONMENT | each variable the command reads and what it changes | the manual's `environment` |
 | FILES | each file the command reads or writes and what it holds | the manual's `files` |
 | EXAMPLES | a command line and what it does | the manual's `examples` |
+| REPORTING BUGS | where to report a bug, on the Overview only | the manual's `reporting_bugs` |
 | SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` |
 
 Each section's body is one of the three `HelpBody` shapes. SYNOPSIS is `Lines`,
-which never wrap. NAME, DESCRIPTION, and SEE ALSO are `Paragraphs`, which wrap
-and have a blank line between them. The rest are `Tagged`, man's tagged
+which never wrap. NAME, DESCRIPTION, REPORTING BUGS, and SEE ALSO are
+`Paragraphs`, which wrap and have a blank line between them. The rest are `Tagged`, man's tagged
 paragraphs.
 
 `help::print` lays a page out to a given width as man lays out a page:

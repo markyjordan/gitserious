@@ -168,6 +168,16 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
             ("FILES", tagged(manual.files)),
             ("EXAMPLES", tagged(manual.examples)),
             (
+                "REPORTING BUGS",
+                HelpBody::Paragraphs(
+                    manual
+                        .reporting_bugs
+                        .iter()
+                        .map(|paragraph| (*paragraph).to_owned())
+                        .collect(),
+                ),
+            ),
+            (
                 "SEE ALSO",
                 HelpBody::Paragraphs(
                     (!see_also.is_empty())
