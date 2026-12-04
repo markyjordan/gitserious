@@ -2,7 +2,7 @@ use clap::Subcommand;
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
-    /// Author and create a durable commit from the staged index.
+    /// Create a commit with a structured message.
     ///
     /// Commit opens the type picker when changes are staged, and the Commit
     /// page otherwise. You choose a type, write its properties, and review
@@ -11,7 +11,7 @@ pub(crate) enum Command {
     /// Only staged changes are committed. Stage whole files on the Commit
     /// page, or parts of files with `git add -p`.
     Commit,
-    /// Interactively configure taxonomy policy.
+    /// Configure gitserious and its behavior.
     ///
     /// Config opens in the terminal with two sections. Project shows the
     /// taxonomies installed in this repository's `gitserious.toml` and does
@@ -22,7 +22,7 @@ pub(crate) enum Command {
     /// While you edit a Library item, Ctrl+W saves it and Esc discards the
     /// edit. Copies, reorders, and confirmed deletions save at once.
     Config,
-    /// Open a command's documentation in Help.
+    /// Display documentation for gitserious commands.
     ///
     /// In a terminal, help opens the Help page for the command, or the
     /// Overview without one. Redirected, it prints the command's full
@@ -32,7 +32,7 @@ pub(crate) enum Command {
         /// The command to document
         command: Option<String>,
     },
-    /// Initialize repository-local gitserious policy.
+    /// Initialize gitserious in the current repository.
     ///
     /// Init writes `gitserious.toml` at the root of the current Git repository.
     /// It holds complete copies of the taxonomies your Library gives new

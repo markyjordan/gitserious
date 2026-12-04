@@ -321,10 +321,10 @@ USAGE
     gitserious [OPTIONS]
 
 COMMANDS
-    commit    Author and create a durable commit from the staged index
-    config    Interactively configure taxonomy policy
-    help      Open a command's documentation in Help
-    init      Initialize repository-local gitserious policy
+    commit    Create a commit with a structured message
+    config    Configure gitserious and its behavior
+    help      Display documentation for gitserious commands
+    init      Initialize gitserious in the current repository
 
 OPTIONS
     -h, --help       Print the concise help
