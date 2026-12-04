@@ -72,7 +72,7 @@ crates/gitserious-tui/src/
 └── theme.rs
 ```
 
-`lib.rs` exports `RatatuiInteractiveUi` from `adapter`, `HelpPage`, `HelpSection`, `HelpBody`, and `HelpEntry` from `help`, and `Capabilities` and `InitialPage` from `root`. The executable maps the CLI's Help documents to these Help types, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
+`lib.rs` exports `RatatuiInteractiveUi` from `adapter`, `HelpPage`, `HelpFrame`, `HelpSection`, `HelpBody`, and `HelpEntry` from `help`, and `Capabilities` and `InitialPage` from `root`. The executable maps the CLI's Help documents to these Help types, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
 
 ## Ownership
 

@@ -10,7 +10,7 @@ use crate::theme::{ROOT_HINTS, theme};
 mod page;
 mod pager;
 
-pub use page::{HelpBody, HelpEntry, HelpPage, HelpSection};
+pub use page::{HelpBody, HelpEntry, HelpFrame, HelpPage, HelpSection};
 use pager::Pager;
 
 /// The labels of the digit keys that jump to a page, by page count.

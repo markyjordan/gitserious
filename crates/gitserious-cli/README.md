@@ -68,21 +68,25 @@ from the doc comments on the `Command` variants in `src/commands/mod.rs`, so a
 new command gets a page with no other change.
 
 A page is a list of sections in the order below. `catalog` leaves out a section
-with nothing in it, so every page has NAME and USAGE and no section is empty.
+with nothing in it, so no section is empty. The Overview is a man page: its
+`HelpFrame` gives it a header and a footer, and it names its usage SYNOPSIS. A
+command's page has no frame yet and names its usage USAGE.
 
 | Section | Holds | Read from | Appears on |
 |---|---|---|---|
 | NAME | `gitserious - <summary>`, or `gitserious-<command> - <summary>`, without the summary's closing period | `get_about` | every page |
-| USAGE | the usage lines without clap's `Usage:` prefix | `render_usage` | every page |
-| DESCRIPTION | the long about after its first paragraph, which NAME already shows | `get_long_about` | a page whose long about has more than one paragraph, which is every command's page and not the Overview |
-| COMMANDS | each subcommand's name and summary, alphabetically | `get_subcommands` | the Overview |
+| SYNOPSIS | the usage lines without clap's `Usage:` prefix | `render_usage` | the Overview |
+| USAGE | the usage lines without clap's `Usage:` prefix | `render_usage` | every command's page |
+| DESCRIPTION | the long about after its first paragraph, which NAME already shows | `get_long_about` | every command's page |
+| COMMANDS | each subcommand's page, as `gitserious-<command>(1)`, and its summary as a sentence, alphabetically | `get_subcommands` | the Overview |
 | ARGUMENTS | each positional argument and its help | `get_positionals` | the `help` page, for `[COMMAND]` |
-| OPTIONS | each flag that is not hidden, as `-h, --help`, and its help | the arguments that are not positional | the Overview |
+| OPTIONS | each flag that is not hidden, as `-h, --help`, and its help as a sentence | the arguments that are not positional | the Overview |
 
-Each section's body is one of the three `HelpBody` shapes. USAGE is `Lines`,
-which never wrap. NAME and DESCRIPTION are `Paragraphs`, which wrap and have a
-blank line between them. COMMANDS, ARGUMENTS, and OPTIONS are `Entries`, each a
-term and its detail.
+Each section's body is one of the four `HelpBody` shapes. SYNOPSIS and USAGE
+are `Lines`, which never wrap. NAME and DESCRIPTION are `Paragraphs`, which
+wrap and have a blank line between them. ARGUMENTS is `Entries`, each a term
+and its detail in a column. The Overview's COMMANDS and OPTIONS are `Tagged`,
+man's tagged paragraphs.
 
 `help::print` lays a page out to a given width with these rules:
 
@@ -94,6 +98,17 @@ term and its detail.
   line gets a line of its own.
 - Entries put each detail in one column, 4 columns past the section's widest
   term. A long detail wraps under its own column.
+- Tagged entries have a blank line between them. Each detail starts on the
+  line below its term, 4 columns in. A term narrower than 4 columns shares its
+  line with the detail, which still starts 4 columns in.
+
+A framed page is laid out as man lays out a page:
+
+- The header shows the title at both ends and the manual's name in the middle.
+  The footer shows the source, the date in the middle, and the title.
+- The middle part is centered on the width. The right end stops 2 columns
+  short of it, so at 80 columns both lines are 78 wide.
+- Text wraps at 71 columns, or 2 short of a narrower width.
 
 `gitserious help init` prints this at 80 columns:
 
@@ -115,30 +130,45 @@ DESCRIPTION
 `gitserious help` prints the Overview:
 
 ```text
+GITSERIOUS(1)                  gitserious Manual                 GITSERIOUS(1)
+
 NAME
     gitserious - Structured commits that keep what the diff leaves out
 
-USAGE
+SYNOPSIS
     gitserious [COMMAND]
     gitserious [OPTIONS]
 
 COMMANDS
-    commit    Create a commit with a structured message
-    config    Configure gitserious and its behavior
-    help      Display documentation for gitserious commands
-    init      Initialize gitserious in the current repository
+    gitserious-commit(1)
+        Create a commit with a structured message.
+
+    gitserious-config(1)
+        Configure gitserious and its behavior.
+
+    gitserious-help(1)
+        Display documentation for gitserious commands.
+
+    gitserious-init(1)
+        Initialize gitserious in the current repository.
 
 OPTIONS
-    -h, --help       Print the concise help
-    -V, --version    Print the version
+    -h, --help
+        Print the concise help.
+
+    -V, --version
+        Print the version.
+
+gitserious 0.1.0                   2026-12-03                    GITSERIOUS(1)
 ```
 
 ## Help reaches the TUI once, as plain data
 
 The CLI and the TUI do not depend on each other, so each crate owns its own
 copy of a page's shape. `gitserious_cli::help` defines `HelpDocument`,
-`HelpSection`, `HelpBody`, and `HelpEntry`. `gitserious_tui` exports
-`HelpPage` and its own `HelpSection`, `HelpBody`, and `HelpEntry`. The
+`HelpFrame`, `HelpSection`, `HelpBody`, and `HelpEntry`. `gitserious_tui`
+exports `HelpPage` and its own `HelpFrame`, `HelpSection`, `HelpBody`, and
+`HelpEntry`. The
 executable's `src/help.rs` maps each document to a page field for field.
 `main` calls its `help_pages` once, before the TUI starts, and passes the pages
 to `RatatuiInteractiveUi::at`. After that, no CLI code runs in the TUI.
@@ -146,8 +176,9 @@ to `RatatuiInteractiveUi::at`. After that, no CLI code runs in the TUI.
 Only words and structure cross. No ANSI escape and no style flag crosses the
 boundary. Each side lays out the page itself, `help::print` for printed help
 and `HelpPage::lines` for the TUI, with the same sections, indent, wrapping,
-and entry column. The TUI styles a page from its structure. Headings and entry
-terms are bold, bodies use the text color, and entry details are dim. It wraps
+and entry column. The TUI styles a page from its structure. Headings and terms
+are bold, bodies and tagged details use the text color, and entry details are
+dim. It wraps
 a page to its pane, at most to 80 columns, and draws
 `gitserious help: <command>`, or `gitserious help` on the Overview, above the
 page.

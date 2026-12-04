@@ -15,6 +15,7 @@ fn question_mark_does_not_open_help_but_the_help_tab_still_works() {
 fn overview(detail: &str) -> HelpPage {
     HelpPage {
         topic: None,
+        frame: None,
         sections: vec![
             HelpSection {
                 heading: "NAME".into(),
@@ -175,6 +176,7 @@ fn pages_wrap_to_eighty_columns_on_a_wider_terminal() -> Result<(), Box<dyn std:
     let services = Services;
     let help = vec![HelpPage {
         topic: None,
+        frame: None,
         sections: vec![HelpSection {
             heading: "DESCRIPTION".into(),
             body: HelpBody::Paragraphs(vec![PROSE.into()]),
