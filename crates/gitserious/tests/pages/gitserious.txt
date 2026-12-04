@@ -99,6 +99,9 @@ EXAMPLES
     GITSERIOUS_NO_TUI=1 gitserious help
         Print this page as text instead of opening it in the interface.
 
+REPORTING BUGS
+    Report bugs at https://github.com/markyjordan/gitserious/issues.
+
 SEE ALSO
     gitserious-commit(1), gitserious-config(1), gitserious-help(1),
     gitserious-init(1), git(1)

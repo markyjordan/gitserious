@@ -7,6 +7,7 @@ pub(super) struct Manual {
     pub(super) exit_status: &'static [(&'static str, &'static str)],
     pub(super) environment: &'static [(&'static str, &'static str)],
     pub(super) files: &'static [(&'static str, &'static str)],
+    pub(super) reporting_bugs: &'static [&'static str],
     /// The pages SEE ALSO names after the pages of the command's own subcommands.
     pub(super) see_also: &'static [&'static str],
 }
@@ -30,6 +31,7 @@ const UNWRITTEN: Manual = Manual {
     exit_status: &[],
     environment: &[],
     files: &[],
+    reporting_bugs: &[],
     see_also: &["gitserious(1)"],
 };
 
@@ -119,6 +121,11 @@ const OVERVIEW: Manual = Manual {
             "The unsent commit message. Each worktree keeps its own.",
         ),
     ],
+    reporting_bugs: &[concat!(
+        "Report bugs at ",
+        env!("CARGO_PKG_REPOSITORY"),
+        "/issues."
+    )],
     see_also: &["git(1)"],
 };
 
@@ -177,6 +184,7 @@ const COMMIT: Manual = Manual {
             "The saved draft. Each worktree keeps its own.",
         ),
     ],
+    reporting_bugs: &[],
     see_also: &[
         "gitserious(1)",
         "gitserious-config(1)",
@@ -232,6 +240,7 @@ const CONFIG: Manual = Manual {
             "Global settings and your Library on Windows.",
         ),
     ],
+    reporting_bugs: &[],
     see_also: &[
         "gitserious(1)",
         "gitserious-init(1)",
@@ -276,6 +285,7 @@ const HELP: Manual = Manual {
         ),
     ],
     files: &[],
+    reporting_bugs: &[],
     see_also: &["gitserious(1)"],
 };
 
@@ -335,6 +345,7 @@ const INIT: Manual = Manual {
             "The Library that init copies from (see gitserious-config(1)).",
         ),
     ],
+    reporting_bugs: &[],
     see_also: &[
         "gitserious(1)",
         "gitserious-config(1)",

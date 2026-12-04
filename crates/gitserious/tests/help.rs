@@ -23,7 +23,7 @@ const COMMANDS: [Option<&str>; 5] = [
 ];
 const COLUMNS: usize = 80;
 /// Every section a `help` page can have, in the order man-pages(7) gives them.
-const SECTIONS: [&str; 10] = [
+const SECTIONS: [&str; 11] = [
     "NAME",
     "SYNOPSIS",
     "DESCRIPTION",
@@ -33,6 +33,7 @@ const SECTIONS: [&str; 10] = [
     "ENVIRONMENT",
     "FILES",
     "EXAMPLES",
+    "REPORTING BUGS",
     "SEE ALSO",
 ];
 
