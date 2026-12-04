@@ -17,6 +17,7 @@ pub(super) fn manual(page: &str) -> Option<&'static Manual> {
     match page {
         "gitserious" => Some(&OVERVIEW),
         "gitserious-commit" => Some(&COMMIT),
+        "gitserious-config" => Some(&CONFIG),
         _ => None,
     }
 }
@@ -171,5 +172,58 @@ const COMMIT: Manual = Manual {
         "gitserious-init(1)",
         "git-commit(1)",
         "git-add(1)",
+    ],
+};
+
+const CONFIG: Manual = Manual {
+    description: &[
+        "gitserious config opens the Config page in the interactive interface. It has two \
+         sections, Project and Library.",
+        "Project shows the taxonomies in this repository's gitserious.toml. Config does not change \
+         them. To change a project's taxonomies, edit gitserious.toml. In a repository without \
+         gitserious.toml, Project offers to initialize gitserious.",
+        "Library holds your own taxonomies, stored in your global configuration. gitserious init \
+         copies the taxonomies your Library gives new projects into each new project. Changing the \
+         Library never changes a project that already exists.",
+        "While you edit a Library item, Ctrl+W saves it and Esc discards the edit. Copies, \
+         reorders and confirmed deletions are saved immediately.",
+        "Config requires a terminal.",
+    ],
+    examples: &[],
+    exit_status: &[
+        ("0", "The interface closed normally."),
+        (
+            "1",
+            "gitserious failed, or config was run without a terminal. The reason is printed to \
+             stderr.",
+        ),
+        (
+            "2",
+            "The command line was invalid, such as an unexpected argument.",
+        ),
+    ],
+    environment: &[(
+        "XDG_CONFIG_HOME",
+        "The base directory for the global configuration on Unix. If it is unset, empty or \
+             relative, ~/.config is used.",
+    )],
+    files: &[
+        (
+            "gitserious.toml",
+            "The project's taxonomies, at the root of the repository.",
+        ),
+        (
+            "$XDG_CONFIG_HOME/gitserious/config.toml",
+            "Global settings and your Library on Unix, including macOS.",
+        ),
+        (
+            r"%APPDATA%\gitserious\config\config.toml",
+            "Global settings and your Library on Windows.",
+        ),
+    ],
+    see_also: &[
+        "gitserious(1)",
+        "gitserious-init(1)",
+        "gitserious-commit(1)",
     ],
 };

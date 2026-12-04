@@ -315,10 +315,13 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
 }
 
 /// The man pages `help` prints at 80 columns, each as written in `tests/pages`.
-const PAGES: [(Option<&str>, &str); 2] =
-    [(None, "gitserious"), (Some("commit"), "gitserious-commit")];
+const PAGES: [(Option<&str>, &str); 3] = [
+    (None, "gitserious"),
+    (Some("commit"), "gitserious-commit"),
+    (Some("config"), "gitserious-config"),
+];
 /// The command pages not yet written as man pages.
-const LEGACY: [&str; 3] = ["config", "help", "init"];
+const LEGACY: [&str; 2] = ["help", "init"];
 
 #[test]
 fn each_man_page_prints_as_written() -> Result<(), Box<dyn Error>> {

@@ -4,16 +4,7 @@ use clap::Subcommand;
 pub(crate) enum Command {
     /// Create a commit with a structured message.
     Commit,
-    /// Configure gitserious and its behavior.
-    ///
-    /// Config opens in the terminal with two sections. Project shows the
-    /// taxonomies installed in this repository's `gitserious.toml` and does
-    /// not change them. In a repository without one, it offers to initialize
-    /// the project. Library edits the taxonomies in your global
-    /// configuration, which new projects copy.
-    ///
-    /// While you edit a Library item, Ctrl+W saves it and Esc discards the
-    /// edit. Copies, reorders, and confirmed deletions save at once.
+    /// Browse the project's taxonomies and edit your Library.
     Config,
     /// Display documentation for gitserious commands.
     ///
