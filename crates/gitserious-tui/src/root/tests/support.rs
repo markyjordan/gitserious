@@ -244,7 +244,7 @@ pub(super) fn numbered(topic: Option<&str>, count: usize) -> HelpPage {
         topic: topic.map(str::to_owned),
         frame: Some(HelpFrame {
             title: title(topic),
-            manual: "gitserious Manual".into(),
+            manual: "Gitserious Manual".into(),
             source: "gitserious 0.1.0".into(),
             date: "2026-12-03".into(),
         }),
