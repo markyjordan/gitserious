@@ -34,7 +34,7 @@ const CONCISE_TEMPLATE: &str = "\
     disable_version_flag = true,
     args_conflicts_with_subcommands = true,
     disable_help_subcommand = true,
-    after_help = "Use `gitserious help` for more details.",
+    after_help = "Use `gitserious help [COMMAND]` to read the full manual.",
     subcommand_required = false
 )]
 struct Cli {
@@ -164,7 +164,7 @@ fn root_usage(root: &clap::Command) -> [String; 2] {
 }
 
 /// What `-h` and `--help` print: the version, then the root's summary, which points to
-/// `gitserious help`.
+/// `gitserious help [COMMAND]`.
 fn concise() -> String {
     let root = root();
     let usage = root_usage(&root).map(|form| format!("  {form}")).join("\n");

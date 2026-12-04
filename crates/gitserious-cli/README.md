@@ -39,12 +39,12 @@ The executable reads the variable and the streams once, in
 
 Help has two tiers. `gitserious -h` and `gitserious --help` print the concise
 help to stdout, in clap's format, ending with
-``Use `gitserious help` for more details.`` `gitserious help` prints the
-Overview, and `gitserious help <command>` prints the command's page. Both are
-man pages, described below. In a terminal, `help` opens the shell at Help, on
-the command's page or the Overview. Redirected, it prints that page. Printed
-help wraps to the terminal's width, else to `COLUMNS`, and at most to 100
-columns.
+``Use `gitserious help [COMMAND]` to read the full manual.`` `gitserious help`
+prints the Overview, and `gitserious help <command>` prints the command's page.
+Both are man pages, described below. In a terminal, `help` opens the shell at
+Help, on the command's page or the Overview. Redirected, it prints that page.
+Printed help wraps to the terminal's width, else to `COLUMNS`, and at most to
+100 columns.
 
 `-h`, `--help`, `-V`, and `--version` belong to `gitserious` itself and are
 listed under `Options:` in the concise help and under OPTIONS on the Overview.
