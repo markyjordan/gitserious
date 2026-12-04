@@ -19,6 +19,7 @@ pub(super) fn manual(page: &str) -> Option<&'static Manual> {
         "gitserious-commit" => Some(&COMMIT),
         "gitserious-config" => Some(&CONFIG),
         "gitserious-help" => Some(&HELP),
+        "gitserious-init" => Some(&INIT),
         _ => None,
     }
 }
@@ -267,4 +268,68 @@ const HELP: Manual = Manual {
     ],
     files: &[],
     see_also: &["gitserious(1)"],
+};
+
+const INIT: Manual = Manual {
+    description: &[
+        "gitserious init adds gitserious to the git repository that contains the current \
+         directory. It writes gitserious.toml at the root of the repository with complete copies \
+         of the taxonomies your Library gives new projects, and makes the Library's default \
+         taxonomy the project's default. It also creates .gitserious/, which holds local state and \
+         is ignored by git.",
+        "Commit gitserious.toml on its own so everyone working on the project uses the same \
+         taxonomies.",
+        "If gitserious.toml already exists, init leaves it unchanged, recreates .gitserious/ if it \
+         is missing, and succeeds.",
+        "Init does not create a git repository, and fails outside one. Run git\u{a0}init first.",
+        "Init never opens the interactive interface, so it works in scripts. It prints one line \
+         naming the repository root and the project's default taxonomy.",
+    ],
+    examples: &[
+        (
+            "git init && gitserious init",
+            "Create a repository and add gitserious to it.",
+        ),
+        (
+            "gitserious init",
+            "Add gitserious to the repository you are in. Running it again is safe, because it \
+             never rewrites gitserious.toml.",
+        ),
+    ],
+    exit_status: &[
+        (
+            "0",
+            "gitserious was initialized, or was already initialized.",
+        ),
+        (
+            "1",
+            "Init failed. For example, the current directory is not in a git repository, or \
+             gitserious.toml or the Library could not be read. The reason is printed to stderr.",
+        ),
+        (
+            "2",
+            "The command line was invalid, such as an unexpected argument.",
+        ),
+    ],
+    environment: &[],
+    files: &[
+        (
+            "gitserious.toml",
+            "The project's taxonomies, at the root of the repository.",
+        ),
+        (
+            ".gitserious/",
+            "Local state for the project, ignored by git.",
+        ),
+        (
+            "$XDG_CONFIG_HOME/gitserious/config.toml",
+            "The Library that init copies from (see gitserious-config(1)).",
+        ),
+    ],
+    see_also: &[
+        "gitserious(1)",
+        "gitserious-config(1)",
+        "gitserious-commit(1)",
+        "git-init(1)",
+    ],
 };

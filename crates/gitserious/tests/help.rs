@@ -315,14 +315,13 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
 }
 
 /// The man pages `help` prints at 80 columns, each as written in `tests/pages`.
-const PAGES: [(Option<&str>, &str); 4] = [
+const PAGES: [(Option<&str>, &str); 5] = [
     (None, "gitserious"),
     (Some("commit"), "gitserious-commit"),
     (Some("config"), "gitserious-config"),
     (Some("help"), "gitserious-help"),
+    (Some("init"), "gitserious-init"),
 ];
-/// The command pages not yet written as man pages.
-const LEGACY: [&str; 1] = ["init"];
 
 #[test]
 fn each_man_page_prints_as_written() -> Result<(), Box<dyn Error>> {
@@ -352,12 +351,7 @@ fn every_help_page_has_its_sections_in_order_with_bodies_indented_four_columns()
         let mut ordered = headings.clone();
         ordered.sort_by_key(|heading| SECTIONS.iter().position(|known| known == heading));
 
-        let usage = if command.is_some_and(|command| LEGACY.contains(&command)) {
-            "USAGE"
-        } else {
-            "SYNOPSIS"
-        };
-        assert_eq!(headings.get(..2), Some(&["NAME", usage][..]), "{help}");
+        assert_eq!(headings.get(..2), Some(&["NAME", "SYNOPSIS"][..]), "{help}");
         assert!(
             headings.iter().all(|heading| SECTIONS.contains(heading)),
             "{help}"
@@ -395,26 +389,6 @@ fn command_help_is_a_man_page_named_after_its_command() -> Result<(), Box<dyn Er
                     && !name.ends_with('.')),
             "{command}: {help}"
         );
-    }
-    Ok(())
-}
-
-#[test]
-fn a_command_page_without_a_manual_keeps_the_layout_before_man_pages() -> Result<(), Box<dyn Error>>
-{
-    for command in LEGACY {
-        let help = detailed(Some(command))?;
-        let sections = sections(&help);
-        let headings: Vec<&str> = sections.iter().map(|(heading, _)| *heading).collect();
-
-        assert_eq!(
-            headings.get(..3),
-            Some(&["NAME", "USAGE", "DESCRIPTION"][..]),
-            "{command}: {help}"
-        );
-        for heading in ["Usage:", "Examples", "SYNOPSIS", "EXIT STATUS"] {
-            assert!(!help.contains(heading), "{command}: {help}");
-        }
     }
     Ok(())
 }

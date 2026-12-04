@@ -12,11 +12,5 @@ pub(crate) enum Command {
         command: Option<String>,
     },
     /// Initialize gitserious in the current repository.
-    ///
-    /// Init writes `gitserious.toml` at the root of the current Git repository.
-    /// It holds complete copies of the taxonomies your Library gives new
-    /// projects. The Library's default taxonomy becomes the project default.
-    ///
-    /// An existing `gitserious.toml` is never rewritten.
     Init,
 }
