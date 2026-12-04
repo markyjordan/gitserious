@@ -4,6 +4,7 @@ mod help;
 mod support;
 
 use std::error::Error;
+use std::path::Path;
 use std::process::Output;
 
 use gitserious_cli::help::{catalog, print};
@@ -313,121 +314,24 @@ fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Erro
     Ok(())
 }
 
+/// The man pages `help` prints at 80 columns, each as written in `tests/pages`.
+const PAGES: [(Option<&str>, &str); 1] = [(None, "gitserious")];
+
 #[test]
-fn the_help_command_prints_the_overview_as_a_man_page() -> Result<(), Box<dyn Error>> {
-    assert_eq!(
-        detailed(None)?,
-        format!(
-            r"GITSERIOUS(1)                  Gitserious Manual                 GITSERIOUS(1)
+fn each_man_page_prints_as_written() -> Result<(), Box<dyn Error>> {
+    for (command, page) in PAGES {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/pages")
+            .join(format!("{page}.txt"));
+        let written = std::fs::read_to_string(&path)?
+            .replace("\r\n", "\n")
+            .replace(
+                "gitserious 0.1.0",
+                concat!("gitserious ", env!("CARGO_PKG_VERSION")),
+            );
 
-NAME
-    gitserious - Structured commits that keep what the diff leaves out
-
-SYNOPSIS
-    gitserious [COMMAND]
-    gitserious [OPTIONS]
-
-DESCRIPTION
-    gitserious is a git extension for recording why a change was made.
-    Its commit command prompts for a structured message covering the
-    intent of the change and the context behind it, then stores the
-    result in the commit itself.
-
-    The fields a message asks for come from a taxonomy. Each project
-    chooses its taxonomies in gitserious.toml at the root of the
-    repository, so every commit in the project follows the same
-    conventions. Taxonomies you define yourself are kept in your
-    Library and are available to all your projects. See
-    gitserious-config(1).
-
-    Run with no command in a terminal, gitserious opens its interactive
-    interface. When standard input or output is not a terminal, it
-    prints the concise help instead.
-
-COMMANDS
-    gitserious-commit(1)
-        Create a commit with a structured message.
-
-    gitserious-config(1)
-        Configure gitserious and its behavior.
-
-    gitserious-help(1)
-        Display documentation for gitserious commands.
-
-    gitserious-init(1)
-        Initialize gitserious in the current repository.
-
-OPTIONS
-    -h, --help
-        Print the concise help.
-
-    -V, --version
-        Print the version.
-
-EXAMPLES
-    gitserious init
-        Set up gitserious in the current repository.
-
-    gitserious commit
-        Write a structured commit message for the current changes.
-
-    gitserious help commit
-        Show the manual for the commit command.
-
-    GITSERIOUS_NO_TUI=1 gitserious help
-        Print this page as text instead of opening it in the interface.
-
-EXIT STATUS
-    0   Success. This includes quitting without committing and running
-        init in a repository that is already initialized.
-
-    1   The command failed, and the reason is printed to stderr. commit
-        and config also exit 1 when run without a terminal.
-
-    2   The command line was invalid, such as an unknown command, an
-        unknown option or an unexpected argument. The reason and a
-        usage summary are printed to stderr.
-
-ENVIRONMENT
-    GITSERIOUS_NO_TUI
-        Set to any value other than empty or 0 to keep gitserious out
-        of its interactive interface, even in a terminal.
-
-    XDG_CONFIG_HOME
-        The base directory for the global configuration on Unix. If it
-        is unset, empty or relative, ~/.config is used.
-
-    COLUMNS
-        The width for printed help when the terminal width is unknown.
-        Help is never wider than 80 columns.
-
-FILES
-    gitserious.toml
-        The project's taxonomy policy, at the root of the repository.
-
-    .gitserious/
-        Local state for the project, at the root of the repository.
-        Ignored by git.
-
-    $XDG_CONFIG_HOME/gitserious/config.toml
-        Global settings and your taxonomy Library on Unix, including
-        macOS.
-
-    %APPDATA%\gitserious\config\config.toml
-        Global settings and your taxonomy Library on Windows.
-
-    $GIT_DIR/gitserious/draft.toml
-        The unsent commit message. Each worktree keeps its own.
-
-SEE ALSO
-    gitserious-commit(1), gitserious-config(1), gitserious-help(1),
-    gitserious-init(1), git(1)
-
-gitserious {}                   2026-12-03                    GITSERIOUS(1)
-",
-            env!("CARGO_PKG_VERSION")
-        )
-    );
+        assert_eq!(detailed(command)?, written, "{}", path.display());
+    }
     Ok(())
 }
 

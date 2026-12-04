@@ -138,9 +138,9 @@ DESCRIPTION
     An existing `gitserious.toml` is never rewritten.
 ```
 
-`gitserious help` prints the Overview, which
-`the_help_command_prints_the_overview_as_a_man_page` in
-`crates/gitserious/tests/help.rs` pins in full. At 80 columns it opens:
+`gitserious help` prints the Overview. `crates/gitserious/tests/pages/` holds
+each man page as `help` prints it at 80 columns, and
+`each_man_page_prints_as_written` checks every one. The Overview opens:
 
 ```text
 GITSERIOUS(1)                  Gitserious Manual                 GITSERIOUS(1)
