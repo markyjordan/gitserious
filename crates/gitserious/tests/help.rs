@@ -274,7 +274,7 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
         "{help}"
     );
     assert!(
-        help.ends_with("\n\nUse `gitserious help` for more details.\n"),
+        help.ends_with("\n\nUse `gitserious help [COMMAND]` to read the full manual.\n"),
         "{help}"
     );
     let rail: Vec<String> = help_pages()
@@ -295,7 +295,7 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
 
 #[test]
 fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> {
-    let pointer = "Use `gitserious help` for more details.";
+    let pointer = "Use `gitserious help [COMMAND]` to read the full manual.";
     let overview = help_pages()
         .into_iter()
         .find(|page| page.topic.is_none())
