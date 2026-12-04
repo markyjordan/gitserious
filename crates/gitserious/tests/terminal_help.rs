@@ -238,7 +238,7 @@ fn an_empty_or_zero_opt_out_still_opens_the_tui() -> Result<(), Box<dyn Error>> 
             .env("GITSERIOUS_NO_TUI", value);
         let mut session = Session::spawn(&command, Streams::Terminal)?;
         session.wait_for(|screen| {
-            screen.alternate_screen() && screen.contents().contains("gitserious help: init")
+            screen.alternate_screen() && screen.contents().contains("gitserious-init - ")
         })?;
         session.send(b"q")?;
         assert!(session.finish()?.success(), "{value:?}");
@@ -353,8 +353,8 @@ fn executable_commands_select_the_initial_page_without_authoring_or_git_writes()
         (vec!["commit"], "Commit", "enter choose"),
         (vec!["config"], "Config", "1  Project"),
         (vec!["help"], "Help", "gitserious - Structured commits"),
-        (vec!["help", "commit"], "Help", "gitserious help: commit"),
-        (vec!["help", "help"], "Help", "gitserious help: help"),
+        (vec!["help", "commit"], "Help", "gitserious-commit - "),
+        (vec!["help", "help"], "Help", "gitserious-help - "),
     ] {
         let mut command = home.command(repository.path());
         command.args(&arguments);

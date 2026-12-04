@@ -187,10 +187,8 @@ boundary. Each side lays out the page itself, `help::print` for printed help
 and `HelpPage::lines` for the TUI, with the same sections, indent, wrapping,
 and entry column. The TUI styles a page from its structure. Headings and terms
 are bold, bodies and tagged details use the text color, and entry details are
-dim. It wraps
-a page to its pane, at most to 80 columns, and draws
-`gitserious help: <command>`, or `gitserious help` on the Overview, above the
-page.
+dim. It wraps a page to its pane, at most to 80 columns, and draws nothing
+above the page.
 
 `each_help_page_shows_what_its_help_command_prints_at_the_same_width` in
 `crates/gitserious/tests/help.rs` keeps the two layouts in step. For each page,
