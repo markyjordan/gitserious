@@ -271,7 +271,7 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
 
     assert!(
         help.starts_with(concat!(
-            "gitserious v",
+            "gitserious ",
             env!("CARGO_PKG_VERSION"),
             "\n\nStructured commits that keep what the diff leaves out.\n\n"
         )),
