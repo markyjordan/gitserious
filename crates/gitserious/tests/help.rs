@@ -20,7 +20,7 @@ const COMMANDS: [Option<&str>; 5] = [
     Some("commit"),
     Some("help"),
 ];
-const COLUMNS: usize = 100;
+const COLUMNS: usize = 80;
 /// Every section a `help` page can have, in the order it has them.
 const SECTIONS: [&str; 6] = [
     "NAME",
@@ -408,16 +408,16 @@ fn command_help_puts_each_argument_beside_its_description() -> Result<(), Box<dy
 }
 
 #[test]
-fn help_wraps_each_paragraph_to_the_terminal_width_up_to_100_columns() -> Result<(), Box<dyn Error>>
+fn help_wraps_each_paragraph_to_the_terminal_width_up_to_80_columns() -> Result<(), Box<dyn Error>>
 {
     let paragraph = "Commit opens the type picker when changes are staged, and the Commit \
                      page otherwise. You choose a type, write its properties, and review \
                      the exact message before gitserious passes it to `git commit`.";
     let arguments = ["help", "commit"];
-    let wide = succeed_at(100, &arguments)?;
+    let wide = succeed_at(80, &arguments)?;
 
     assert_eq!(succeed_at(200, &arguments)?, wide);
-    for (columns, help) in [(60, succeed_at(60, &arguments)?), (100, wide)] {
+    for (columns, help) in [(60, succeed_at(60, &arguments)?), (80, wide)] {
         let lines: Vec<_> = help
             .lines()
             .skip_while(|line| !line.starts_with("    Commit opens"))

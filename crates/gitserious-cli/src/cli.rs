@@ -9,7 +9,7 @@ use crate::commands::Command;
 use crate::help;
 use crate::invocation::{Answer, Destination, Invocation};
 
-const HELP_WIDTH: usize = 100;
+const HELP_WIDTH: usize = 80;
 
 /// Clap's help template with the version above the description, a blank line between them.
 const CONCISE_TEMPLATE: &str = "\
@@ -178,7 +178,7 @@ fn documentation(command: Option<String>, interactive: bool) -> Invocation {
     }
 }
 
-/// The width clap wraps help to: the terminal's, else `COLUMNS`, and at most 100.
+/// The width clap wraps help to: the terminal's, else `COLUMNS`, and at most 80.
 fn help_width() -> usize {
     terminal_size::terminal_size()
         .map(|(width, _)| usize::from(width.0))
