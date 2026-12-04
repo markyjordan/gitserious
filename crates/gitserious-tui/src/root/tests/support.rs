@@ -237,11 +237,17 @@ pub(super) fn new_taxonomy_keys() -> Vec<Event> {
         .collect()
 }
 
-/// A page on `topic` whose one section, LINES, lists `count` numbered lines.
+/// A page on `topic` whose one section, LINES, lists `count` numbered lines, under a header
+/// that names its page.
 pub(super) fn numbered(topic: Option<&str>, count: usize) -> HelpPage {
     HelpPage {
         topic: topic.map(str::to_owned),
-        frame: None,
+        frame: Some(HelpFrame {
+            title: title(topic),
+            manual: "gitserious Manual".into(),
+            source: "gitserious 0.1.0".into(),
+            date: "2026-12-03".into(),
+        }),
         sections: vec![HelpSection {
             heading: "LINES".into(),
             body: HelpBody::Lines((1..=count).map(|number| format!("line {number}")).collect()),
@@ -285,8 +291,17 @@ pub(super) fn pages(overview: usize) -> Vec<HelpPage> {
     ]
 }
 
+/// The title a `numbered` page's header opens with: `GITSERIOUS(1)`, or `GITSERIOUS-INIT(1)`.
+pub(super) fn title(topic: Option<&str>) -> String {
+    let page = topic.map_or_else(
+        || "gitserious".to_owned(),
+        |topic| format!("gitserious-{topic}"),
+    );
+    format!("{}(1)", page.to_uppercase())
+}
+
 /// How many rows a `numbered` page is scrolled, from the first numbered line on screen. Its
-/// top line, the blank row under it, and its heading come before `line 1`.
+/// header, the blank row under it, and its heading come before `line 1`.
 pub(super) fn page_scroll(terminal: &Terminal<TestBackend>) -> Option<usize> {
     rendered(terminal)
         .lines()
@@ -299,12 +314,14 @@ pub(super) fn page_scroll(terminal: &Terminal<TestBackend>) -> Option<usize> {
 }
 
 /// The first content row, right of the sidebar's rule.
+/// The first word of the page's top row, which names a `numbered` page.
 pub(super) fn top(terminal: &Terminal<TestBackend>) -> Option<String> {
     rendered(terminal)
         .lines()
         .nth(2)
         .and_then(|row| row.split('│').nth(1))
-        .map(|content| content.trim().to_owned())
+        .and_then(|content| content.split_whitespace().next())
+        .map(str::to_owned)
 }
 
 pub(super) fn footer(terminal: &Terminal<TestBackend>) -> String {

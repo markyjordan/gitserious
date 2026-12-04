@@ -129,10 +129,9 @@ authoring returns to the page.
 Help lists its Overview page, then the Commit, Config, Help, and Init pages
 alphabetically, in a numbered sidebar beside the chosen page. `gitserious help`
 opens the shell at Help on the Overview, and `gitserious help <command>` on
-that command's page. Each page shows what `gitserious help` or
-`gitserious help <command>` prints, in the same man-page sections, under a top
-line that reads `gitserious help` or `gitserious help: <command>`. Pages wrap
-to the pane, at most to 80 columns. Headings and entry names are bold, and
+that command's page. Each page shows exactly what `gitserious help` or
+`gitserious help <command>` prints, in the same man-page sections, starting at
+its first line. Pages wrap to the pane, at most to 80 columns. Headings and entry names are bold, and
 entry descriptions are dim. Help opens in the sidebar on the page chosen last.
 There, Up/Down or a page's number chooses the page, and clicking an entry
 selects it. Right or Enter moves into the page to read it, and Left returns to

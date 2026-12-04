@@ -53,7 +53,7 @@ fn root_wrap_palette_is_modal_and_help_scrolls_with_resize()
     root.handle_event(key(KeyCode::Down), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(66, 18))?;
     terminal.draw(|frame| root.render(frame))?;
-    assert_eq!(top(&terminal).as_deref(), Some("gitserious help: config"));
+    assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-CONFIG(1)"));
     root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Home, "tab wraps from Help to Home");
     root.handle_event(key(KeyCode::Char('/')), of(&services));

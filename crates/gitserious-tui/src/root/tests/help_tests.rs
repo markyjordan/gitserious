@@ -53,9 +53,9 @@ fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
 
     let text = rendered(&terminal);
     assert!(!text.contains("┌ Help"), "{text}");
-    assert!(!text.contains("gitserious help:"), "{text}");
-    let (x, y) = position(&terminal, "gitserious help").ok_or("missing top line")?;
-    assert_eq!(y, 2, "one blank row under the header");
+    assert!(!text.contains("gitserious help"), "{text}");
+    let (x, y) = position(&terminal, "NAME").ok_or("missing NAME")?;
+    assert_eq!(y, 2, "the page starts one blank row under the header");
     let buffer = terminal.backend().buffer();
     assert_eq!(
         buffer[(x - 2, y)].symbol(),
@@ -63,11 +63,9 @@ fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
         "one column right of the rule"
     );
     assert_eq!(buffer[(x - 1, y)].symbol(), " ");
-    assert_eq!(buffer[(x, y)].fg, theme().dim);
-    assert_eq!(position(&terminal, "NAME"), Some((x, y + 2)));
     assert_eq!(
         position(&terminal, "gitserious - Structured"),
-        Some((x + 4, y + 3))
+        Some((x + 4, y + 1))
     );
     for needle in ["NAME", "USAGE", "COMMANDS", "commit "] {
         let (x, y) = position(&terminal, needle).ok_or(needle)?;
@@ -90,8 +88,7 @@ fn the_overview_opens_on_its_help_and_bolds_only_headings_and_names()
 }
 
 #[test]
-fn command_pages_open_with_their_help_command_and_no_prompt()
--> Result<(), Box<dyn std::error::Error>> {
+fn help_pages_open_at_their_header_with_no_prompt() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     let mut root = Root::new(InitialPage::Home, of(&services), pages(1));
     root.handle_event(key(KeyCode::BackTab), of(&services));
@@ -106,10 +103,8 @@ fn command_pages_open_with_their_help_command_and_no_prompt()
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
         assert!(!text.contains("$ "), "{text}");
-        let header = command.map_or_else(
-            || "gitserious help".to_owned(),
-            |command| format!("gitserious help: {command}"),
-        );
+        let header = title(command);
+        assert!(!text.contains("gitserious help"), "{text}");
         assert_eq!(top(&terminal).as_deref(), Some(header.as_str()), "{text}");
         let (x, y) = position(&terminal, &header).ok_or("missing header")?;
         assert_eq!(position(&terminal, "LINES"), Some((x, y + 2)), "{text}");
@@ -119,14 +114,11 @@ fn command_pages_open_with_their_help_command_and_no_prompt()
             "{text}"
         );
         let buffer = terminal.backend().buffer();
-        let columns = match command {
-            Some(_) => vec![(x, theme().dim), (x + 17, theme().text)],
-            None => vec![(x, theme().dim), (x + 14, theme().dim)],
-        };
-        for (column, color) in columns {
-            assert_eq!(buffer[(column, y)].fg, color, "{header} at {column}");
-            assert!(!buffer[(column, y)].modifier.contains(Modifier::BOLD));
-        }
+        assert_eq!(buffer[(x, y)].fg, theme().text, "{header}");
+        assert!(
+            !buffer[(x, y)].modifier.contains(Modifier::BOLD),
+            "{header}"
+        );
     }
     Ok(())
 }
@@ -242,7 +234,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         assert_eq!(buffer[(rule, y)].symbol(), "│", "row {y}");
         assert_eq!(buffer[(rule, y)].fg, theme().dim, "row {y}");
     }
-    assert_eq!(position(&terminal, "gitserious help"), Some((rule + 2, 2)));
+    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 2, 2)));
 
     for x in 0..rule {
         let cell = &buffer[(x, 2)];
@@ -288,7 +280,7 @@ fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
 
     root.handle_event(key(KeyCode::Down), of(&services));
     terminal.draw(|frame| root.render(frame))?;
-    assert_eq!(top(&terminal).as_deref(), Some("gitserious help: init"));
+    assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-INIT(1)"));
     root.handle_event(key(KeyCode::Up), of(&services));
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(
@@ -299,23 +291,23 @@ fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
 
     root.handle_event(key(KeyCode::Char('3')), of(&services));
     terminal.draw(|frame| root.render(frame))?;
-    assert_eq!(top(&terminal).as_deref(), Some("gitserious help: config"));
+    assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-CONFIG(1)"));
     root.handle_event(key(KeyCode::Char('5')), of(&services));
     terminal.draw(|frame| root.render(frame))?;
-    assert_eq!(top(&terminal).as_deref(), Some("gitserious help: config"));
+    assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-CONFIG(1)"));
 
     root.handle_event(key(KeyCode::Right), of(&services));
     let (x, y) = position(&terminal, "4  Commit").ok_or("missing Commit")?;
     root.handle_event(click(Rect::new(x, y, 1, 1)), of(&services));
     terminal.draw(|frame| root.render(frame))?;
-    assert_eq!(top(&terminal).as_deref(), Some("gitserious help: commit"));
+    assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-COMMIT(1)"));
     assert!(footer(&terminal).contains("→ read  ↑↓ pages  1-4 jump"));
     assert_eq!(terminal.backend().buffer()[(x, y)].bg, theme().text);
     root.handle_event(key(KeyCode::Down), of(&services));
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(
         top(&terminal).as_deref(),
-        Some("gitserious help: commit"),
+        Some("GITSERIOUS-COMMIT(1)"),
         "the last page stays chosen"
     );
     Ok(())
@@ -346,15 +338,15 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
     assert_eq!(press(KeyCode::Char('k'))?, Some(0));
     assert_eq!(press(KeyCode::Char(' '))?, Some(27));
     assert_eq!(press(KeyCode::Char('b'))?, Some(0));
-    // 103 page lines less the 27 on screen.
-    assert_eq!(press(KeyCode::Char('G'))?, Some(76));
+    // 105 page lines, from the header to the footer, less the 27 on screen.
+    assert_eq!(press(KeyCode::Char('G'))?, Some(78));
     assert_eq!(
         press(KeyCode::Char('j'))?,
-        Some(76),
+        Some(78),
         "the last line stops scrolling"
     );
     assert_eq!(press(KeyCode::Char('g'))?, Some(0));
-    assert_eq!(press(KeyCode::End)?, Some(76));
+    assert_eq!(press(KeyCode::End)?, Some(78));
     assert_eq!(press(KeyCode::Home)?, Some(0));
 
     let buffer = terminal.backend().buffer();
@@ -407,7 +399,12 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
         terminal.draw(|frame| root.render(frame))?;
     }
     let last = MINIMUM_HEIGHT - FOOTER_HEIGHT - 1;
-    assert_eq!(position(&terminal, "line 40"), Some((left, last)));
+    assert_eq!(position(&terminal, "line 40"), Some((left, last - 2)));
+    assert_eq!(
+        position(&terminal, "gitserious 0.1.0").map(|(_, y)| y),
+        Some(last),
+        "the page's footer is its last line"
+    );
     let hints = footer(&terminal);
     assert!(hints.contains("↑↓/jk scroll  ← pages"), "{hints}");
     assert!(
@@ -417,7 +414,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
 
     root.handle_event(key(KeyCode::Up), of(&services));
     terminal.draw(|frame| root.render(frame))?;
-    assert_eq!(position(&terminal, "line 39"), Some((left, last)));
+    assert_eq!(position(&terminal, "line 39"), Some((left, last - 2)));
     Ok(())
 }
 
@@ -428,9 +425,9 @@ fn a_help_entry_opens_help_in_the_sidebar_on_its_command_page()
     let help = pages(1);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     for (command, label, top_line) in [
-        (Some("config"), "3  Config", "gitserious help: config"),
-        (None, "1  Overview", "gitserious help"),
-        (Some("help"), "1  Overview", "gitserious help"),
+        (Some("config"), "3  Config", "GITSERIOUS-CONFIG(1)"),
+        (None, "1  Overview", "GITSERIOUS(1)"),
+        (Some("help"), "1  Overview", "GITSERIOUS(1)"),
     ] {
         let entry = InitialPage::Help {
             command: command.map(str::to_owned),
@@ -482,7 +479,7 @@ fn returning_to_help_starts_in_the_sidebar_on_the_page_left_last()
     }
     assert_eq!(root.section, Section::Help);
     terminal.draw(|frame| root.render(frame))?;
-    assert_eq!(top(&terminal).as_deref(), Some("gitserious help: config"));
+    assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-CONFIG(1)"));
     assert!(footer(&terminal).contains("→ read  ↑↓ pages  1-4 jump"));
     let (x, y) = position(&terminal, "3  Config").ok_or("missing Config")?;
     assert_eq!(terminal.backend().buffer()[(x, y)].bg, theme().text);

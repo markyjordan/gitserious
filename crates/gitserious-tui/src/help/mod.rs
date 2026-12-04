@@ -222,19 +222,8 @@ impl HelpView {
 
         let page = self.pages.get(self.page);
         self.pager.render(frame, content, |width| {
-            let Some(page) = page else {
-                return Vec::new();
-            };
-            let top = match &page.topic {
-                Some(command) => Line::from(vec![
-                    Span::styled("gitserious help: ", dim),
-                    Span::styled(command.as_str(), text),
-                ]),
-                None => Line::styled("gitserious help", dim),
-            };
-            let mut lines = vec![top, Line::default()];
-            lines.extend(page.lines(width.min(PAGE_WIDTH)));
-            lines
+            page.map(|page| page.lines(width.min(PAGE_WIDTH)))
+                .unwrap_or_default()
         });
     }
 }
