@@ -22,6 +22,97 @@ const MEASURE: usize = 71;
 /// When the Overview last changed, which its footer shows.
 const DATE: &str = "2026-12-03";
 
+/// What gitserious is for and how it starts, which clap has no field for.
+const DESCRIPTION: [&str; 3] = [
+    "gitserious is a git extension for recording why a change was made. Its commit command \
+     prompts for a structured message covering the intent of the change and the context behind \
+     it, then stores the result in the commit itself.",
+    "The fields a message asks for come from a taxonomy. Each project chooses its taxonomies in \
+     gitserious.toml at the root of the repository, so every commit in the project follows the \
+     same conventions. Taxonomies you define yourself are kept in your Library and are \
+     available to all your projects. See gitserious-config(1).",
+    "Run with no command in a terminal, gitserious opens its interactive interface. When \
+     standard input or output is not a terminal, it prints the concise help instead.",
+];
+
+const EXIT_STATUS: [(&str, &str); 3] = [
+    (
+        "0",
+        "Success. This includes quitting without committing and running init in a repository \
+         that is already initialized.",
+    ),
+    (
+        "1",
+        "The command failed, and the reason is printed to stderr. commit and config also exit 1 \
+         when run without a terminal.",
+    ),
+    (
+        "2",
+        "The command line was invalid, such as an unknown command, an unknown option or an \
+         unexpected argument. The reason and a usage summary are printed to stderr.",
+    ),
+];
+
+const ENVIRONMENT: [(&str, &str); 3] = [
+    (
+        "GITSERIOUS_NO_TUI",
+        "Set to any value other than empty or 0 to keep gitserious out of its interactive \
+         interface, even in a terminal.",
+    ),
+    (
+        "XDG_CONFIG_HOME",
+        "The base directory for the global configuration on Unix. If it is unset, empty or \
+         relative, ~/.config is used.",
+    ),
+    (
+        "COLUMNS",
+        "The width for printed help when the terminal width is unknown. Help is never wider \
+         than 80 columns.",
+    ),
+];
+
+const FILES: [(&str, &str); 5] = [
+    (
+        "gitserious.toml",
+        "The project's taxonomy policy, at the root of the repository.",
+    ),
+    (
+        ".gitserious/",
+        "Local state for the project, at the root of the repository. Ignored by git.",
+    ),
+    (
+        "$XDG_CONFIG_HOME/gitserious/config.toml",
+        "Global settings and your taxonomy Library on Unix, including macOS.",
+    ),
+    (
+        r"%APPDATA%\gitserious\config\config.toml",
+        "Global settings and your taxonomy Library on Windows.",
+    ),
+    (
+        "$GIT_DIR/gitserious/draft.toml",
+        "The unsent commit message. Each worktree keeps its own.",
+    ),
+];
+
+const EXAMPLES: [(&str, &str); 4] = [
+    (
+        "gitserious init",
+        "Set up gitserious in the current repository.",
+    ),
+    (
+        "gitserious commit",
+        "Write a structured commit message for the current changes.",
+    ),
+    (
+        "gitserious help commit",
+        "Show the manual for the commit command.",
+    ),
+    (
+        "GITSERIOUS_NO_TUI=1 gitserious help",
+        "Print this page as text instead of opening it in the interface.",
+    ),
+];
+
 /// One Help page: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HelpDocument {
@@ -99,13 +190,23 @@ pub(crate) fn documenting(topic: Option<&str>) -> HelpDocument {
 fn overview(root: &mut Command) -> HelpDocument {
     let mut commands: Vec<&Command> = root.get_subcommands().collect();
     commands.sort_by_key(|command| command.get_name());
-    let commands = commands
-        .into_iter()
-        .map(|command| HelpEntry {
-            term: format!("gitserious-{}(1)", command.get_name()),
+    let pages: Vec<String> = commands
+        .iter()
+        .map(|command| format!("gitserious-{}(1)", command.get_name()))
+        .collect();
+    let commands = pages
+        .iter()
+        .zip(commands)
+        .map(|(page, command)| HelpEntry {
+            term: page.clone(),
             detail: format!("{}.", summary(command)),
         })
         .collect();
+    let see_also = pages
+        .into_iter()
+        .chain(["git(1)".to_owned()])
+        .collect::<Vec<_>>()
+        .join(", ");
     let options = options(root)
         .into_iter()
         .map(|option| HelpEntry {
@@ -128,8 +229,17 @@ fn overview(root: &mut Command) -> HelpDocument {
                 HelpBody::Paragraphs(vec![format!("{name} - {}", summary(root))]),
             ),
             ("SYNOPSIS", usage(root)),
+            (
+                "DESCRIPTION",
+                HelpBody::Paragraphs(DESCRIPTION.map(str::to_owned).to_vec()),
+            ),
             ("COMMANDS", HelpBody::Tagged(commands)),
             ("OPTIONS", HelpBody::Tagged(options)),
+            ("EXIT STATUS", tagged(&EXIT_STATUS)),
+            ("ENVIRONMENT", tagged(&ENVIRONMENT)),
+            ("FILES", tagged(&FILES)),
+            ("EXAMPLES", tagged(&EXAMPLES)),
+            ("SEE ALSO", HelpBody::Paragraphs(vec![see_also])),
         ]),
     }
 }
@@ -179,6 +289,18 @@ fn sections<const N: usize>(sections: [(&str, HelpBody); N]) -> Vec<HelpSection>
             body,
         })
         .collect()
+}
+
+fn tagged(entries: &[(&str, &str)]) -> HelpBody {
+    HelpBody::Tagged(
+        entries
+            .iter()
+            .map(|(term, detail)| HelpEntry {
+                term: (*term).to_owned(),
+                detail: (*detail).to_owned(),
+            })
+            .collect(),
+    )
 }
 
 /// Clap's usage lines, without its `Usage: ` label.
