@@ -6,6 +6,7 @@ members = [
     "crates/gitserious-core",
     "crates/gitserious-fs",
     "crates/gitserious-tui",
+    "xtask",
 ]
 default-members = ["crates/gitserious"]
 resolver = "3"

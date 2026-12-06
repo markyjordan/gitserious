@@ -31,6 +31,7 @@ PERMITTED = {
     "gitserious-core": set(),
     "gitserious-fs": {"gitserious-app", "gitserious-core"},
     "gitserious-tui": {"gitserious-app", "gitserious-core"},
+    "xtask": set(),
 }
 PRESENTATION = {"clap", "crossterm", "ratatui", "tui-textarea"}
 PRESENTATION_FREE = {"gitserious-app", "gitserious-core"}
