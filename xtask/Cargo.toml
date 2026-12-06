@@ -1,0 +1,16 @@
+[package]
+name = "xtask"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+authors = { workspace = true }
+description = "Repository automation for gitserious, run as `cargo xtask`."
+license = { workspace = true }
+repository = { workspace = true }
+publish = false
+
+[dependencies]
+clap = { workspace = true }
+
+[lints]
+workspace = true
