@@ -1,5 +1,7 @@
 //! A man page as plain data, which every view of gitserious's help draws.
 
+use std::fmt;
+
 mod layout;
 
 pub use layout::{Line, Role, Run, layout};
@@ -16,15 +18,35 @@ pub struct ManPage {
 /// What a man page's header and footer show.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Frame {
-    /// The page and its section, as `GITSERIOUS(1)`, at both ends of the header and the end of
-    /// the footer.
-    pub title: String,
+    /// The page itself, whose title the header shows at both ends and the footer at its end.
+    pub page: Reference,
     /// The manual's name, centered in the header.
     pub manual: String,
     /// The program and its version, which open the footer.
     pub source: String,
     /// When the page last changed, centered in the footer.
     pub date: String,
+}
+
+impl Frame {
+    /// The page's name in capitals and its section, as `GITSERIOUS-INIT(1)`.
+    #[must_use]
+    pub fn title(&self) -> String {
+        format!("{}({})", self.page.name.to_uppercase(), self.page.section)
+    }
+}
+
+/// A man page by its name and section, written `git-init(1)`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Reference {
+    pub name: String,
+    pub section: u8,
+}
+
+impl fmt::Display for Reference {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}({})", self.name, self.section)
+    }
 }
 
 /// A man-page section, none of them empty.
@@ -43,6 +65,8 @@ pub enum Body {
     /// Terms set apart by a blank line, each detail indented under its term. A term narrower
     /// than the indent shares its line with the detail.
     Tagged(Vec<Entry>),
+    /// Other man pages, listed in one paragraph and set apart by commas.
+    References(Vec<Reference>),
 }
 
 impl Body {
@@ -52,6 +76,7 @@ impl Body {
         match self {
             Self::Lines(lines) | Self::Paragraphs(lines) => lines.is_empty(),
             Self::Tagged(entries) => entries.is_empty(),
+            Self::References(references) => references.is_empty(),
         }
     }
 }

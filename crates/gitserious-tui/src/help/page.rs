@@ -26,7 +26,7 @@ pub(super) fn page_lines(page: &ManPage, width: u16) -> Vec<Line<'static>> {
 
 #[cfg(test)]
 mod tests {
-    use gitserious_manpage::{Body, Entry, Frame, Section};
+    use gitserious_manpage::{Body, Entry, Frame, Reference, Section};
 
     use super::*;
 
@@ -35,7 +35,10 @@ mod tests {
         let page = ManPage {
             topic: None,
             frame: Frame {
-                title: "GITSERIOUS(1)".into(),
+                page: Reference {
+                    name: "gitserious".into(),
+                    section: 1,
+                },
                 manual: "Gitserious Manual".into(),
                 source: "gitserious 0.1.0".into(),
                 date: "2026-12-03".into(),

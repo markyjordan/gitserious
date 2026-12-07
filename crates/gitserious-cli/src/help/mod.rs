@@ -1,7 +1,7 @@
 //! Help as plain data: every word, heading, and section order of each page, read from clap.
 
 use clap::{Arg, Command};
-use gitserious_manpage::{Body, Entry, Frame, ManPage, Section, layout};
+use gitserious_manpage::{Body, Entry, Frame, ManPage, Reference, Section, layout};
 
 use crate::cli::root;
 
@@ -50,21 +50,21 @@ fn page(command: &mut Command, topic: Option<String>) -> ManPage {
     let manual = manuals::manual(&name);
     let mut subcommands: Vec<&Command> = command.get_subcommands().collect();
     subcommands.sort_by_key(|command| command.get_name());
-    let pages: Vec<String> = subcommands
+    let pages: Vec<Reference> = subcommands
         .iter()
-        .map(|command| format!("{name}-{}(1)", command.get_name()))
+        .map(|command| reference(&format!("{name}-{}", command.get_name())))
         .collect();
     let commands = pages
         .iter()
         .zip(subcommands)
         .map(|(page, command)| Entry {
-            term: page.clone(),
+            term: page.to_string(),
             detail: format!("{}.", summary(command)),
         })
         .collect();
-    let see_also: Vec<String> = pages
+    let see_also: Vec<Reference> = pages
         .into_iter()
-        .chain(manual.see_also.iter().map(|page| (*page).to_owned()))
+        .chain(manual.see_also.iter().map(|page| reference(page)))
         .collect();
     let options = command
         .get_positionals()
@@ -79,7 +79,7 @@ fn page(command: &mut Command, topic: Option<String>) -> ManPage {
     ManPage {
         topic,
         frame: Frame {
-            title: format!("{}(1)", name.to_uppercase()),
+            page: reference(&name),
             manual: MANUAL.to_owned(),
             source: format!("gitserious {}", env!("CARGO_PKG_VERSION")),
             date: DATE.to_owned(),
@@ -116,16 +116,16 @@ fn page(command: &mut Command, topic: Option<String>) -> ManPage {
                         .collect(),
                 ),
             ),
-            (
-                "SEE ALSO",
-                Body::Paragraphs(
-                    (!see_also.is_empty())
-                        .then(|| see_also.join(", "))
-                        .into_iter()
-                        .collect(),
-                ),
-            ),
+            ("SEE ALSO", Body::References(see_also)),
         ]),
+    }
+}
+
+/// The section 1 page named `name`, where every gitserious and git command is documented.
+fn reference(name: &str) -> Reference {
+    Reference {
+        name: name.to_owned(),
+        section: 1,
     }
 }
 

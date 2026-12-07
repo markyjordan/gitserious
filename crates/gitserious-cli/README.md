@@ -93,10 +93,13 @@ section is empty.
 | REPORTING BUGS | where to report a bug, on the Overview only | the manual's `reporting_bugs` |
 | SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` |
 
-Each section's body is one of the three `Body` shapes. SYNOPSIS is `Lines`,
-which never wrap. NAME, DESCRIPTION, REPORTING BUGS, and SEE ALSO are
-`Paragraphs`, which wrap and have a blank line between them. The rest are `Tagged`, man's tagged
-paragraphs.
+Each section's body is one of the four `Body` shapes. SYNOPSIS is `Lines`,
+which never wrap. NAME, DESCRIPTION, and REPORTING BUGS are `Paragraphs`,
+which wrap and have a blank line between them. SEE ALSO is `References`, each
+a page's name and section, listed in one paragraph and set apart by commas.
+The rest are `Tagged`, man's tagged paragraphs. The `Frame` names its own page
+the same way, so a view never parses `GITSERIOUS-INIT(1)` back into a name and
+a section.
 
 `gitserious_manpage::layout` lays a page out to a given width as man lays out
 a page, and `help::print` joins its lines:

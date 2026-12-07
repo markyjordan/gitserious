@@ -45,11 +45,9 @@ pub fn layout(page: &ManPage, width: usize) -> Vec<Line> {
         .min(MEASURE)
         .saturating_sub(INDENT);
     let frame = &page.frame;
+    let title = frame.title();
     let mut lines = vec![
-        vec![plain(title_line(
-            width,
-            [&frame.title, &frame.manual, &frame.title],
-        ))],
+        vec![plain(title_line(width, [&title, &frame.manual, &title]))],
         Line::new(),
     ];
     for (index, section) in page.sections.iter().enumerate() {
@@ -70,6 +68,14 @@ pub fn layout(page: &ManPage, width: usize) -> Vec<Line> {
                             .map(|row| body(plain(row))),
                     );
                 }
+            }
+            Body::References(references) => {
+                let list = references
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                lines.extend(wrap(&list, room).into_iter().map(|row| body(plain(row))));
             }
             Body::Tagged(entries) => {
                 for (index, entry) in entries.iter().enumerate() {
@@ -97,7 +103,7 @@ pub fn layout(page: &ManPage, width: usize) -> Vec<Line> {
     lines.push(Line::new());
     lines.push(vec![plain(title_line(
         width,
-        [&frame.source, &frame.date, &frame.title],
+        [&frame.source, &frame.date, &title],
     ))]);
     lines
 }
@@ -154,7 +160,19 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Entry, Frame, Section};
+    use crate::{Entry, Frame, Reference, Section};
+
+    fn frame(name: &str) -> Frame {
+        Frame {
+            page: Reference {
+                name: name.into(),
+                section: 1,
+            },
+            manual: "Gitserious Manual".into(),
+            source: "gitserious 0.1.0".into(),
+            date: "2026-12-03".into(),
+        }
+    }
 
     #[test]
     fn a_no_break_space_keeps_its_words_on_one_line_and_prints_as_a_space() {
@@ -172,12 +190,7 @@ mod tests {
     fn a_page_opens_with_its_header_ends_with_its_footer_and_marks_headings_and_terms() {
         let page = ManPage {
             topic: None,
-            frame: Frame {
-                title: "GITSERIOUS(1)".into(),
-                manual: "Gitserious Manual".into(),
-                source: "gitserious 0.1.0".into(),
-                date: "2026-12-03".into(),
-            },
+            frame: frame("gitserious"),
             sections: vec![
                 Section {
                     heading: "SYNOPSIS".into(),
@@ -232,12 +245,7 @@ mod tests {
     fn a_term_as_wide_as_the_tag_takes_its_own_line_measured_in_columns() {
         let page = ManPage {
             topic: None,
-            frame: Frame {
-                title: String::new(),
-                manual: String::new(),
-                source: String::new(),
-                date: String::new(),
-            },
+            frame: frame("gitserious"),
             sections: vec![Section {
                 heading: "FILES".into(),
                 body: Body::Tagged(vec![
@@ -260,6 +268,38 @@ mod tests {
         assert_eq!(
             text[3..7],
             ["    日本", "        Wide.", "", "    abc Narrow."]
+        );
+    }
+
+    #[test]
+    fn references_read_as_one_paragraph_set_apart_by_commas() {
+        let page = ManPage {
+            topic: None,
+            frame: frame("gitserious-help"),
+            sections: vec![Section {
+                heading: "SEE ALSO".into(),
+                body: Body::References(
+                    ["gitserious", "gitserious-init", "git-init"]
+                        .map(|name| Reference {
+                            name: name.into(),
+                            section: 1,
+                        })
+                        .into(),
+                ),
+            }],
+        };
+        let text: Vec<String> = layout(&page, 40)
+            .iter()
+            .map(|line| line.iter().map(|run| run.text.as_str()).collect())
+            .collect();
+
+        assert_eq!(
+            text[2..5],
+            [
+                "SEE ALSO",
+                "    gitserious(1), gitserious-init(1),",
+                "    git-init(1)",
+            ]
         );
     }
 }
