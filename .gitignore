@@ -153,6 +153,8 @@ out/                            # generic output directory
 dist/
 build/
 out/
+# xtask's build stage is source, not output.
+!/xtask/src/repo/build/
 
 
 # COVERAGE / PROFILING

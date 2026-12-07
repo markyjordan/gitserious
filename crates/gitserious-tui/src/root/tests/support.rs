@@ -289,7 +289,13 @@ pub(super) fn pages(overview: usize) -> Vec<man::ManPage> {
 /// The header and footer of the page on `topic`.
 pub(super) fn frame(topic: Option<&str>) -> man::Frame {
     man::Frame {
-        title: title(topic),
+        page: man::Reference {
+            name: topic.map_or_else(
+                || "gitserious".to_owned(),
+                |topic| format!("gitserious-{topic}"),
+            ),
+            section: 1,
+        },
         manual: "Gitserious Manual".into(),
         source: "gitserious 0.1.0".into(),
         date: "2026-12-03".into(),

@@ -472,7 +472,7 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
             .flat_map(|section| {
                 let terms: &[Entry] = match &section.body {
                     Body::Tagged(entries) => entries,
-                    Body::Lines(_) | Body::Paragraphs(_) => &[],
+                    Body::Lines(_) | Body::Paragraphs(_) | Body::References(_) => &[],
                 };
                 std::iter::once(section.heading.as_str())
                     .chain(terms.iter().map(|entry| entry.term.as_str()))

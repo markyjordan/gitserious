@@ -19,6 +19,10 @@ build:
 run *args:
     bash scripts/dev/justfile/cargo.sh run "$@"
 
+# Writes the man pages to target/man/man1. Use `just man --out DIR` to write them below DIR instead.
+man *args:
+    cargo xtask build man "$@"
+
 # LOCAL CI
 # Runs the same language-neutral quality categories used by hosted CI.
 ci-check:

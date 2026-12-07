@@ -8,7 +8,7 @@ pub(super) struct Manual {
     pub(super) environment: &'static [(&'static str, &'static str)],
     pub(super) files: &'static [(&'static str, &'static str)],
     pub(super) reporting_bugs: &'static [&'static str],
-    /// The pages SEE ALSO names after the pages of the command's own subcommands.
+    /// The section 1 pages SEE ALSO names after the pages of the command's own subcommands.
     pub(super) see_also: &'static [&'static str],
 }
 
@@ -32,7 +32,7 @@ const UNWRITTEN: Manual = Manual {
     environment: &[],
     files: &[],
     reporting_bugs: &[],
-    see_also: &["gitserious(1)"],
+    see_also: &["gitserious"],
 };
 
 const OVERVIEW: Manual = Manual {
@@ -126,7 +126,7 @@ const OVERVIEW: Manual = Manual {
         env!("CARGO_PKG_REPOSITORY"),
         "/issues."
     )],
-    see_also: &["git(1)"],
+    see_also: &["git"],
 };
 
 const COMMIT: Manual = Manual {
@@ -186,11 +186,11 @@ const COMMIT: Manual = Manual {
     ],
     reporting_bugs: &[],
     see_also: &[
-        "gitserious(1)",
-        "gitserious-config(1)",
-        "gitserious-init(1)",
-        "git-commit(1)",
-        "git-add(1)",
+        "gitserious",
+        "gitserious-config",
+        "gitserious-init",
+        "git-commit",
+        "git-add",
     ],
 };
 
@@ -241,11 +241,7 @@ const CONFIG: Manual = Manual {
         ),
     ],
     reporting_bugs: &[],
-    see_also: &[
-        "gitserious(1)",
-        "gitserious-init(1)",
-        "gitserious-commit(1)",
-    ],
+    see_also: &["gitserious", "gitserious-init", "gitserious-commit"],
 };
 
 const HELP: Manual = Manual {
@@ -286,7 +282,7 @@ const HELP: Manual = Manual {
     ],
     files: &[],
     reporting_bugs: &[],
-    see_also: &["gitserious(1)"],
+    see_also: &["gitserious"],
 };
 
 const INIT: Manual = Manual {
@@ -347,9 +343,9 @@ const INIT: Manual = Manual {
     ],
     reporting_bugs: &[],
     see_also: &[
-        "gitserious(1)",
-        "gitserious-config(1)",
-        "gitserious-commit(1)",
-        "git-init(1)",
+        "gitserious",
+        "gitserious-config",
+        "gitserious-commit",
+        "git-init",
     ],
 };

@@ -1445,4 +1445,7 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "gitserious-cli",
+ "gitserious-manpage",
+ "tempfile",
 ]
