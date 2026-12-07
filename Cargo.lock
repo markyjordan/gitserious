@@ -440,7 +440,6 @@ dependencies = [
  "gitserious-manpage",
  "gitserious-tui",
  "portable-pty",
- "ratatui",
  "tempfile",
  "vt100",
 ]
@@ -489,6 +488,9 @@ dependencies = [
 [[package]]
 name = "gitserious-manpage"
 version = "0.1.0"
+dependencies = [
+ "unicode-width",
+]
 
 [[package]]
 name = "gitserious-tui"

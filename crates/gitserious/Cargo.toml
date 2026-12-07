@@ -21,7 +21,6 @@ gitserious-tui = { workspace = true }
 
 [dev-dependencies]
 gitserious-manpage = { workspace = true }
-ratatui = { workspace = true }
 tempfile = { workspace = true }
 
 [target.'cfg(unix)'.dev-dependencies]

@@ -11,7 +11,7 @@ use gitserious_manpage::ManPage;
 mod page;
 mod pager;
 
-pub use page::page_lines;
+use page::page_lines;
 use pager::Pager;
 
 /// The labels of the digit keys that jump to a page, by page count.

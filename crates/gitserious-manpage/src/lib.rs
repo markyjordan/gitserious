@@ -1,5 +1,9 @@
 //! A man page as plain data, which every view of gitserious's help draws.
 
+mod layout;
+
+pub use layout::{Line, Role, Run, layout};
+
 /// One Help page, a man page: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ManPage {

@@ -22,5 +22,4 @@ mod shared;
 mod theme;
 
 pub use adapter::RatatuiInteractiveUi;
-pub use help::page_lines;
 pub use root::{Capabilities, InitialPage};

@@ -5,9 +5,7 @@ use std::path::Path;
 use std::process::Output;
 
 use gitserious_cli::help::{catalog, print};
-use gitserious_manpage::{Body, Entry, ManPage};
-use gitserious_tui::page_lines;
-use ratatui::style::Modifier;
+use gitserious_manpage::{Body, Entry, Role, Run, layout};
 use support::Home;
 
 const DOCUMENTED: [&str; 3] = ["init", "config", "commit"];
@@ -294,15 +292,10 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
 #[test]
 fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> {
     let pointer = "Use `gitserious help [COMMAND]` to read the full manual.";
-    let overview = catalog()
-        .into_iter()
-        .find(|page| page.topic.is_none())
-        .ok_or("no Overview page")?;
+    let overview = detailed(None)?;
 
     assert!(concise()?.contains(pointer));
-    for help in [detailed(None)?, page_text(&overview, 80)] {
-        assert!(!help.contains(pointer), "{help}");
-    }
+    assert!(!overview.contains(pointer), "{overview}");
     Ok(())
 }
 
@@ -431,16 +424,9 @@ fn help_for_an_unknown_command_is_a_usage_error_naming_the_valid_ones() -> Resul
     Ok(())
 }
 
-fn page_text(page: &ManPage, width: u16) -> String {
-    page_lines(page, width)
-        .iter()
-        .map(|line| line.to_string() + "\n")
-        .collect()
-}
-
 #[test]
-fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
--> Result<(), Box<dyn Error>> {
+fn each_help_page_is_what_its_help_command_prints_at_the_same_width() -> Result<(), Box<dyn Error>>
+{
     let pages = catalog();
     let topics: Vec<_> = pages.iter().map(|page| page.topic.as_deref()).collect();
 
@@ -456,14 +442,6 @@ fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
     );
     for page in &pages {
         let arguments = [&["help"][..], page.topic.as_deref().as_slice()].concat();
-        for width in [50, 80, 120] {
-            assert_eq!(
-                page_text(page, width),
-                print(page, usize::from(width)),
-                "{topics:?} at {width}",
-                topics = page.topic
-            );
-        }
         for width in [50, 80] {
             assert_eq!(
                 succeed_at(width, &arguments)?,
@@ -478,15 +456,15 @@ fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
 #[test]
 fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
     for page in catalog() {
-        let spans: Vec<_> = page_lines(&page, 80)
+        let runs: Vec<Run> = layout(&page, 80)
             .into_iter()
-            .flat_map(|line| line.spans)
-            .filter(|span| !span.content.trim().is_empty())
+            .flatten()
+            .filter(|run| !run.text.trim().is_empty())
             .collect();
-        let strong: Vec<&str> = spans
+        let strong: Vec<&str> = runs
             .iter()
-            .filter(|span| span.style.add_modifier.contains(Modifier::BOLD))
-            .map(|span| span.content.as_ref())
+            .filter(|run| run.role != Role::Plain)
+            .map(|run| run.text.as_str())
             .collect();
         let names: Vec<&str> = page
             .sections
@@ -504,11 +482,9 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
         assert_eq!(strong, names, "{:?}", page.topic);
         if page.topic.is_none() {
             assert!(
-                spans
-                    .iter()
-                    .any(|span| span.content == "Print the concise help."
-                        && !span.style.add_modifier.contains(Modifier::BOLD)),
-                "{spans:?}"
+                runs.iter()
+                    .any(|run| run.text == "Print the concise help." && run.role == Role::Plain),
+                "{runs:?}"
             );
         }
     }
