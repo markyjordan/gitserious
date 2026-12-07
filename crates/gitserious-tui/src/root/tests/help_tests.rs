@@ -407,7 +407,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
     let last = MINIMUM_HEIGHT - FOOTER_HEIGHT - 1;
     assert_eq!(position(&terminal, "line 40"), Some((left, last - 2)));
     assert_eq!(
-        position(&terminal, "gitserious 0.1.0").map(|(_, y)| y),
+        position(&terminal, "2026-12-03").map(|(_, y)| y),
         Some(last),
         "the page's footer is its last line"
     );

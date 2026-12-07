@@ -263,7 +263,7 @@ fn tab_and_shift_tab_switch_sections_in_one_press_and_arrows_never_do()
     let header: String = (0..100)
         .map(|x| terminal.backend().buffer()[(x, 0)].symbol())
         .collect();
-    let version = format!("gitserious v{} ", env!("CARGO_PKG_VERSION"));
+    let version = format!("gitserious {} ", env!("CARGO_PKG_VERSION"));
     assert!(header.starts_with(" Home  Commit  Config  Help "));
     assert!(header.ends_with(&version));
     let original = root.tabs;
