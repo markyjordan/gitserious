@@ -36,6 +36,14 @@ jobs:
           set -euo pipefail
           bash scripts/shared/setup-rust-toolchain.sh
 
+      - name: Install the man-page linter
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends mandoc
+
       - name: Check Rust workspace
         shell: bash
         run: |

@@ -32,9 +32,13 @@ run_check() {
   esac
   rm -f "$messages"
   case "$(uname -s)" in
-    Linux) CARGO="$CARGO" bash scripts/ci/check-dead-code.sh ;;
-    # The scan rebuilds the workspace several times; one leg is enough.
-    *) echo "Skipping the dead-code check; it runs on the Linux leg." ;;
+    Linux)
+      CARGO="$CARGO" bash scripts/ci/check-dead-code.sh
+      "$CARGO" xtask check man
+      ;;
+    # The scan rebuilds the workspace several times, and the man pages are
+    # the same on every leg; one leg is enough.
+    *) echo "Skipping the dead-code and man-page checks; they run on the Linux leg." ;;
   esac
 }
 

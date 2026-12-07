@@ -13,8 +13,6 @@ publish = false
 clap = { workspace = true }
 gitserious-cli = { workspace = true }
 gitserious-manpage = { workspace = true }
-
-[dev-dependencies]
 tempfile = { workspace = true }
 
 [lints]

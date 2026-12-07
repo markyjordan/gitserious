@@ -94,12 +94,12 @@ The test prints one line per seed on stderr with its depth, states, transitions,
 | Component | Commands |
 |---|---|
 | `fmt` | `cargo fmt --all --check` |
-| `check` | `cargo metadata --locked --no-deps`, then `cargo check --locked --workspace --all-targets --all-features`. Outside Windows it then runs `scripts/ci/check-compiled-sources.sh` and `scripts/ci/check-crate-dependencies.py`. On Linux only, it runs `scripts/ci/check-dead-code.sh`. |
+| `check` | `cargo metadata --locked --no-deps`, then `cargo check --locked --workspace --all-targets --all-features`. Outside Windows it then runs `scripts/ci/check-compiled-sources.sh` and `scripts/ci/check-crate-dependencies.py`. On Linux only, it runs `scripts/ci/check-dead-code.sh`, then `cargo xtask check man`, which lints every man page with the `mandoc` the workflow installs. |
 | `lint` | `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` |
 | `test` | `cargo test --locked --workspace --all-targets --all-features`, then `cargo test --locked --workspace --doc` |
 | `release` | `cargo build --locked --workspace --all-targets --all-features --release`, then `cargo package --locked --workspace --list` |
 
-`check` skips the dead-code scan on macOS and Windows, so a local pass on a Mac does not cover it. `check-dead-code.sh` looks for `allow(dead_code)` only under `crates/*/src`, so in `tests/` only the compiler reports an unused fixture. The `#![allow(dead_code)]` at the top of `crates/gitserious-fs/tests/support/mod.rs` hides every unused FS fixture from it. `crates/gitserious/tests/support/mod.rs` has no blanket allow. Each executable test target compiles its own copy of the module, so each public item that some target leaves unused carries its own `#[allow(dead_code)]`. The compiler reports any other unused item, but not an allowed item that no target uses.
+`check` skips the dead-code scan and the man-page lint on macOS and Windows, so a local pass on a Mac does not cover them. Run `cargo xtask check man` to lint the man pages locally; without `mandoc` or `groff` it says so and passes, and in CI it fails instead. `check-dead-code.sh` looks for `allow(dead_code)` only under `crates/*/src`, so in `tests/` only the compiler reports an unused fixture. The `#![allow(dead_code)]` at the top of `crates/gitserious-fs/tests/support/mod.rs` hides every unused FS fixture from it. `crates/gitserious/tests/support/mod.rs` has no blanket allow. Each executable test target compiles its own copy of the module, so each public item that some target leaves unused carries its own `#[allow(dead_code)]`. The compiler reports any other unused item, but not an allowed item that no target uses.
 
 A change that moves, adds, or removes tests reports the test list before and after. On macOS at `f6a082c` with the follow-ups, `cargo test --workspace -- --list` lists 605 tests. No crate has a doc test.
 
