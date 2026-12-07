@@ -167,7 +167,10 @@ fn terminal_help_command_opens_the_tui_without_paging() -> Result<(), Box<dyn Er
             .env("PAGER_CAPTURE", &capture);
         let mut session = Session::spawn(&command, Streams::Terminal)?;
         session.wait_for(|screen| {
-            screen.alternate_screen() && screen.contents().contains("gitserious v")
+            screen.alternate_screen()
+                && screen
+                    .contents()
+                    .contains(concat!("gitserious ", env!("CARGO_PKG_VERSION")))
         })?;
         assert!(!capture.exists());
         session.send(b"q")?;

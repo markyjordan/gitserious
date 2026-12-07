@@ -82,7 +82,7 @@ impl Root {
     fn render_header(&mut self, frame: &mut Frame<'_>, area: Rect) {
         let band = Style::new().fg(theme().dim).bg(theme().band);
         frame.render_widget(Block::new().style(band), area);
-        let version = format!("gitserious v{} ", env!("CARGO_PKG_VERSION"));
+        let version = format!("gitserious {} ", env!("CARGO_PKG_VERSION"));
         frame.render_widget(Paragraph::new(version).style(band).right_aligned(), area);
         self.tabs.render(frame, area, self.section);
     }
