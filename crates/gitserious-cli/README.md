@@ -98,7 +98,8 @@ which never wrap. NAME, DESCRIPTION, REPORTING BUGS, and SEE ALSO are
 `Paragraphs`, which wrap and have a blank line between them. The rest are `Tagged`, man's tagged
 paragraphs.
 
-`help::print` lays a page out to a given width as man lays out a page:
+`gitserious_manpage::layout` lays a page out to a given width as man lays out
+a page, and `help::print` joins its lines:
 
 - The header shows the title at both ends and the manual's name in the middle.
   The footer shows the source, the date in the middle, and the title.
@@ -162,12 +163,9 @@ and passes the pages to `RatatuiInteractiveUi::at`. After that, no CLI code
 runs in the TUI.
 
 Only words and structure cross. No ANSI escape and no style flag crosses the
-boundary. Each side lays out the page itself, `help::print` for printed help
-and `page_lines` for the TUI, with the same header, sections, indent,
-wrapping, and footer. The TUI styles a page from its structure. Headings and
-terms are bold, and everything else uses the text color. It lays a page out to
-its pane, at most to 80 columns, and draws nothing above the page.
-
-`each_help_page_shows_what_its_help_command_prints_at_the_same_width` in
-`crates/gitserious/tests/help.rs` keeps the two layouts in step. For each page,
-the TUI's text equals `print` of its document at the same width.
+boundary. Both sides lay a page out with `gitserious_manpage::layout`, so they
+share one header, set of sections, indent, wrapping, and footer, measured in
+terminal columns. Each line is a list of runs, and each run's role says whether
+it is a heading, a term, or plain text. `help::print` joins the runs. The TUI
+draws headings and terms bold and everything else in the text color. It lays a
+page out to its pane, at most to 80 columns, and draws nothing above the page.

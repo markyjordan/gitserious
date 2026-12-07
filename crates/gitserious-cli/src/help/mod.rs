@@ -1,26 +1,11 @@
 //! Help as plain data: every word, heading, and section order of each page, read from clap.
 
 use clap::{Arg, Command};
-use gitserious_manpage::{Body, Entry, Frame, ManPage, Section};
+use gitserious_manpage::{Body, Entry, Frame, ManPage, Section, layout};
 
 use crate::cli::root;
 
 mod manuals;
-
-/// How far each section's body sits right of its heading.
-const INDENT: usize = 4;
-
-/// How far a tagged paragraph's detail sits right of its term.
-const TAG: usize = 4;
-
-/// The columns a man page leaves empty at the right of the window.
-const MARGIN: usize = 2;
-
-/// The widest a man page's text runs, narrower than its header and footer.
-const MEASURE: usize = 71;
-
-/// The space between two words that a line never breaks, as in `git\u{a0}add\u{a0}-p`.
-const NO_BREAK: char = '\u{a0}';
 
 /// The manual every page belongs to, which each header names.
 const MANUAL: &str = "Gitserious Manual";
@@ -232,114 +217,20 @@ fn flags(argument: &Arg) -> String {
 
 /// The page as `gitserious help` prints it, `width` columns wide.
 #[must_use]
-pub fn print(document: &ManPage, width: usize) -> String {
-    let room = width
-        .saturating_sub(MARGIN)
-        .min(MEASURE)
-        .saturating_sub(INDENT);
-    let frame = &document.frame;
-    let mut text = title_line(width, [&frame.title, &frame.manual, &frame.title]);
-    text.push_str("\n\n");
-    for (index, section) in document.sections.iter().enumerate() {
-        if index > 0 {
-            text.push('\n');
-        }
-        text.push_str(&section.heading);
-        text.push('\n');
-        let rows: Vec<String> = match &section.body {
-            Body::Lines(lines) => lines.clone(),
-            Body::Paragraphs(paragraphs) => paragraphs
-                .iter()
-                .enumerate()
-                .flat_map(|(index, paragraph)| {
-                    let blank = (index > 0).then(String::new);
-                    blank.into_iter().chain(wrap(paragraph, room))
-                })
-                .collect(),
-            Body::Tagged(entries) => entries
-                .iter()
-                .enumerate()
-                .flat_map(|(index, entry)| {
-                    let blank = (index > 0).then(String::new);
-                    let mut details = wrap(&entry.detail, room.saturating_sub(TAG)).into_iter();
-                    let term = if entry.term.chars().count() < TAG {
-                        let detail = details.next().unwrap_or_default();
-                        format!("{:TAG$}{detail}", entry.term).trim_end().to_owned()
-                    } else {
-                        entry.term.clone()
-                    };
-                    blank
-                        .into_iter()
-                        .chain([term])
-                        .chain(details.map(|detail| format!("{:TAG$}{detail}", "")))
-                        .collect::<Vec<_>>()
-                })
-                .collect(),
-        };
-        for row in rows {
-            if !row.is_empty() {
-                text.push_str(&" ".repeat(INDENT));
-                text.push_str(&row);
-            }
-            text.push('\n');
-        }
-    }
-    text.push('\n');
-    text.push_str(&title_line(
-        width,
-        [&frame.source, &frame.date, &frame.title],
-    ));
-    text.push('\n');
-    text
-}
-
-/// A man page's header or footer: the middle part centered in the window, and the others at the
-/// ends of the line, all at least a space apart.
-fn title_line(width: usize, [left, middle, right]: [&str; 3]) -> String {
-    let columns = |text: &str| text.chars().count();
-    let start = (width.saturating_sub(columns(middle)) / 2).max(columns(left) + 1);
-    let end = start + columns(middle);
-    let gap = width.saturating_sub(MARGIN + columns(right)).max(end + 1) - end;
-    format!("{left:start$}{middle}{:gap$}{right}", "")
-}
-
-/// `text` in lines of at most `width` columns, breaking only between words; a longer word gets
-/// a line of its own. Words joined by a no-break space stay on one line, which shows a space.
-fn wrap(text: &str, width: usize) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    for word in text
-        .split(|character: char| character.is_whitespace() && character != NO_BREAK)
-        .filter(|word| !word.is_empty())
-    {
-        match lines.last_mut() {
-            Some(line) if line.chars().count() + 1 + word.chars().count() <= width => {
-                line.push(' ');
-                line.push_str(word);
-            }
-            _ => lines.push(word.to_owned()),
-        }
-    }
-    lines
-        .into_iter()
-        .map(|line| line.replace(NO_BREAK, " "))
+pub fn print(page: &ManPage, width: usize) -> String {
+    layout(page, width)
+        .iter()
+        .map(|line| {
+            let mut row: String = line.iter().map(|run| run.text.as_str()).collect();
+            row.push('\n');
+            row
+        })
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_no_break_space_keeps_its_words_on_one_line_and_prints_as_a_space() {
-        assert_eq!(
-            wrap(
-                "To stage part of a file, run git\u{a0}add\u{a0}-p first.",
-                37
-            ),
-            ["To stage part of a file, run", "git add -p first."]
-        );
-        assert_eq!(wrap("run git add -p", 13), ["run git add", "-p"]);
-    }
 
     #[test]
     fn help_lists_the_overview_then_every_command_once_alphabetically() {
