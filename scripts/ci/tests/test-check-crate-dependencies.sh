@@ -74,7 +74,7 @@ expect_pass "the forbidden edge removed"
 
 write_crate gitserious-app gitserious-core=../gitserious-core ratatui=../../../ratatui
 expect_fail_naming "the application depending on a terminal crate" \
-  "gitserious-app depends on ratatui (normal), but core and app own no presentation"
+  "gitserious-app depends on ratatui (normal), but gitserious-app owns no presentation"
 write_crate gitserious-app gitserious-core=../gitserious-core
 expect_pass "the terminal crate removed"
 

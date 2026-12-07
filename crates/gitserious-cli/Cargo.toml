@@ -11,6 +11,7 @@ repository = { workspace = true }
 
 [dependencies]
 clap = { workspace = true }
+gitserious-manpage = { workspace = true }
 gitserious-app = { workspace = true }
 gitserious-core = { workspace = true }
 terminal_size = { workspace = true }

@@ -7,11 +7,12 @@ mod render;
 use std::io;
 
 use gitserious_app::{CommitWorkspace, ConfigurationWorkspace, ProjectWorkspace};
+use gitserious_manpage::ManPage;
 use ratatui::DefaultTerminal;
 
 use crate::commit::{CommitRequest, CommitView};
 use crate::config::ConfigView;
-use crate::help::{HelpPage, HelpView};
+use crate::help::HelpView;
 use crate::home::{HomeRequest, HomeView};
 use crate::shared::components::confirmation_dialog::ConfirmationDialog;
 use navigation::{Section, Tabs};
@@ -75,7 +76,7 @@ impl Root {
     pub(crate) fn new(
         entry: InitialPage,
         capabilities: Capabilities<'_>,
-        pages: Vec<HelpPage>,
+        pages: Vec<ManPage>,
     ) -> Self {
         let (section, help) = match entry {
             InitialPage::Home => (Section::Home, HelpView::new(pages)),
