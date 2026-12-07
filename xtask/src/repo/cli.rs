@@ -5,7 +5,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use super::build;
+use super::{build, check};
+use crate::kit::cmd::System;
 
 /// Build and check the gitserious repository.
 #[derive(Debug, Parser)]
@@ -20,6 +21,9 @@ enum Stage {
     /// Make files from the repository, and change nothing outside their folder.
     #[command(subcommand)]
     Build(Build),
+    /// Check the repository, and change nothing in it.
+    #[command(subcommand)]
+    Check(Check),
 }
 
 #[derive(Debug, Subcommand)]
@@ -30,6 +34,12 @@ enum Build {
         #[arg(long, value_name = "DIR", default_value_os_t = target("man"))]
         out: PathBuf,
     },
+}
+
+#[derive(Debug, Subcommand)]
+enum Check {
+    /// Build the man pages into a temporary folder and lint each with mandoc, else groff.
+    Man,
 }
 
 /// `name` in the workspace's `target` folder, wherever `cargo xtask` runs from.
@@ -53,6 +63,19 @@ pub fn run() -> ExitCode {
                     "error: cannot write the man pages to {}: {error}",
                     out.display()
                 );
+                ExitCode::FAILURE
+            }
+        },
+        Stage::Check(Check::Man) => match check::man(&System, std::env::var_os("CI").is_some()) {
+            Ok(summary) => {
+                println!("{summary}");
+                ExitCode::SUCCESS
+            }
+            Err(findings) => {
+                eprint!("{findings}");
+                if !findings.ends_with('\n') {
+                    eprintln!();
+                }
                 ExitCode::FAILURE
             }
         },
