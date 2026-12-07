@@ -11,7 +11,7 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 allowlist=scripts/ci/dead-code-allowlist.txt
-scanned_crates=(gitserious-tui gitserious-app gitserious-core)
+scanned_crates=(gitserious-tui gitserious-app gitserious-core gitserious-manpage)
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo "error: missing python3; install it and add it to PATH" >&2

@@ -437,6 +437,7 @@ dependencies = [
  "gitserious-cli",
  "gitserious-core",
  "gitserious-fs",
+ "gitserious-manpage",
  "gitserious-tui",
  "portable-pty",
  "ratatui",
@@ -461,6 +462,7 @@ dependencies = [
  "clap",
  "gitserious-app",
  "gitserious-core",
+ "gitserious-manpage",
  "terminal_size",
 ]
 
@@ -485,11 +487,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gitserious-manpage"
+version = "0.1.0"
+
+[[package]]
 name = "gitserious-tui"
 version = "0.1.0"
 dependencies = [
  "gitserious-app",
  "gitserious-core",
+ "gitserious-manpage",
  "ratatui",
  "signal-hook",
  "tui-textarea-2",

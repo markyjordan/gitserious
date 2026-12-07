@@ -6,7 +6,8 @@ docs/eng/architecture/workspace-baseline.md:
 
 - A workspace crate depends on another workspace crate, in any kind or target,
   only along an edge in PERMITTED.
-- Core and App depend on no terminal or command-line presentation crate.
+- Core, App, and the man-page model depend on no terminal or command-line
+  presentation crate.
 - No source file compiles a file outside its own crate through a string-literal
   #[path], include!, include_str!, or include_bytes!. Cargo cannot see that
   edge, so the first rule would miss it.
@@ -24,17 +25,19 @@ import sys
 
 PERMITTED = {
     "gitserious": {
-        "gitserious-app", "gitserious-cli", "gitserious-core", "gitserious-fs", "gitserious-tui",
+        "gitserious-app", "gitserious-cli", "gitserious-core", "gitserious-fs",
+        "gitserious-manpage", "gitserious-tui",
     },
     "gitserious-app": {"gitserious-core"},
-    "gitserious-cli": {"gitserious-app", "gitserious-core"},
+    "gitserious-cli": {"gitserious-app", "gitserious-core", "gitserious-manpage"},
     "gitserious-core": set(),
     "gitserious-fs": {"gitserious-app", "gitserious-core"},
-    "gitserious-tui": {"gitserious-app", "gitserious-core"},
+    "gitserious-manpage": set(),
+    "gitserious-tui": {"gitserious-app", "gitserious-core", "gitserious-manpage"},
     "xtask": set(),
 }
 PRESENTATION = {"clap", "crossterm", "ratatui", "tui-textarea"}
-PRESENTATION_FREE = {"gitserious-app", "gitserious-core"}
+PRESENTATION_FREE = {"gitserious-app", "gitserious-core", "gitserious-manpage"}
 INCLUSION = re.compile(
     r'#\[path\s*=\s*"([^"]+)"\]|\binclude(?:_str|_bytes)?!\(\s*"([^"]+)"\s*\)')
 
@@ -62,8 +65,8 @@ def dependency_errors(packages):
                 errors.append(f"{name} depends on {target} ({kind}), an edge the "
                               "architecture forbids; remove it or justify it in PERMITTED")
             if name in PRESENTATION_FREE and target in PRESENTATION:
-                errors.append(f"{name} depends on {target} ({kind}), but core and app "
-                              "own no presentation; move the code to an adapter")
+                errors.append(f"{name} depends on {target} ({kind}), but {name} owns no "
+                              "presentation; move the code to an adapter")
     return errors
 
 

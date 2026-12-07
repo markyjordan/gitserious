@@ -1,19 +1,20 @@
 use std::io::{self, IsTerminal};
 
-use crate::help::HelpPage;
+use gitserious_manpage::ManPage;
+
 use crate::root::{Capabilities, InitialPage, Root, SessionRequest};
 
 /// Unified Home, Commit, Config, and Help terminal adapter.
 #[derive(Clone, Debug)]
 pub struct RatatuiInteractiveUi {
     start: InitialPage,
-    help: Vec<HelpPage>,
+    help: Vec<ManPage>,
 }
 
 impl RatatuiInteractiveUi {
     /// Opens at `start`, with `help` as the pages of the Help section.
     #[must_use]
-    pub const fn at(start: InitialPage, help: Vec<HelpPage>) -> Self {
+    pub const fn at(start: InitialPage, help: Vec<ManPage>) -> Self {
         Self { start, help }
     }
 

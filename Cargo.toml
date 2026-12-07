@@ -5,6 +5,7 @@ members = [
     "crates/gitserious-cli",
     "crates/gitserious-core",
     "crates/gitserious-fs",
+    "crates/gitserious-manpage",
     "crates/gitserious-tui",
     "xtask",
 ]
@@ -28,6 +29,7 @@ gitserious-app = { path = "crates/gitserious-app", version = "0.1.0" }
 gitserious-cli = { path = "crates/gitserious-cli", version = "0.1.0" }
 gitserious-core = { path = "crates/gitserious-core", version = "0.1.0" }
 gitserious-fs = { path = "crates/gitserious-fs", version = "0.1.0" }
+gitserious-manpage = { path = "crates/gitserious-manpage", version = "0.1.0" }
 gitserious-tui = { path = "crates/gitserious-tui", version = "0.1.0" }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 serde = { version = "1.0.229", features = ["derive"] }

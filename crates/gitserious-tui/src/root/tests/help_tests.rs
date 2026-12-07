@@ -12,24 +12,24 @@ fn question_mark_does_not_open_help_but_the_help_tab_still_works() {
 }
 
 /// An overview with a summary, a usage line, and one command.
-fn overview(detail: &str) -> HelpPage {
-    HelpPage {
+fn overview(detail: &str) -> man::ManPage {
+    man::ManPage {
         topic: None,
         frame: frame(None),
         sections: vec![
-            HelpSection {
+            man::Section {
                 heading: "NAME".into(),
-                body: HelpBody::Paragraphs(vec![
+                body: man::Body::Paragraphs(vec![
                     "gitserious - Structured commits that keep what the diff leaves out".into(),
                 ]),
             },
-            HelpSection {
+            man::Section {
                 heading: "SYNOPSIS".into(),
-                body: HelpBody::Lines(vec!["gitserious [COMMAND]".into()]),
+                body: man::Body::Lines(vec!["gitserious [COMMAND]".into()]),
             },
-            HelpSection {
+            man::Section {
                 heading: "COMMANDS".into(),
-                body: HelpBody::Tagged(vec![HelpEntry {
+                body: man::Body::Tagged(vec![man::Entry {
                     term: "gitserious-commit(1)".into(),
                     detail: detail.into(),
                 }]),
@@ -171,12 +171,12 @@ fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
     const PROSE: &str = "Structured commits keep what the diff leaves out: the intent behind a \
         change, the decision it settled, and the constraints a later reader must not break.";
     let services = Services;
-    let help = vec![HelpPage {
+    let help = vec![man::ManPage {
         topic: None,
         frame: frame(None),
-        sections: vec![HelpSection {
+        sections: vec![man::Section {
             heading: "DESCRIPTION".into(),
-            body: HelpBody::Paragraphs(vec![PROSE.into()]),
+            body: man::Body::Paragraphs(vec![PROSE.into()]),
         }],
     }];
     // The page is the pane's width up to 80 columns, and its text stops 2 short, at most at 71.

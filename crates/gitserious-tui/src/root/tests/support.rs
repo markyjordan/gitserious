@@ -239,13 +239,13 @@ pub(super) fn new_taxonomy_keys() -> Vec<Event> {
 
 /// A page on `topic` whose one section, LINES, lists `count` numbered lines, under a header
 /// that names its page.
-pub(super) fn numbered(topic: Option<&str>, count: usize) -> HelpPage {
-    HelpPage {
+pub(super) fn numbered(topic: Option<&str>, count: usize) -> man::ManPage {
+    man::ManPage {
         topic: topic.map(str::to_owned),
         frame: frame(topic),
-        sections: vec![HelpSection {
+        sections: vec![man::Section {
             heading: "LINES".into(),
-            body: HelpBody::Lines((1..=count).map(|number| format!("line {number}")).collect()),
+            body: man::Body::Lines((1..=count).map(|number| format!("line {number}")).collect()),
         }],
     }
 }
@@ -277,7 +277,7 @@ pub(super) fn rendered(terminal: &Terminal<TestBackend>) -> String {
 }
 
 /// The four root pages, with `overview` numbered lines on the first.
-pub(super) fn pages(overview: usize) -> Vec<HelpPage> {
+pub(super) fn pages(overview: usize) -> Vec<man::ManPage> {
     vec![
         numbered(None, overview),
         numbered(Some("init"), 1),
@@ -287,8 +287,8 @@ pub(super) fn pages(overview: usize) -> Vec<HelpPage> {
 }
 
 /// The header and footer of the page on `topic`.
-pub(super) fn frame(topic: Option<&str>) -> HelpFrame {
-    HelpFrame {
+pub(super) fn frame(topic: Option<&str>) -> man::Frame {
+    man::Frame {
         title: title(topic),
         manual: "Gitserious Manual".into(),
         source: "gitserious 0.1.0".into(),

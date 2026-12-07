@@ -6,11 +6,12 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 
 use crate::theme::{ROOT_HINTS, theme};
+use gitserious_manpage::ManPage;
 
 mod page;
 mod pager;
 
-pub use page::{HelpBody, HelpEntry, HelpFrame, HelpPage, HelpSection};
+pub use page::page_lines;
 use pager::Pager;
 
 /// The labels of the digit keys that jump to a page, by page count.
@@ -32,7 +33,7 @@ enum HelpFocus {
 /// The Help section's pages, chosen page, focus, and the pager that reads it.
 #[derive(Debug, Default)]
 pub(crate) struct HelpView {
-    pages: Vec<HelpPage>,
+    pages: Vec<ManPage>,
     page: usize,
     focus: HelpFocus,
     /// Sidebar rows from the last render, for mouse hits.
@@ -42,7 +43,7 @@ pub(crate) struct HelpView {
 
 impl HelpView {
     /// Help on the first of `pages`, in the sidebar.
-    pub(crate) fn new(pages: Vec<HelpPage>) -> Self {
+    pub(crate) fn new(pages: Vec<ManPage>) -> Self {
         Self {
             pages,
             ..Self::default()
@@ -50,7 +51,7 @@ impl HelpView {
     }
 
     /// Help on the page of `command`, or the overview for none, in the sidebar.
-    pub(crate) fn at(pages: Vec<HelpPage>, command: Option<String>) -> Self {
+    pub(crate) fn at(pages: Vec<ManPage>, command: Option<String>) -> Self {
         let page = pages
             .iter()
             .position(|page| page.topic == command)
@@ -222,14 +223,14 @@ impl HelpView {
 
         let page = self.pages.get(self.page);
         self.pager.render(frame, content, |width| {
-            page.map(|page| page.lines(width.min(PAGE_WIDTH)))
+            page.map(|page| page_lines(page, width.min(PAGE_WIDTH)))
                 .unwrap_or_default()
         });
     }
 }
 
 /// The page's name in the sidebar: its command, capitalized, or the overview.
-fn title(page: &HelpPage) -> String {
+fn title(page: &ManPage) -> String {
     let Some(command) = &page.topic else {
         return "Overview".to_owned();
     };

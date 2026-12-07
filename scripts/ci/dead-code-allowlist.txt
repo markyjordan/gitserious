@@ -7,3 +7,9 @@
 # it, and the scan does not check tests. #390
 crates/gitserious-core/src/lib.rs	AuthoredProperty
 
+
+# page_lines draws a Help page in the TUI. Only crates/gitserious/tests/help.rs
+# calls it from outside the crate, to check the TUI against printed help, and
+# the scan does not check tests. The shared layout in gitserious-manpage
+# replaces it, and this entry goes with it.
+crates/gitserious-tui/src/lib.rs	page_lines

@@ -64,7 +64,7 @@ first form beside `Usage:`.
 
 ## Help pages are man pages
 
-`help::catalog` builds one man page, a `HelpDocument`, for each Help page from
+`help::catalog` builds one man page, a `ManPage`, for each Help page from
 clap's `Command`: the Overview first, then each command alphabetically. NAME,
 SYNOPSIS, COMMANDS, and OPTIONS come from clap. The summaries come from the doc
 comments on the `Command` variants in `src/commands/mod.rs`, so a new command
@@ -74,7 +74,7 @@ rest of a page says what clap has no field for, so its `Manual` in
 page's name, as `gitserious-commit`. A command without one still gets a page of
 what clap knows, and `every_page_has_a_written_manual` fails until it has one.
 
-A page has a `HelpFrame` for its header and footer, then the sections below in
+A page has a `Frame` for its header and footer, then the sections below in
 the order man-pages(7) gives them. COMMANDS, which man-pages(7) does not name,
 follows DESCRIPTION. `catalog` leaves out a section with nothing in it, so no
 section is empty.
@@ -93,7 +93,7 @@ section is empty.
 | REPORTING BUGS | where to report a bug, on the Overview only | the manual's `reporting_bugs` |
 | SEE ALSO | each subcommand's page, then the pages the manual names | `get_subcommands`, then the manual's `see_also` |
 
-Each section's body is one of the three `HelpBody` shapes. SYNOPSIS is `Lines`,
+Each section's body is one of the three `Body` shapes. SYNOPSIS is `Lines`,
 which never wrap. NAME, DESCRIPTION, REPORTING BUGS, and SEE ALSO are
 `Paragraphs`, which wrap and have a blank line between them. The rest are `Tagged`, man's tagged
 paragraphs.
@@ -153,18 +153,17 @@ gitserious 0.1.0                   2026-12-04                    GITSERIOUS(1)
 
 ## Help reaches the TUI once, as plain data
 
-The CLI and the TUI do not depend on each other, so each crate owns its own
-copy of a page's shape. `gitserious_cli::help` defines `HelpDocument`,
-`HelpFrame`, `HelpSection`, `HelpBody`, and `HelpEntry`. `gitserious_tui`
-exports `HelpPage` and its own `HelpFrame`, `HelpSection`, `HelpBody`, and
-`HelpEntry`. The executable's `src/help.rs` maps each document to a page field
-for field.
-`main` calls its `help_pages` once, before the TUI starts, and passes the pages
-to `RatatuiInteractiveUi::at`. After that, no CLI code runs in the TUI.
+The CLI writes the help because it is the only crate with clap's `Command`,
+which knows every command, argument, and flag. The page's shape belongs to
+neither adapter. `gitserious-manpage` defines `ManPage`, `Frame`, `Section`,
+`Body`, and `Entry`, depends on no workspace crate, and both the CLI and the
+TUI depend on it. `main` calls `help::catalog` once, before the TUI starts,
+and passes the pages to `RatatuiInteractiveUi::at`. After that, no CLI code
+runs in the TUI.
 
 Only words and structure cross. No ANSI escape and no style flag crosses the
 boundary. Each side lays out the page itself, `help::print` for printed help
-and `HelpPage::lines` for the TUI, with the same header, sections, indent,
+and `page_lines` for the TUI, with the same header, sections, indent,
 wrapping, and footer. The TUI styles a page from its structure. Headings and
 terms are bold, and everything else uses the text color. It lays a page out to
 its pane, at most to 80 columns, and draws nothing above the page.

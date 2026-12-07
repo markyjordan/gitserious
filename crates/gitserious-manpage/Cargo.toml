@@ -1,0 +1,13 @@
+[package]
+name = "gitserious-manpage"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+authors = { workspace = true }
+description = "The man-page model that gitserious's printed help, Help tab, and man pages share."
+license = { workspace = true }
+readme = "README.md"
+repository = { workspace = true }
+
+[lints]
+workspace = true

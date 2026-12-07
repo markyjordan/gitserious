@@ -1,3 +1,4 @@
+use gitserious_manpage::{Body, ManPage};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
@@ -19,124 +20,75 @@ const MEASURE: usize = 71;
 /// The space between two words that a line never breaks, as in `git\u{a0}add\u{a0}-p`.
 const NO_BREAK: char = '\u{a0}';
 
-/// One page of the Help section, a man page: the overview, or a command's documentation.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpPage {
-    /// The command the page documents; the overview documents none.
-    pub topic: Option<String>,
-    pub frame: HelpFrame,
-    pub sections: Vec<HelpSection>,
-}
-
-/// What a man page's header and footer show.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpFrame {
-    /// The page and its section, as `GITSERIOUS(1)`, at both ends of the header and the end of
-    /// the footer.
-    pub title: String,
-    /// The manual's name, centered in the header.
-    pub manual: String,
-    /// The program and its version, which open the footer.
-    pub source: String,
-    /// When the page last changed, centered in the footer.
-    pub date: String,
-}
-
-/// A man-page section.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpSection {
-    pub heading: String,
-    pub body: HelpBody,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum HelpBody {
-    /// Lines shown as they are, never wrapped.
-    Lines(Vec<String>),
-    /// Prose, each wrapped to the page and set apart by a blank line.
-    Paragraphs(Vec<String>),
-    /// Terms set apart by a blank line, each detail indented under its term. A term narrower
-    /// than the indent shares its line with the detail.
-    Tagged(Vec<HelpEntry>),
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpEntry {
-    pub term: String,
-    pub detail: String,
-}
-
-impl HelpPage {
-    /// The page laid out as a man page `width` columns wide: headings and terms bold, and
-    /// everything else in the text color.
-    #[must_use]
-    pub fn lines(&self, width: u16) -> Vec<Line<'static>> {
-        let text = Style::new().fg(theme().text);
-        let strong = text.add_modifier(Modifier::BOLD);
-        let width = usize::from(width);
-        let room = width
-            .saturating_sub(MARGIN)
-            .min(MEASURE)
-            .saturating_sub(INDENT);
-        let frame = &self.frame;
-        let mut lines = vec![
-            Line::from(Span::styled(
-                title_line(width, [&frame.title, &frame.manual, &frame.title]),
-                text,
-            )),
-            Line::default(),
-        ];
-        for (index, section) in self.sections.iter().enumerate() {
-            if index > 0 {
-                lines.push(Line::default());
+/// The page laid out as a man page `width` columns wide: headings and terms bold, and
+/// everything else in the text color.
+#[must_use]
+pub fn page_lines(page: &ManPage, width: u16) -> Vec<Line<'static>> {
+    let text = Style::new().fg(theme().text);
+    let strong = text.add_modifier(Modifier::BOLD);
+    let width = usize::from(width);
+    let room = width
+        .saturating_sub(MARGIN)
+        .min(MEASURE)
+        .saturating_sub(INDENT);
+    let frame = &page.frame;
+    let mut lines = vec![
+        Line::from(Span::styled(
+            title_line(width, [&frame.title, &frame.manual, &frame.title]),
+            text,
+        )),
+        Line::default(),
+    ];
+    for (index, section) in page.sections.iter().enumerate() {
+        if index > 0 {
+            lines.push(Line::default());
+        }
+        lines.push(Line::from(Span::styled(section.heading.clone(), strong)));
+        match &section.body {
+            Body::Lines(rows) => {
+                lines.extend(rows.iter().map(|row| body(Span::styled(row.clone(), text))));
             }
-            lines.push(Line::from(Span::styled(section.heading.clone(), strong)));
-            match &section.body {
-                HelpBody::Lines(rows) => {
-                    lines.extend(rows.iter().map(|row| body(Span::styled(row.clone(), text))));
-                }
-                HelpBody::Paragraphs(paragraphs) => {
-                    for (index, paragraph) in paragraphs.iter().enumerate() {
-                        if index > 0 {
-                            lines.push(Line::default());
-                        }
-                        lines.extend(
-                            wrap(paragraph, room)
-                                .into_iter()
-                                .map(|row| body(Span::styled(row, text))),
-                        );
+            Body::Paragraphs(paragraphs) => {
+                for (index, paragraph) in paragraphs.iter().enumerate() {
+                    if index > 0 {
+                        lines.push(Line::default());
                     }
+                    lines.extend(
+                        wrap(paragraph, room)
+                            .into_iter()
+                            .map(|row| body(Span::styled(row, text))),
+                    );
                 }
-                HelpBody::Tagged(entries) => {
-                    for (index, entry) in entries.iter().enumerate() {
-                        if index > 0 {
-                            lines.push(Line::default());
-                        }
-                        let mut details = wrap(&entry.detail, room.saturating_sub(TAG)).into_iter();
-                        let mut first = body(Span::styled(entry.term.clone(), strong));
-                        if entry.term.width() < TAG
-                            && let Some(detail) = details.next()
-                        {
-                            first.push_span(" ".repeat(TAG - entry.term.width()));
-                            first.push_span(Span::styled(detail, text));
-                        }
-                        lines.push(first);
-                        lines.extend(details.map(|detail| {
-                            let mut line = body(" ".repeat(TAG).into());
-                            line.push_span(Span::styled(detail, text));
-                            line
-                        }));
+            }
+            Body::Tagged(entries) => {
+                for (index, entry) in entries.iter().enumerate() {
+                    if index > 0 {
+                        lines.push(Line::default());
                     }
+                    let mut details = wrap(&entry.detail, room.saturating_sub(TAG)).into_iter();
+                    let mut first = body(Span::styled(entry.term.clone(), strong));
+                    if entry.term.width() < TAG
+                        && let Some(detail) = details.next()
+                    {
+                        first.push_span(" ".repeat(TAG - entry.term.width()));
+                        first.push_span(Span::styled(detail, text));
+                    }
+                    lines.push(first);
+                    lines.extend(details.map(|detail| {
+                        let mut line = body(" ".repeat(TAG).into());
+                        line.push_span(Span::styled(detail, text));
+                        line
+                    }));
                 }
             }
         }
-        lines.push(Line::default());
-        lines.push(Line::from(Span::styled(
-            title_line(width, [&frame.source, &frame.date, &frame.title]),
-            text,
-        )));
-        lines
     }
+    lines.push(Line::default());
+    lines.push(Line::from(Span::styled(
+        title_line(width, [&frame.source, &frame.date, &frame.title]),
+        text,
+    )));
+    lines
 }
 
 /// A man page's header or footer: the middle part centered in the window, and the others at the
@@ -182,33 +134,28 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use gitserious_manpage::{Entry, Frame, Section};
+
     use super::*;
-
-    fn plain_data<T: Clone + std::fmt::Debug + Eq + Send + Sync + 'static>() {}
-
-    #[test]
-    fn a_page_is_plain_data_that_holds_no_closure() {
-        plain_data::<HelpPage>();
-    }
 
     #[test]
     fn a_page_opens_with_its_header_ends_with_its_footer_and_bolds_headings_and_terms() {
-        let page = HelpPage {
+        let page = ManPage {
             topic: None,
-            frame: HelpFrame {
+            frame: Frame {
                 title: "GITSERIOUS(1)".into(),
                 manual: "Gitserious Manual".into(),
                 source: "gitserious 0.1.0".into(),
                 date: "2026-12-03".into(),
             },
             sections: vec![
-                HelpSection {
+                Section {
                     heading: "SYNOPSIS".into(),
-                    body: HelpBody::Lines(vec!["gitserious [COMMAND]".into()]),
+                    body: Body::Lines(vec!["gitserious [COMMAND]".into()]),
                 },
-                HelpSection {
+                Section {
                     heading: "EXIT STATUS".into(),
-                    body: HelpBody::Tagged(vec![HelpEntry {
+                    body: Body::Tagged(vec![Entry {
                         term: "0".into(),
                         detail: "The page was shown or printed.".into(),
                     }]),
@@ -217,8 +164,7 @@ mod tests {
         };
         let text = Style::new().fg(theme().text);
         let strong = text.add_modifier(Modifier::BOLD);
-        let styled: Vec<Vec<(String, Style)>> = page
-            .lines(80)
+        let styled: Vec<Vec<(String, Style)>> = page_lines(&page, 80)
             .into_iter()
             .map(|line| {
                 line.spans

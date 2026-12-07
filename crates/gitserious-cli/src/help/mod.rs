@@ -1,6 +1,7 @@
 //! Help as plain data: every word, heading, and section order of each page, read from clap.
 
 use clap::{Arg, Command};
+use gitserious_manpage::{Body, Entry, Frame, ManPage, Section};
 
 use crate::cli::root;
 
@@ -27,56 +28,9 @@ const MANUAL: &str = "Gitserious Manual";
 /// When the Overview last changed, which its footer shows.
 const DATE: &str = "2026-12-04";
 
-/// One Help page, a man page: the overview, or a command's documentation.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpDocument {
-    /// The command the page documents; the overview documents none.
-    pub topic: Option<String>,
-    pub frame: HelpFrame,
-    pub sections: Vec<HelpSection>,
-}
-
-/// What a man page's header and footer show.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpFrame {
-    /// The page and its section, as `GITSERIOUS(1)`, at both ends of the header and the end of
-    /// the footer.
-    pub title: String,
-    /// The manual's name, centered in the header.
-    pub manual: String,
-    /// The program and its version, which open the footer.
-    pub source: String,
-    /// When the page last changed, centered in the footer.
-    pub date: String,
-}
-
-/// A man-page section, none of them empty.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpSection {
-    pub heading: String,
-    pub body: HelpBody,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum HelpBody {
-    /// Lines shown as they are, never wrapped.
-    Lines(Vec<String>),
-    /// Prose, each wrapped to the page and set apart by a blank line.
-    Paragraphs(Vec<String>),
-    /// Terms set apart by a blank line, each detail indented under its term. A term narrower
-    /// than the indent shares its line with the detail.
-    Tagged(Vec<HelpEntry>),
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HelpEntry {
-    pub term: String,
-    pub detail: String,
-}
-
 /// The overview, then each command's page alphabetically.
 #[must_use]
-pub fn catalog() -> Vec<HelpDocument> {
+pub fn catalog() -> Vec<ManPage> {
     let mut root = root();
     root.build();
     let mut commands: Vec<Command> = root.get_subcommands().cloned().collect();
@@ -90,7 +44,7 @@ pub fn catalog() -> Vec<HelpDocument> {
 }
 
 /// The page that documents `topic`, or the overview for none.
-pub(crate) fn documenting(topic: Option<&str>) -> HelpDocument {
+pub(crate) fn documenting(topic: Option<&str>) -> ManPage {
     let mut catalog = catalog();
     // Clap passes only commands that exist; anything else gets the overview, which leads.
     let page = catalog
@@ -103,7 +57,7 @@ pub(crate) fn documenting(topic: Option<&str>) -> HelpDocument {
 /// The man page that documents `topic`, or the overview for none: its NAME, SYNOPSIS, COMMANDS,
 /// and OPTIONS from clap, and the rest from its manual. COMMANDS and SEE ALSO refer to each
 /// subcommand's page.
-fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
+fn page(command: &mut Command, topic: Option<String>) -> ManPage {
     let name = topic.as_ref().map_or_else(
         || "gitserious".to_owned(),
         |topic| format!("gitserious-{topic}"),
@@ -118,7 +72,7 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
     let commands = pages
         .iter()
         .zip(subcommands)
-        .map(|(page, command)| HelpEntry {
+        .map(|(page, command)| Entry {
             term: page.clone(),
             detail: format!("{}.", summary(command)),
         })
@@ -132,14 +86,14 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
         .filter(|argument| !argument.is_hide_set())
         .map(operand)
         .chain(options(command))
-        .map(|option| HelpEntry {
+        .map(|option| Entry {
             detail: format!("{}.", option.detail),
             ..option
         })
         .collect();
-    HelpDocument {
+    ManPage {
         topic,
-        frame: HelpFrame {
+        frame: Frame {
             title: format!("{}(1)", name.to_uppercase()),
             manual: MANUAL.to_owned(),
             source: format!("gitserious {}", env!("CARGO_PKG_VERSION")),
@@ -148,12 +102,12 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
         sections: sections([
             (
                 "NAME",
-                HelpBody::Paragraphs(vec![format!("{name} - {}", summary(command))]),
+                Body::Paragraphs(vec![format!("{name} - {}", summary(command))]),
             ),
             ("SYNOPSIS", usage(command)),
             (
                 "DESCRIPTION",
-                HelpBody::Paragraphs(
+                Body::Paragraphs(
                     manual
                         .description
                         .iter()
@@ -161,15 +115,15 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
                         .collect(),
                 ),
             ),
-            ("COMMANDS", HelpBody::Tagged(commands)),
-            ("OPTIONS", HelpBody::Tagged(options)),
+            ("COMMANDS", Body::Tagged(commands)),
+            ("OPTIONS", Body::Tagged(options)),
             ("EXIT STATUS", tagged(manual.exit_status)),
             ("ENVIRONMENT", tagged(manual.environment)),
             ("FILES", tagged(manual.files)),
             ("EXAMPLES", tagged(manual.examples)),
             (
                 "REPORTING BUGS",
-                HelpBody::Paragraphs(
+                Body::Paragraphs(
                     manual
                         .reporting_bugs
                         .iter()
@@ -179,7 +133,7 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
             ),
             (
                 "SEE ALSO",
-                HelpBody::Paragraphs(
+                Body::Paragraphs(
                     (!see_also.is_empty())
                         .then(|| see_also.join(", "))
                         .into_iter()
@@ -191,22 +145,22 @@ fn page(command: &mut Command, topic: Option<String>) -> HelpDocument {
 }
 
 /// The sections that have something to show, in order.
-fn sections<const N: usize>(sections: [(&str, HelpBody); N]) -> Vec<HelpSection> {
+fn sections<const N: usize>(sections: [(&str, Body); N]) -> Vec<Section> {
     sections
         .into_iter()
         .filter(|(_, body)| !body.is_empty())
-        .map(|(heading, body)| HelpSection {
+        .map(|(heading, body)| Section {
             heading: heading.to_owned(),
             body,
         })
         .collect()
 }
 
-fn tagged(entries: &[(&str, &str)]) -> HelpBody {
-    HelpBody::Tagged(
+fn tagged(entries: &[(&str, &str)]) -> Body {
+    Body::Tagged(
         entries
             .iter()
-            .map(|(term, detail)| HelpEntry {
+            .map(|(term, detail)| Entry {
                 term: (*term).to_owned(),
                 detail: (*detail).to_owned(),
             })
@@ -215,10 +169,10 @@ fn tagged(entries: &[(&str, &str)]) -> HelpBody {
 }
 
 /// Clap's usage lines, without its `Usage: ` label.
-fn usage(command: &mut Command) -> HelpBody {
+fn usage(command: &mut Command) -> Body {
     let usage = command.render_usage().to_string();
     let usage = usage.strip_prefix("Usage: ").unwrap_or(&usage);
-    HelpBody::Lines(usage.lines().map(|line| line.trim().to_owned()).collect())
+    Body::Lines(usage.lines().map(|line| line.trim().to_owned()).collect())
 }
 
 /// The command's one-line about, without the period clap keeps on an explicit one.
@@ -232,7 +186,7 @@ fn summary(command: &Command) -> String {
 
 /// A positional argument as a man page names it, as `COMMAND`, with the values it takes after
 /// its help.
-fn operand(argument: &Arg) -> HelpEntry {
+fn operand(argument: &Arg) -> Entry {
     let help = argument
         .get_help()
         .map(ToString::to_string)
@@ -248,18 +202,18 @@ fn operand(argument: &Arg) -> HelpEntry {
         Some((last, [])) => format!("{help}: {last}"),
         Some((last, rest)) => format!("{help}: {} or {last}", rest.join(", ")),
     };
-    HelpEntry {
+    Entry {
         term: argument.get_id().as_str().to_uppercase(),
         detail,
     }
 }
 
 /// The flags that are not positional or hidden.
-fn options(command: &Command) -> Vec<HelpEntry> {
+fn options(command: &Command) -> Vec<Entry> {
     command
         .get_arguments()
         .filter(|argument| !argument.is_positional() && !argument.is_hide_set())
-        .map(|argument| HelpEntry {
+        .map(|argument| Entry {
             term: flags(argument),
             detail: argument
                 .get_help()
@@ -276,18 +230,9 @@ fn flags(argument: &Arg) -> String {
     short.into_iter().chain(long).collect::<Vec<_>>().join(", ")
 }
 
-impl HelpBody {
-    fn is_empty(&self) -> bool {
-        match self {
-            Self::Lines(lines) | Self::Paragraphs(lines) => lines.is_empty(),
-            Self::Tagged(entries) => entries.is_empty(),
-        }
-    }
-}
-
 /// The page as `gitserious help` prints it, `width` columns wide.
 #[must_use]
-pub fn print(document: &HelpDocument, width: usize) -> String {
+pub fn print(document: &ManPage, width: usize) -> String {
     let room = width
         .saturating_sub(MARGIN)
         .min(MEASURE)
@@ -302,8 +247,8 @@ pub fn print(document: &HelpDocument, width: usize) -> String {
         text.push_str(&section.heading);
         text.push('\n');
         let rows: Vec<String> = match &section.body {
-            HelpBody::Lines(lines) => lines.clone(),
-            HelpBody::Paragraphs(paragraphs) => paragraphs
+            Body::Lines(lines) => lines.clone(),
+            Body::Paragraphs(paragraphs) => paragraphs
                 .iter()
                 .enumerate()
                 .flat_map(|(index, paragraph)| {
@@ -311,7 +256,7 @@ pub fn print(document: &HelpDocument, width: usize) -> String {
                     blank.into_iter().chain(wrap(paragraph, room))
                 })
                 .collect(),
-            HelpBody::Tagged(entries) => entries
+            Body::Tagged(entries) => entries
                 .iter()
                 .enumerate()
                 .flat_map(|(index, entry)| {

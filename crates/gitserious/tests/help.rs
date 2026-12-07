@@ -1,6 +1,3 @@
-/// The pages the executable gives the TUI, from the executable's own source.
-#[path = "../src/help.rs"]
-mod help;
 mod support;
 
 use std::error::Error;
@@ -8,8 +5,8 @@ use std::path::Path;
 use std::process::Output;
 
 use gitserious_cli::help::{catalog, print};
-use gitserious_tui::{HelpBody, HelpEntry, HelpPage};
-use help::help_pages;
+use gitserious_manpage::{Body, Entry, ManPage};
+use gitserious_tui::page_lines;
 use ratatui::style::Modifier;
 use support::Home;
 
@@ -278,7 +275,7 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
         help.ends_with("\n\nUse `gitserious help [COMMAND]` to read the full manual.\n"),
         "{help}"
     );
-    let rail: Vec<String> = help_pages()
+    let rail: Vec<String> = catalog()
         .into_iter()
         .filter_map(|page| page.topic)
         .collect();
@@ -297,7 +294,7 @@ fn root_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> 
 #[test]
 fn only_the_concise_help_points_to_the_help_command() -> Result<(), Box<dyn Error>> {
     let pointer = "Use `gitserious help [COMMAND]` to read the full manual.";
-    let overview = help_pages()
+    let overview = catalog()
         .into_iter()
         .find(|page| page.topic.is_none())
         .ok_or("no Overview page")?;
@@ -434,8 +431,8 @@ fn help_for_an_unknown_command_is_a_usage_error_naming_the_valid_ones() -> Resul
     Ok(())
 }
 
-fn page_text(page: &HelpPage, width: u16) -> String {
-    page.lines(width)
+fn page_text(page: &ManPage, width: u16) -> String {
+    page_lines(page, width)
         .iter()
         .map(|line| line.to_string() + "\n")
         .collect()
@@ -444,8 +441,7 @@ fn page_text(page: &HelpPage, width: u16) -> String {
 #[test]
 fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
 -> Result<(), Box<dyn Error>> {
-    let pages = help_pages();
-    let documents = catalog();
+    let pages = catalog();
     let topics: Vec<_> = pages.iter().map(|page| page.topic.as_deref()).collect();
 
     assert_eq!(
@@ -458,12 +454,12 @@ fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
             Some("init")
         ]
     );
-    for (page, document) in pages.iter().zip(&documents) {
+    for page in &pages {
         let arguments = [&["help"][..], page.topic.as_deref().as_slice()].concat();
         for width in [50, 80, 120] {
             assert_eq!(
                 page_text(page, width),
-                print(document, usize::from(width)),
+                print(page, usize::from(width)),
                 "{topics:?} at {width}",
                 topics = page.topic
             );
@@ -471,7 +467,7 @@ fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
         for width in [50, 80] {
             assert_eq!(
                 succeed_at(width, &arguments)?,
-                print(document, width),
+                print(page, width),
                 "{arguments:?} at {width}"
             );
         }
@@ -481,9 +477,8 @@ fn each_help_page_shows_what_its_help_command_prints_at_the_same_width()
 
 #[test]
 fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
-    for page in help_pages() {
-        let spans: Vec<_> = page
-            .lines(80)
+    for page in catalog() {
+        let spans: Vec<_> = page_lines(&page, 80)
             .into_iter()
             .flat_map(|line| line.spans)
             .filter(|span| !span.content.trim().is_empty())
@@ -497,9 +492,9 @@ fn help_pages_mark_headings_and_names_strong_and_leave_descriptions_plain() {
             .sections
             .iter()
             .flat_map(|section| {
-                let terms: &[HelpEntry] = match &section.body {
-                    HelpBody::Tagged(entries) => entries,
-                    HelpBody::Lines(_) | HelpBody::Paragraphs(_) => &[],
+                let terms: &[Entry] = match &section.body {
+                    Body::Tagged(entries) => entries,
+                    Body::Lines(_) | Body::Paragraphs(_) => &[],
                 };
                 std::iter::once(section.heading.as_str())
                     .chain(terms.iter().map(|entry| entry.term.as_str()))

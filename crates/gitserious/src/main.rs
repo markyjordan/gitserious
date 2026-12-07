@@ -1,4 +1,3 @@
-mod help;
 mod terminal;
 
 use std::io;
@@ -68,7 +67,7 @@ fn main() -> ExitCode {
                 &GitRepositoryInitializer,
                 &directory,
             );
-            RatatuiInteractiveUi::at(page, help::help_pages())
+            RatatuiInteractiveUi::at(page, gitserious_cli::help::catalog())
                 .run(Capabilities {
                     commit: &commit,
                     config: &config,

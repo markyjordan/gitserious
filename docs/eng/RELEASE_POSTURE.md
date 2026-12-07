@@ -179,8 +179,10 @@ upload/update/`--clobber` recovery path. GitHub provenance names the four native
 archives explicitly and also covers the source archive, installer, aggregate
 checksum index, and manifest.
 
-Stable crate publication order is `gitserious-app`, `gitserious-cli`,
-`gitserious-core`, `gitserious-fs`, then `gitserious`. A retry skips an already
+Stable crate publication follows the dependency order that
+`scripts/release/list-publishable-packages.py` prints: `gitserious-core`,
+`gitserious-app`, `gitserious-manpage`, `gitserious-cli`, `gitserious-fs`,
+`gitserious-tui`, then `gitserious`. A retry skips an already
 indexed crate only after its crates.io archive checksum is shown to match the
 locally packaged crate.
 
@@ -592,7 +594,7 @@ workflows allow GitHub-owned Actions plus the explicitly selected
 | Actions trust | Source and tap Actions are constrained to full commit SHA references and selected GitHub, zizmor, and Homebrew action owners. Workflow permissions default to read-only. | Review and deliberately admit any new third-party Action before use. |
 | Release rehearsal | [Run 31073157623](https://github.com/markyjordan/gitserious/actions/runs/31073157623) succeeded from promoted `main` commit `e76b7eb0201811d4570001c2adbd2ca422945a10`: request validation, release readiness, all four native builds and executions, aggregate `native-four`, versioned bundle assembly, exact-layout verification, and local Intel-macOS execution passed. Every publication job skipped. The run produced only Actions artifacts, and all individual and aggregate checksums verified. | No immediate release action. Repeat from `release/0.1` only after the v0.1 product scope is ready for stabilization and that branch is intentionally cut. |
 | GitHub distribution | No source tags, Releases, or published release assets exist. Candidate, crates.io, and Homebrew publication deployments remain absent. Cancelled Prepare Release run [30870110509](https://github.com/markyjordan/gitserious/actions/runs/30870110509) left one `release-branch-management` audit record but executed no steps and created no branch. | Continue normal product development. When v0.1 is feature-ready, cut `release/0.1` and choose an optional RC or direct stable path; this posture does not imply a release date. |
-| crates.io | `gitserious 0.0.0` exists; `gitserious-app`, `gitserious-cli`, `gitserious-core`, and `gitserious-fs` do not. `crates-io-release` has no secret. | Load the protected first-publication token before stable; migrate later versions to Trusted Publishing. |
+| crates.io | `gitserious 0.0.0` exists; `gitserious-app`, `gitserious-cli`, `gitserious-core`, `gitserious-fs`, and `gitserious-manpage` do not. `crates-io-release` has no secret. | Load the protected first-publication token before stable; migrate later versions to Trusted Publishing. |
 | Homebrew tap | Tap PR [#1](https://github.com/markyjordan/homebrew-tap/pull/1) is merged. Three-platform `formula-ci` is required and must be up to date with tap `main`; its ruleset has no bypass. No formula exists before the first stable release. `homebrew-tap-release` has no secret. | Load the tap-only token before stable. Replace the exit-only formula test with a meaningful functional assertion once the product exposes stable behavior. |
 
 ## Rollout and Acceptance
