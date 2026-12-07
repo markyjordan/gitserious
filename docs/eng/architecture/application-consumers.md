@@ -110,7 +110,7 @@ The executable assembles FS adapters, a standalone configuration editor, and a C
 
 Direct `initialize_project` requires a repository and returns `AlreadyInitialized` without rewriting an existing policy. Interactive `initialize` can create Git after a classified missing repository, then attempts project creation from an explicit selection. Repeated interactive creation fails without overwriting the file. These are separate preserved contracts, not one workflow yet.
 
-At `b8c03d1`, Help content was created by CLI, represented by App `HelpPage`, `HelpLine`, and `HelpSpan`, and rendered by TUI. Width-dependent rendering and strong styling belonged to presentation despite passing through App. App no longer has any Help type, so its three Help exports above no longer exist. The CLI builds each page as a `HelpDocument`, the executable maps it to the TUI's own `HelpPage` once before the TUI starts, and each adapter lays the page out itself. [The CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) records that contract.
+At `b8c03d1`, Help content was created by CLI, represented by App `HelpPage`, `HelpLine`, and `HelpSpan`, and rendered by TUI. Width-dependent rendering and strong styling belonged to presentation despite passing through App. App no longer has any Help type, so its three Help exports above no longer exist. The CLI builds each page as a `ManPage` from `gitserious-manpage`, the executable passes the pages to the TUI once before the TUI starts, and each adapter lays the page out itself. [The CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) records that contract.
 
 ## Test ownership and source coupling
 

@@ -11,6 +11,7 @@ A test lives in the crate whose code decides the result it asserts. No test reac
 | `gitserious-core` | Inline `#[cfg(test)]` modules in `src/` for value types, and `tests/*.rs` for the public API | Identifiers, taxonomies, drafts, commit rendering, and provenance | None. Every test is pure. |
 | `gitserious-app` | `src/config/library_draft/tests.rs` and inline modules in `src/config/` for private logic, and `tests/*.rs` for workflows | Use cases called through App's public functions and ports, with in-process fakes of the ports | `tests/support/mod.rs` holds one configurable `RepositoryLocator` fake. Every other fake stays in its test file. |
 | `gitserious-fs` | Inline modules in `src/` for porcelain parsers, `src/platform/xdg.rs` and `src/platform/windows.rs` for path resolution, and `tests/*.rs` for adapter contracts | Each adapter against real `git` and a real filesystem, and App's services wired to these adapters in `tests/app_services.rs` | `tests/support/mod.rs` holds the hermetic Git fixture. Temporary directories come from `tempfile`. |
+| `gitserious-manpage` | An inline module in `src/lib.rs` | That a page is plain data the CLI can hand to the TUI | None |
 | `gitserious-cli` | Inline modules in `src/cli.rs`, `src/help/mod.rs`, and `src/output.rs`, and `tests/invocation.rs` | Argument parsing, destinations, exit codes, the stream each answer goes to, and one Help page for each command | None |
 | `gitserious-tui` | Inline modules and `*_tests.rs` files in the lib target, `src/root/tests/` for the root shell, and `src/config/model_check/` for the Config model check | State, rendering on a `ratatui` `TestBackend`, and key and mouse interaction | `src/config/test_support.rs`, `src/config/library_lookup.rs`, and `src/root/tests/support.rs` |
 | `gitserious` | `tests/*.rs`, and an inline module in `src/terminal.rs` for the `GITSERIOUS_NO_TUI` values that opt out | The built binary as a process, with its help output, exit codes, terminal routing, and the files that `init`, `config`, and `commit` write | `tests/support/mod.rs` for homes and Git, and `tests/support/terminal.rs` for pseudo terminals |
@@ -28,7 +29,7 @@ Every TUI test compiles into the lib target, because the code under test is crat
 
 Every test in `crates/gitserious/tests/` that spawns the built binary does so through `support::Home`. `Home` gives every command its own `HOME` and XDG directories and a hermetic Git environment, so the binary never reads the developer's Library or Git settings. `home.rs` copies the binary under another name and spawns the copy with `Home::command_for`. `Home` also removes `GITSERIOUS_NO_TUI`, so a developer who sets it still runs the TUI tests. The Unix-only `terminal_help.rs` drives the binary in a pseudo terminal with `portable-pty` and `vt100`, and sets `GITSERIOUS_NO_TUI` itself in the tests that opt out.
 
-`tests/help.rs` includes `src/help.rs` with `#[path]`, so the help tests run the production `help_pages`. The binary crate has no lib target, so an integration test cannot import `help_pages` by its module path.
+`tests/help.rs` reads the pages from `gitserious_cli::help::catalog`, the same call `main` passes to the TUI, so the help tests run the production pages without including any of the executable's source.
 
 ## Fixture ownership
 
