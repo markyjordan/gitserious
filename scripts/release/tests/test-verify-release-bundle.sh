@@ -62,6 +62,8 @@ for target, filename in targets:
                 archive.writestr(name, content)
     else:
         members["gitserious"] = "native fixture binary\n"
+        members["man/man1/gitserious.1"] = ".TH GITSERIOUS 1\n"
+        members["man/man1/gitserious-init.1"] = ".TH GITSERIOUS-INIT 1\n"
         with tarfile.open(archive_path, "w:gz") as archive:
             for name, content in members.items():
                 add_tar_file(archive, name, content, 0o755 if name == "gitserious" else 0o644)
@@ -188,8 +190,9 @@ PY
 refresh_index
 expect_fail "a manifest for a different tag"
 
-build_fixture
-python3 - "$artifact_dir" <<'PY'
+# Replaces the Linux archive with one holding the named members, and re-records its digests.
+rewrite_linux_archive() {
+  python3 - "$artifact_dir" "$@" <<'PY'
 import hashlib
 import io
 import json
@@ -202,13 +205,7 @@ root = pathlib.Path(sys.argv[1])
 filename = "gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz"
 archive_path = root / filename
 with tarfile.open(archive_path, "w:gz") as archive:
-    for name in [
-        "LICENSE-APACHE-2.0",
-        "LICENSE-MIT",
-        "README.md",
-        "gitserious",
-        "unexpected.txt",
-    ]:
+    for name in sys.argv[2:]:
         payload = f"{name} fixture\n".encode()
         info = tarfile.TarInfo(name)
         info.size = len(payload)
@@ -224,8 +221,29 @@ manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 manifest["targets"][0]["sha256"] = digest
 manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 PY
-refresh_index
+  refresh_index
+}
+
+base_members=(LICENSE-APACHE-2.0 LICENSE-MIT README.md gitserious)
+man_pages=(man/man1/gitserious.1 man/man1/gitserious-init.1)
+
+build_fixture
+rewrite_linux_archive "${base_members[@]}" "${man_pages[@]}"
+RELEASE_TAG=v0.1.0-rc1 RELEASE_MODE=publish \
+  RELEASE_SOURCE_COMMIT="$source_commit" ARTIFACT_DIR="$artifact_dir" \
+  bash "$verifier" >/dev/null
+
+build_fixture
+rewrite_linux_archive "${base_members[@]}" "${man_pages[@]}" unexpected.txt
 expect_fail "a target archive with an unexpected member"
+
+build_fixture
+rewrite_linux_archive "${base_members[@]}"
+expect_fail "a Unix archive without its man pages"
+
+build_fixture
+rewrite_linux_archive "${base_members[@]}" "${man_pages[@]}" man/man1/gitserious-extra.1
+expect_fail "Unix archives that hold different man pages"
 
 build_fixture
 rm "$artifact_dir/install.sh"
