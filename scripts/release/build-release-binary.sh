@@ -62,6 +62,10 @@ stage_dir="$(mktemp -d)"
 trap 'rm -rf "$stage_dir"' EXIT
 cp "$binary" "$stage_dir/gitserious${binary_suffix}"
 cp README.md LICENSE-MIT LICENSE-APACHE-2.0 "$stage_dir/"
+# Windows has no man, so only the Unix archives carry the man pages.
+if [[ -z "$binary_suffix" ]]; then
+  "$CARGO" xtask build man --out "$stage_dir/man" >/dev/null
+fi
 
 mkdir -p "$output_dir"
 archive="gitserious-${target}.${archive_format}"
@@ -79,17 +83,20 @@ import zipfile
 stage = pathlib.Path(sys.argv[1])
 archive = pathlib.Path(sys.argv[2])
 archive_format = sys.argv[3]
-members = sorted(stage.iterdir(), key=lambda path: path.name)
+# Files only, by their path below the stage: the release contract has no directory members.
+members = sorted(
+    (path.relative_to(stage).as_posix(), path) for path in stage.rglob("*") if path.is_file()
+)
 
 if archive_format == "tar.gz":
     with tarfile.open(archive, "w:gz", format=tarfile.PAX_FORMAT) as handle:
-        for member in members:
-            handle.add(member, arcname=member.name)
+        for name, member in members:
+            handle.add(member, arcname=name)
 else:
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as handle:
-        for member in members:
-            info = zipfile.ZipInfo.from_file(member, arcname=member.name)
-            if member.name == "gitserious.exe":
+        for name, member in members:
+            info = zipfile.ZipInfo.from_file(member, arcname=name)
+            if name == "gitserious.exe":
                 info.external_attr = (0o755 & 0xFFFF) << 16
             with member.open("rb") as source:
                 handle.writestr(info, source.read(), compress_type=zipfile.ZIP_DEFLATED)

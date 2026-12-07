@@ -50,6 +50,23 @@ gitserious --version
 For pinned versions and verifying downloads, see
 [the release posture](./docs/eng/RELEASE_POSTURE.md#script-installation).
 
+### Man pages
+
+Homebrew installs the man pages, so `man gitserious` and
+`man gitserious-commit` work right away. The macOS and Linux release archives
+carry them in `man/man1`. To install them from an extracted archive:
+
+```shell
+install -d ~/.local/share/man/man1
+install -m 644 man/man1/*.1 ~/.local/share/man/man1
+```
+
+The shell installer and `cargo install` install only the binary. From a clone
+of this repository, `cargo xtask build man --out ~/.local/share/man` writes the
+pages there instead. If `man` does not find them, add `~/.local/share/man` to
+`MANPATH`. `gitserious help` shows the same pages everywhere, with or without
+them.
+
 ## Quickstart
 
 ## Documentation

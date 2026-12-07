@@ -23,6 +23,13 @@ if [[ "${1:-}" == --version ]]; then
   printf 'cargo %s\n' "$FIXTURE_RUST_PIN"
   exit 0
 fi
+if [[ "${1:-}" == xtask ]]; then
+  [[ "$2 $3 $4" == "build man --out" ]] || exit 2
+  mkdir -p "$5/man1"
+  printf '.TH GITSERIOUS 1\n' >"$5/man1/gitserious.1"
+  printf '.TH GITSERIOUS-INIT 1\n' >"$5/man1/gitserious-init.1"
+  exit 0
+fi
 target=""
 while (($#)); do
   if [[ "$1" == --target ]]; then
@@ -71,8 +78,8 @@ for archive in \
   )
 done
 
-tar -tzf "$repo/out/gitserious-x86_64-unknown-linux-gnu.tar.gz" | sort >"$fixture_dir/tar-files"
-expected_tar=$'LICENSE-APACHE-2.0\nLICENSE-MIT\nREADME.md\ngitserious'
+tar -tzf "$repo/out/gitserious-x86_64-unknown-linux-gnu.tar.gz" | LC_ALL=C sort >"$fixture_dir/tar-files"
+expected_tar=$'LICENSE-APACHE-2.0\nLICENSE-MIT\nREADME.md\ngitserious\nman/man1/gitserious-init.1\nman/man1/gitserious.1'
 [[ "$(cat "$fixture_dir/tar-files")" == "$expected_tar" ]] || {
   echo "Unix archive layout is incorrect." >&2
   exit 1

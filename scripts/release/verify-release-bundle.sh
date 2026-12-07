@@ -78,6 +78,9 @@ archive_members = {
     "LICENSE-MIT",
     "README.md",
 }
+# Unix archives also hold the man pages: the overview and one page per command.
+man_page_pattern = re.compile(r"^man/man1/gitserious(-[a-z]+)?\.1$")
+unix_man_pages = None
 digest_pattern = re.compile(r"^[0-9a-f]{64}$")
 checksum_pattern = re.compile(r"^([0-9a-f]{64}) [ *]([^/]+)$")
 tag_pattern = re.compile(r"^v([0-9]+)\.([0-9]+)\.([0-9]+)(?:-rc[1-9][0-9]*)?$")
@@ -271,6 +274,13 @@ for position, (target, filename) in enumerate(target_contract):
             executable = next((member for member in members if member.name == "gitserious"), None)
             if executable is None or executable.mode & 0o111 == 0:
                 fail(f"{filename} does not contain an executable gitserious binary")
+            man_pages = {name for name in names if man_page_pattern.match(name)}
+            if "man/man1/gitserious.1" not in man_pages:
+                fail(f"{filename} does not contain the gitserious(1) man page")
+            if unix_man_pages is not None and man_pages != unix_man_pages:
+                fail(f"{filename} holds different man pages than the other Unix archives")
+            unix_man_pages = man_pages
+            expected_members |= man_pages
     if len(names) != len(set(names)) or set(names) != expected_members:
         fail(f"{filename} archive layout does not match the release contract: {sorted(names)}")
 
