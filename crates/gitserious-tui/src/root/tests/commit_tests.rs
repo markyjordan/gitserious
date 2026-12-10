@@ -583,16 +583,11 @@ fn ctrl_g_leaves_for_the_tree_and_returns_to_the_same_field_and_cursor()
     assert!(!root.commit.modal(), "the tree is the page, not a popup");
     let terminal = draw(&mut root)?;
     let text = rendered(&terminal);
-    for row in ["Staged (2)", "Unstaged (1)", "M README.md"] {
+    for row in ["Staged  2", "Unstaged  1", "M README.md"] {
         assert!(text.contains(row), "{row}\n{text}");
     }
-    assert!(
-        shows_row(&terminal, "[ctrl+g] back to feat: retry sooner"),
-        "{text}"
-    );
-    let footer = footer(&terminal);
-    assert!(footer.starts_with(" ↑/↓ move  ←/→ tree  "), "{footer}");
-    assert!(!footer.contains("EDIT"), "{footer}");
+    assert!(shows_staging(&terminal), "{text}");
+    assert!(!text.contains("EDIT"), "{text}");
 
     root.handle_event(key(KeyCode::Char('x')), of(&Ready));
     assert_eq!(root.handle_event(control_g(), of(&Ready)), None);
@@ -627,11 +622,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     }
     assert!(!root.commit.editing());
     let terminal = draw(&mut root)?;
-    assert!(
-        shows_row(&terminal, "[ctrl+g] back to fix"),
-        "{}",
-        rendered(&terminal)
-    );
+    assert!(shows_staging(&terminal), "{}", rendered(&terminal));
     root.handle_event(control_g(), of(&Ready));
     assert!(footer(&draw(&mut root)?).starts_with("  SELECT  enter choose  "));
     root.handle_event(key(KeyCode::Enter), of(&Ready));
@@ -646,10 +637,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
         !root.commit.has_pending_review(),
         "a message kept for staging is not a failed review"
     );
-    assert!(shows_row(
-        &draw(&mut root)?,
-        "[ctrl+g] back to feat: open the commit page"
-    ));
+    assert!(shows_staging(&draw(&mut root)?));
     root.handle_event(control_g(), of(&Ready));
     assert!(footer(&draw(&mut root)?).starts_with("  EDIT  enter commit  "));
     assert_eq!(
@@ -673,10 +661,12 @@ fn a_rejected_review_waits_behind_a_message_kept_for_staging()
     }
     assert!(root.commit.has_pending_review());
     let page = draw(&mut root)?;
+    let text = rendered(&page);
+    assert!(shows_staging(&page), "{text}");
+    assert!(text.contains("  o result  "), "{text}");
     assert!(
-        shows_row(&page, "[ctrl+g] back to feat: second try  [o] result"),
-        "{}",
-        rendered(&page)
+        shows_row(&page, " Commit failed: hook rejected"),
+        "the status row shows the notice in place of the path\n{text}"
     );
     assert_eq!(
         palette(&root),

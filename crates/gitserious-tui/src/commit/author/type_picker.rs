@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 
-use super::components::selection_panel::{INSET, SelectionPanel, tab_style, visible_offset};
+use super::components::selection_panel::{INSET, SelectionPanel, rule, tab_style, visible_offset};
 use super::state::{AuthoringSession, CatalogTab};
 use crate::commit::truncate;
 use crate::theme::theme;
@@ -30,13 +30,10 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
         ..area
     };
     let surface = SelectionPanel::draw(frame, panel);
-    let [_, taxonomies, rule, list, _] =
+    let [_, taxonomies, rule_row, list, _] =
         Layout::vertical(panel_rows(list_height).map(Constraint::Length)).areas(surface.content());
     render_catalog_tabs(frame, taxonomies, session);
-    frame.render_widget(
-        Paragraph::new("─".repeat(usize::from(rule.width))).style(Style::new().fg(theme().rule)),
-        rule,
-    );
+    rule(frame, rule_row);
     let rows = usize::from(list.height);
     // A taller list scrolls back up first, so it never shows blank rows below the last type.
     let offset = visible_offset(

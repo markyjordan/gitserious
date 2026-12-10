@@ -1,5 +1,5 @@
 mod citation_picker;
-mod components;
+pub(super) mod components;
 mod composer;
 mod render;
 mod review;

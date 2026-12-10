@@ -1,11 +1,11 @@
 //! How a selection panel looks: a band with its text inset from the edges, a
-//! selected row highlighted from edge to edge, and tabs. Each picker decides
-//! where its panel goes, what its rows say, and what choosing one does.
+//! rule, a selected row highlighted from edge to edge, and tabs. Each owner
+//! decides where its panel goes, what its rows say, and what choosing one does.
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
-use ratatui::widgets::Block;
+use ratatui::widgets::{Block, Paragraph};
 
 use crate::theme::{popup_selected_style, theme};
 
@@ -47,6 +47,13 @@ impl SelectionPanel {
         frame.render_widget(Block::default().style(popup_selected_style()), self.row(y));
         popup_selected_style()
     }
+}
+
+pub(crate) fn rule(frame: &mut Frame<'_>, area: Rect) {
+    frame.render_widget(
+        Paragraph::new("─".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
+        area,
+    );
 }
 
 /// A tab's label: bold and underlined when active, dim otherwise.

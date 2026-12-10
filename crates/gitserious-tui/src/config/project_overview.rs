@@ -4,7 +4,8 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use super::{content_padding, library_header};
+use super::content_padding;
+use crate::shared::paths::{home_relative, keep_end};
 use crate::theme::{popup_selected_style, theme};
 use gitserious_app::ProjectSnapshot;
 
@@ -54,7 +55,7 @@ pub(super) fn render_header(
         .file_name()
         .unwrap_or(root.as_os_str())
         .to_string_lossy();
-    let name = library_header::keep_end(&name, width.saturating_sub(badge.chars().count() + 1));
+    let name = keep_end(&name, width.saturating_sub(badge.chars().count() + 1));
     let gap = width.saturating_sub(Span::raw(&name).width() + badge.chars().count());
     let title = Line::from(vec![
         Span::styled(
@@ -68,7 +69,7 @@ pub(super) fn render_header(
         Paragraph::new(title),
         Rect::new(area.x + 1, area.y, area.width.saturating_sub(2), 1),
     );
-    let path = library_header::keep_end(&library_header::home_relative(root, home), width);
+    let path = keep_end(&home_relative(root, home), width);
     frame.render_widget(
         Paragraph::new(path).style(Style::new().fg(theme().dim)),
         Rect::new(area.x + 1, area.y + 1, area.width.saturating_sub(2), 1),

@@ -459,6 +459,14 @@ pub(super) fn shows_row(terminal: &Terminal<TestBackend>, text: &str) -> bool {
     rendered(terminal).lines().any(|row| row.trim_end() == text)
 }
 
+pub(super) fn shows_staging(terminal: &Terminal<TestBackend>) -> bool {
+    let page = rendered(terminal);
+    page.lines().any(|row| row.starts_with("  STAGE  "))
+        && page.contains("  ctrl+g back")
+        && !page.contains("Repository:")
+        && !page.contains('[')
+}
+
 /// Writes a feat commit on the Commit page the way a user does, from the overview to
 /// its review.
 pub(super) fn review_a_commit(root: &mut Root) {
