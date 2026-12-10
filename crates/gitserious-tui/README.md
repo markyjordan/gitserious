@@ -106,7 +106,8 @@ Ctrl+G opens a read-only view of the staged changes; Esc returns to the draft.
 In the type picker, and in a Review that has nothing staged, `s` returns to the
 page to stage files: the picker closes, and the review waits as a retained one
 that Enter resumes.
-The footer leads with an orange EDIT badge and the step's keys, and ends with
+The footer leads with a SELECT badge in the type picker, or an orange EDIT
+badge once a type is chosen, then the step's keys, and ends with
 `tab nav bar`. The editor takes every key except Tab and Shift+Tab, so `q`,
 `/`, and Esc reach it. Tab and nav bar clicks still switch sections, and the
 draft is still there on return. The draft is saved as it changes to
