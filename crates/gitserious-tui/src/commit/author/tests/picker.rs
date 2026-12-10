@@ -101,11 +101,11 @@ fn the_picker_never_draws_the_typing_note_or_a_tab_hint() -> Result<(), Box<dyn 
 #[test]
 fn the_selection_stays_visible_when_the_list_is_taller_than_the_panel() -> Result<(), Box<dyn Error>>
 {
-    let mut session = AuthoringSession::new(built_in_commit_types(), None);
+    let mut session = AuthoringSession::new(&more_types_than_the_smallest_picker_shows()?, None);
     let shown = |session: &mut AuthoringSession| -> Result<Vec<String>, Box<dyn Error>> {
         let buffer = rendered_buffer(session, 100, 18)?;
         let selected = session.definition().id().to_string();
-        let rows = picker_rows(&buffer, 100, 4..14);
+        let rows = picker_rows(&buffer, 100, 4..16);
         let row = rows
             .iter()
             .position(|row| row.split_whitespace().next() == Some(selected.as_str()))
@@ -122,28 +122,29 @@ fn the_selection_stays_visible_when_the_list_is_taller_than_the_panel() -> Resul
     };
     let top = [
         "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
+        "revert", "lint",
     ];
     assert_eq!(shown(&mut session)?, top);
     press(&mut session, KeyCode::Up);
     assert_eq!(
         shown(&mut session)?,
         [
-            "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style", "revert"
+            "refactor", "perf", "test", "docs", "chore", "build", "ci", "style", "revert", "lint",
+            "deps", "release"
         ]
     );
     press(&mut session, KeyCode::Down);
     assert_eq!(shown(&mut session)?, top);
     press(&mut session, KeyCode::Up);
-    assert_eq!(shown(&mut session)?[0], "fix");
+    assert_eq!(shown(&mut session)?[0], "refactor");
     press(&mut session, KeyCode::Up);
     assert_eq!(
         shown(&mut session)?[0],
-        "fix",
+        "refactor",
         "moving up inside the view does not scroll"
     );
     Ok(())
 }
-
 #[test]
 fn clicking_a_taxonomy_or_a_type_row_selects_it() -> Result<(), Box<dyn Error>> {
     let mut session = AuthoringSession::with_context(super::super::built_in_context()?);
@@ -181,27 +182,24 @@ fn clicking_a_taxonomy_or_a_type_row_selects_it() -> Result<(), Box<dyn Error>> 
 }
 
 #[test]
-fn type_rows_align_keys_and_properties_and_highlight_the_selection() -> Result<(), Box<dyn Error>> {
+fn type_rows_show_descriptions_and_highlight_the_selection() -> Result<(), Box<dyn Error>> {
     let mut session = AuthoringSession::new(built_in_commit_types(), None);
     press(&mut session, KeyCode::Down);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
     assert!(reversed_positions(&buffer, 100, 30).is_empty());
     assert_eq!(row_text(&buffer, 100, 1).trim_end(), "");
 
-    for (x, y) in [(0, 1), (99, 1), (0, 17), (99, 17)] {
+    let panel_rows = (0..30)
+        .filter(|y| [theme().band, theme().cursor].contains(&buffer[(0, *y)].bg))
+        .collect::<Vec<_>>();
+    assert_eq!(panel_rows, (1..16).collect::<Vec<_>>(), "15 panel rows");
+    for (x, y) in [(0, 1), (99, 1), (0, 15), (99, 15)] {
         assert_eq!(buffer[(x, y)].bg, theme().band, "panel at ({x}, {y})");
-    }
-    for (x, y) in [(0, 0), (99, 0), (0, 18), (99, 18)] {
-        assert_ne!(
-            buffer[(x, y)].bg,
-            theme().band,
-            "outside the panel at ({x}, {y})"
-        );
     }
 
     assert_eq!(find_ascii(&buffer, 100, 30, "feat"), Some((2, 4)));
     assert_eq!(
-        find_ascii(&buffer, 100, 30, "intent · decision"),
+        find_ascii(&buffer, 100, 30, "An addition or expansion of capability."),
         Some((14, 4))
     );
     assert_eq!(
@@ -215,19 +213,79 @@ fn type_rows_align_keys_and_properties_and_highlight_the_selection() -> Result<(
 
     assert_eq!(
         row_text(&buffer, 100, 5).trim_end(),
-        "  fix         cause · decision · constraints"
+        "  fix         A causal correction of an observed failure or incorrect behavior."
     );
     for column in 0..100 {
         let cell = &buffer[(column, 5)];
         assert_eq!((cell.fg, cell.bg), (theme().ground, theme().cursor));
+        assert!(cell.modifier.contains(Modifier::BOLD), "bold at {column}");
     }
-    let detail = find_ascii(&buffer, 100, 30, "A causal correction").ok_or("missing detail")?;
-    assert_eq!(detail, (14, 16));
-    assert_eq!(buffer[(2, 16)].symbol(), "f");
-    assert!(buffer[(2, 16)].modifier.contains(Modifier::BOLD));
     Ok(())
 }
 
+#[test]
+fn every_shipped_description_shows_in_full_at_100_columns() -> Result<(), Box<dyn Error>> {
+    let mut session = AuthoringSession::with_context(super::super::built_in_context()?);
+    for taxonomy in built_in_taxonomies() {
+        assert_eq!(
+            session.taxonomy().ok_or("missing taxonomy")?.id(),
+            taxonomy.id()
+        );
+        let buffer = rendered_buffer(&mut session, 100, 30)?;
+        let rows = picker_rows(&buffer, 100, 4..28);
+        for (row, definition) in rows.iter().zip(taxonomy.commit_types()) {
+            let (key, description) = row.split_once(' ').ok_or("missing description")?;
+            assert_eq!(key, definition.id().as_str());
+            assert_eq!(description.trim_start(), definition.description());
+        }
+        assert_eq!(rows[taxonomy.commit_types().len()], "");
+        press(&mut session, KeyCode::Right);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_description_longer_than_its_room_ends_in_an_ellipsis() -> Result<(), Box<dyn Error>> {
+    let mut session = AuthoringSession::with_context(super::super::built_in_context()?);
+    press(&mut session, KeyCode::Right);
+    press(&mut session, KeyCode::Down);
+    let buffer = rendered_buffer(&mut session, 80, 30)?;
+    let description = session.definition().description();
+    assert_eq!(session.definition().id().as_str(), "data");
+    assert_eq!(description.chars().count(), 75);
+    assert_eq!(
+        row_text(&buffer, 80, 5),
+        format!("  data          {}…  ", &description[..61]),
+        "62 columns of room after the 14-column key"
+    );
+    for column in 0..80 {
+        assert_eq!(
+            buffer[(column, 5)].bg,
+            theme().cursor,
+            "selected at {column}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn the_cut_is_measured_in_display_width() -> Result<(), Box<dyn Error>> {
+    let wide = CommitTypeDefinition::new(
+        Some(SchemaVersion::V1),
+        CommitTypeId::new("wide")?,
+        "幅".repeat(50),
+        vec![property("reason", PropertyRequirement::Required)?],
+    )?;
+    let mut session = AuthoringSession::new(&[wide], None);
+    let buffer = rendered_buffer(&mut session, 100, 30)?;
+    assert_eq!(find_ascii(&buffer, 100, 30, "幅"), Some((10, 4)));
+    assert_eq!(find_ascii(&buffer, 100, 30, "…"), Some((96, 4)));
+    assert_eq!(
+        row_text(&buffer, 100, 4).trim_end().chars().last(),
+        Some('…')
+    );
+    Ok(())
+}
 #[test]
 fn the_panel_spans_the_width_with_a_rule_under_the_tabs() -> Result<(), Box<dyn Error>> {
     for width in [66, 100] {
@@ -282,33 +340,44 @@ fn type_picker_renders_the_complete_effective_conventional_catalog() -> Result<(
     let mut session = AuthoringSession::new(definitions, None);
     let buffer = rendered_buffer(&mut session, 120, 30)?;
     for (index, definition) in definitions.iter().enumerate() {
-        let properties = definition
-            .properties()
-            .iter()
-            .map(|property| property.key().to_string())
-            .collect::<Vec<_>>()
-            .join(" · ");
         assert_eq!(
             row_text(&buffer, 120, 4 + u16::try_from(index)?).trim_end(),
-            format!("  {:<12}{properties}", definition.id().as_str())
+            format!(
+                "  {:<12}{}",
+                definition.id().as_str(),
+                definition.description()
+            )
         );
     }
     Ok(())
 }
-
 #[test]
 fn a_taller_terminal_scrolls_the_type_list_back_to_fill_it() -> Result<(), Box<dyn Error>> {
-    let mut session = AuthoringSession::new(built_in_commit_types(), None);
+    let mut session = AuthoringSession::new(&more_types_than_the_smallest_picker_shows()?, None);
     press(&mut session, KeyCode::Up);
     let short = rendered_buffer(&mut session, 100, 18)?;
     assert_eq!(
         picker_rows(&short, 100, 4..5)[0].split_whitespace().next(),
-        Some("fix")
+        Some("refactor")
     );
     let tall = rendered_buffer(&mut session, 100, 30)?;
-    let rows = picker_rows(&tall, 100, 4..15);
+    let rows = picker_rows(&tall, 100, 4..18);
     assert_eq!(rows[0].split_whitespace().next(), Some("feat"));
-    assert_eq!(rows[10].split_whitespace().next(), Some("revert"));
+    assert_eq!(rows[13].split_whitespace().next(), Some("release"));
     assert_eq!(session.type_offset, 0);
     Ok(())
+}
+
+fn more_types_than_the_smallest_picker_shows() -> Result<Vec<CommitTypeDefinition>, Box<dyn Error>>
+{
+    let mut definitions = built_in_commit_types().to_vec();
+    for id in ["lint", "deps", "release"] {
+        definitions.push(CommitTypeDefinition::new(
+            Some(SchemaVersion::V1),
+            CommitTypeId::new(id)?,
+            format!("A {id} change."),
+            vec![property("reason", PropertyRequirement::Required)?],
+        )?);
+    }
+    Ok(definitions)
 }
