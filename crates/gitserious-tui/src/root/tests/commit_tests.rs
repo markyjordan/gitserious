@@ -48,7 +48,6 @@ fn opening_commit_with_changes_staged_opens_the_type_picker()
     assert!(opened.commit.editing());
     let text = rendered(&draw(&mut opened)?);
     assert!(text.contains("enter choose"), "{text}");
-    assert!(text.contains("2 staged"), "{text}");
     Ok(())
 }
 
@@ -265,6 +264,73 @@ fn repeated_rejections_remain_resumable_until_a_successful_retry() {
     assert!(root.commit.editing());
 }
 
+fn assert_ground_gap(terminal: &Terminal<TestBackend>) {
+    let text = rendered(terminal);
+    let buffer = terminal.backend().buffer();
+    for column in 0..buffer.area.width {
+        let cell = &buffer[(column, 1)];
+        assert_eq!(cell.symbol(), " ", "row 1 is blank\n{text}");
+        assert_eq!(cell.bg, theme().ground, "row 1 is ground\n{text}");
+    }
+    assert!(
+        !text
+            .lines()
+            .any(|row| row.chars().all(|symbol| symbol == '─')),
+        "no full-width rule\n{text}"
+    );
+    assert!(!text.contains("ctrl+g change"), "{text}");
+}
+
+#[test]
+fn every_authoring_stage_starts_on_row_2_under_a_ground_row()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut root = editing("retry sooner");
+    let terminal = draw(&mut root)?;
+    assert_ground_gap(&terminal);
+    let text = rendered(&terminal);
+    assert_eq!(row_of(&text, "feat: retry sooner"), Some(2), "{text}");
+    assert_eq!(
+        row_of(&text, "to go"),
+        Some(28),
+        "the composer's document spans rows 2 to 27\n{text}"
+    );
+
+    assert_eq!(root.handle_event(key(KeyCode::Down), of(&Ready)), None);
+    assert_eq!(root.handle_event(key(KeyCode::Char('@')), of(&Ready)), None);
+    let terminal = draw(&mut root)?;
+    let text = rendered(&terminal);
+    assert!(text.contains("Type to filter files"), "{text}");
+    assert_ground_gap(&terminal);
+
+    let mut root = editing("retry sooner");
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Ready)), None);
+    let terminal = draw(&mut root)?;
+    let text = rendered(&terminal);
+    assert!(text.contains("Discard this draft"), "{text}");
+    assert_ground_gap(&terminal);
+
+    let mut root = on_commit_page(&Ready);
+    review_a_commit(&mut root);
+    assert_ground_gap(&draw(&mut root)?);
+    Ok(())
+}
+
+#[test]
+fn the_editor_is_too_small_under_19_rows_at_100_columns() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut root = on_commit_page(&Ready);
+    assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
+    for (height, too_small) in [(19, false), (18, true)] {
+        let mut terminal = Terminal::new(TestBackend::new(100, height))?;
+        terminal.draw(|frame| root.render(frame))?;
+        let text = rendered(&terminal);
+        assert_eq!(text.contains("esc/q to cancel"), too_small, "{text}");
+        assert_eq!(text.contains("feat"), !too_small, "{text}");
+        assert_ground_gap(&terminal);
+    }
+    Ok(())
+}
+
 /// A root on Commit with the editor open on a feat draft whose description is `subject`.
 fn editing(subject: &str) -> Root {
     let mut root = on_commit_page(&Ready);
@@ -279,7 +345,7 @@ fn editing(subject: &str) -> Root {
 }
 
 #[test]
-fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_select_badge()
+fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = on_commit_page(&Ready);
     assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
@@ -289,13 +355,10 @@ fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_select_ba
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
     assert!(rows[0].contains("Home  Commit  Config  Help"), "{text}");
-    assert!(
-        rows[1].starts_with(" 2 staged  src/net/retry.rs · tests/retry.rs"),
-        "{text}"
-    );
-    assert!(rows[1].trim_end().ends_with("ctrl+g change"), "{text}");
-    assert!(!rows[1].contains("README.md"), "only staged paths");
-    assert!(rows[2].chars().all(|symbol| symbol == '─'), "{text}");
+    assert_ground_gap(&terminal);
+    assert!(rows[2].trim().is_empty(), "{text}");
+    assert_eq!(terminal.backend().buffer()[(0, 2)].bg, theme().band);
+    assert!(rows[3].trim_start().starts_with("conventional"), "{text}");
     assert!(!text.contains("Commit / "), "no breadcrumb takeover");
     assert!(
         text.contains("feat"),
@@ -353,9 +416,9 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
         let rows: Vec<_> = text.lines().collect();
-        assert!(rows[3].trim_end().is_empty(), "{text}");
-        assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
-        assert_eq!(terminal.backend().buffer()[(1, 3)].bg, theme().band);
+        assert!(rows[2].trim_end().is_empty(), "{text}");
+        assert!(rows[3].trim_start().starts_with("conventional"), "{text}");
+        assert_eq!(terminal.backend().buffer()[(1, 2)].bg, theme().band);
         assert!(!text.contains("(scope): description"), "{text}");
         for (offset, kind) in [
             "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
@@ -365,7 +428,7 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
         .enumerate()
         {
             assert!(
-                rows[6 + offset].trim_start().starts_with(kind),
+                rows[5 + offset].trim_start().starts_with(kind),
                 "{kind} at {width}x{height}\n{text}"
             );
         }
@@ -418,9 +481,8 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     let terminal = draw(&mut root)?;
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
-    assert!(rows[1].starts_with(" 2 staged"), "{text}");
-    assert!(rows[1].trim_end().ends_with("ctrl+g change"), "{text}");
-    assert!(rows[3].starts_with(" feat: open the commit page"), "{text}");
+    assert_ground_gap(&terminal);
+    assert!(rows[2].starts_with(" feat: open the commit page"), "{text}");
     assert!(!text.contains("Gitserious-"), "{text}");
     let commit = rows
         .iter()

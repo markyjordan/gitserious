@@ -364,9 +364,6 @@ fn executable_commands_select_the_initial_page_without_authoring_or_git_writes()
         let mut session = Session::spawn(&command, Streams::Terminal)?;
         session
             .wait_for(|screen| active_page(screen, page) && screen.contents().contains(content))?;
-        if page == "Commit" {
-            assert!(session.contents().contains("1 staged  staged-file"));
-        }
         for other in ["Home", "Commit", "Config", "Help"] {
             assert_eq!(active_page(session.screen(), other), other == page);
         }

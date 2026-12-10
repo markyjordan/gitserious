@@ -13,16 +13,15 @@ use gitserious_app::{
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind,
 };
-use ratatui::layout::{Constraint, Layout, Margin, Rect};
-use ratatui::style::{Modifier, Style};
-use ratatui::text::{Line, Span};
+use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::style::Style;
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::shared::paths::path_lines;
 use crate::shared::work_tree::guidance;
-use crate::theme::{FooterBadge, command_hints, frame_style, theme};
+use crate::theme::{FooterBadge, command_hints};
 
 /// The project policy file at the repository root.
 const POLICY_FILE: &str = "gitserious.toml";
@@ -30,7 +29,7 @@ const POLICY_FILE: &str = "gitserious.toml";
 #[cfg(test)]
 pub(crate) use author::built_in_context;
 use author::{AuthoringOutcome, AuthoringSession, Stage};
-use status_tree::{StatusTree, in_group};
+use status_tree::StatusTree;
 
 /// What Commit asks the root to do.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -717,21 +716,8 @@ impl CommitView {
 
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect) {
         if let Some(Authoring::Editing(session)) = &mut self.authoring {
-            let [header, rule, editor] = Layout::vertical([
-                Constraint::Length(1),
-                Constraint::Length(1),
-                Constraint::Min(1),
-            ])
-            .areas(area);
-            render_staged_header(
-                frame,
-                header.inner(Margin::new(1, 0)),
-                self.snapshot.as_ref(),
-            );
-            frame.render_widget(
-                Paragraph::new("─".repeat(usize::from(rule.width))).style(frame_style()),
-                rule,
-            );
+            let [_, editor] =
+                Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
             author::render(
                 frame,
                 editor,
@@ -870,46 +856,6 @@ fn commit_target(snapshot: Option<&RepositoryStatus>) -> String {
     }
 }
 
-/// `N staged  path · path` on the left, cut to fit, and the staged view's key on the right.
-fn render_staged_header(frame: &mut Frame<'_>, area: Rect, snapshot: Option<&RepositoryStatus>) {
-    let key = Line::from(vec![
-        Span::styled(
-            "ctrl+g",
-            Style::new().fg(theme().text).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(" change", Style::new().fg(theme().dim)),
-    ]);
-    let key_width = u16::try_from(key.width()).unwrap_or(u16::MAX);
-    let staged: Vec<_> = snapshot
-        .map(|snapshot| {
-            snapshot
-                .entries
-                .iter()
-                .filter(|entry| in_group(entry, 0))
-                .map(|entry| visible(&entry.path.to_string_lossy()))
-                .collect()
-        })
-        .unwrap_or_default();
-    let count = format!("{} staged", staged.len());
-    let room = usize::from(area.width.saturating_sub(key_width.saturating_add(2)))
-        .saturating_sub(count.width() + 2);
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled(
-                count,
-                Style::new().fg(theme().text).add_modifier(Modifier::BOLD),
-            ),
-            Span::raw("  "),
-            Span::styled(
-                truncate(&staged.join(" · "), room),
-                Style::new().fg(theme().dim),
-            ),
-        ])),
-        area,
-    );
-    frame.render_widget(Paragraph::new(key).right_aligned(), area);
-}
-
 /// `text` cut to `width` columns, ending in an ellipsis when cut.
 fn truncate(text: &str, width: usize) -> String {
     if text.width() <= width {
@@ -935,39 +881,9 @@ mod tests {
     use super::*;
     use crate::theme::navigation_key_style;
     use gitserious_app::{GitOperation, RepositoryRoot, StatusEntry};
+    use ratatui::style::Modifier;
     use ratatui::{Terminal, backend::TestBackend};
     use std::path::Path;
-
-    #[test]
-    fn a_long_staged_list_is_cut_to_keep_the_staged_view_key_visible()
-    -> Result<(), Box<dyn std::error::Error>> {
-        let entry = |path: &str| StatusEntry {
-            path: path.into(),
-            original_path: None,
-            index: 'M',
-            worktree: '.',
-            untracked: false,
-            conflicted: false,
-            submodule: "N...".into(),
-        };
-        let snapshot = RepositoryStatus {
-            root: RepositoryRoot::new(std::env::temp_dir())?,
-            branch: BranchState::Named("main".into()),
-            entries: vec![entry("src/net/retry.rs"), entry("tests/retry.rs")],
-            operation: None,
-        };
-        let mut terminal = Terminal::new(TestBackend::new(40, 1))?;
-        terminal.draw(|frame| render_staged_header(frame, frame.area(), Some(&snapshot)))?;
-        let row: String = terminal
-            .backend()
-            .buffer()
-            .content()
-            .iter()
-            .map(ratatui::buffer::Cell::symbol)
-            .collect();
-        assert_eq!(row, "2 staged  src/net/retry.…  ctrl+g change");
-        Ok(())
-    }
 
     #[test]
     fn review_names_an_operation_then_conflicts_then_an_empty_index()
