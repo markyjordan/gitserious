@@ -13,8 +13,6 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::widgets::ListState;
 
-pub(super) use render::staged_lines;
-
 use super::visible;
 
 #[derive(Clone)]

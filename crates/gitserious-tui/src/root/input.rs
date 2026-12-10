@@ -146,7 +146,7 @@ impl Root {
                         return self.execute(Action::Home(request), capabilities);
                     }
                     Section::Commit => {
-                        let request = self.commit.key(key.code)?;
+                        let request = self.commit.key(*key)?;
                         return self.execute(Action::Commit(request), capabilities);
                     }
                     Section::Help => self.help.key(*key),

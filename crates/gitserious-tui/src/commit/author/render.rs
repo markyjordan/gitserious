@@ -72,6 +72,8 @@ pub(crate) fn render(
     }
 }
 
+pub(crate) const STAGE: (&str, &str) = ("ctrl+g", "stage");
+
 /// The footer keys of the stage on screen.
 pub(crate) fn hints(session: &AuthoringSession) -> Vec<(&'static str, &'static str)> {
     if session.citation_picker.is_some() && session.stage == Stage::Compose {
@@ -87,16 +89,19 @@ pub(crate) fn hints(session: &AuthoringSession) -> Vec<(&'static str, &'static s
             ("enter", "choose"),
             ("↑/↓", "move"),
             ("←/→", "taxonomy"),
+            STAGE,
             ("esc", "back"),
         ],
         Stage::Compose => vec![
             ("ctrl+s", "review"),
             ("ctrl+t", "type"),
             ("↑/↓", "move"),
+            STAGE,
             ("esc", "back"),
         ],
         Stage::Review => vec![
             ("enter", "commit"),
+            STAGE,
             ("esc", "keep editing"),
             ("↑/↓", "scroll"),
         ],

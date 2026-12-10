@@ -1,12 +1,8 @@
-use std::collections::BTreeSet;
-
-use gitserious_app::RepositoryStatus;
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::text::Line;
 use ratatui::widgets::{Block, List, ListItem};
 
-use super::{StatusTree, group_rows};
+use super::StatusTree;
 use crate::theme::{block_title, frame_style, navigation_key_style, section_heading_style};
 
 impl StatusTree {
@@ -37,18 +33,4 @@ impl StatusTree {
             &mut self.list,
         );
     }
-}
-
-/// The staged group with every directory open, for the staged popup.
-pub(in crate::commit) fn staged_lines(snapshot: &RepositoryStatus) -> Vec<Line<'static>> {
-    group_rows(snapshot, 0, &BTreeSet::new())
-        .into_iter()
-        .map(|row| {
-            if row.directory.is_none() && row.detail.is_empty() {
-                Line::styled(row.label, section_heading_style())
-            } else {
-                Line::from(row.label)
-            }
-        })
-        .collect()
 }

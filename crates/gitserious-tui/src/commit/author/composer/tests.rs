@@ -281,6 +281,7 @@ fn a_conditional_needs_no_decision_and_an_empty_one_is_left_out_of_the_message()
             ("ctrl+s", "review"),
             ("ctrl+t", "type"),
             ("↑/↓", "move"),
+            ("ctrl+g", "stage"),
             ("esc", "back"),
         ]
     );

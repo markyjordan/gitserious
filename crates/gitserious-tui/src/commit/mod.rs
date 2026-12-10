@@ -11,7 +11,7 @@ use gitserious_app::{
     RepositoryStatus, SavedDraft, SubmitError,
 };
 use ratatui::crossterm::event::{
-    Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
+    Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind,
 };
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Modifier, Style};
@@ -41,6 +41,7 @@ pub(crate) enum CommitRequest {
     Author,
     /// Reopen the failed commit's review.
     Resume,
+    BackToMessage,
     /// Hand the approved commit to Git, which needs the terminal.
     Submit,
     /// Stage every change to tracked files.
@@ -83,13 +84,23 @@ impl Setup {
     }
 }
 
-/// A read-only popup over the page.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Popup {
-    /// The last Git result.
-    Result,
-    /// What the commit being written will contain.
-    Staged,
+enum Authoring {
+    Editing(AuthoringSession),
+    Staging(AuthoringSession),
+}
+
+impl Authoring {
+    const fn session(&self) -> &AuthoringSession {
+        match self {
+            Self::Editing(session) | Self::Staging(session) => session,
+        }
+    }
+
+    fn into_session(self) -> AuthoringSession {
+        match self {
+            Self::Editing(session) | Self::Staging(session) => session,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -98,14 +109,13 @@ pub(crate) struct CommitView {
     blocker: Option<String>,
     notice: String,
     /// The commit being written, kept while other pages are open.
-    authoring: Option<AuthoringSession>,
+    authoring: Option<Authoring>,
     /// The approved commit, from review until Git answers.
     approved: Option<AuthoredCommit>,
     /// The session of a reviewed commit Git rejected, kept so its review can resume.
     pending: Option<AuthoringSession>,
     tree: StatusTree,
-    /// The open popup and its scroll offset.
-    popup: Option<(Popup, u16)>,
+    result_scroll: Option<u16>,
     /// Whether the workspace can write the index, read at each refresh.
     can_stage: bool,
     /// Whether `gitserious.toml` exists but does not load, so `e` opens it.
@@ -136,13 +146,19 @@ struct Drafts {
 }
 
 impl CommitView {
-    /// Turns `code` into a request, after moving through the tree itself.
-    pub(crate) fn key(&mut self, code: KeyCode) -> Option<CommitRequest> {
-        match code {
+    /// Turns `key` into a request, after moving through the tree itself.
+    pub(crate) fn key(&mut self, key: KeyEvent) -> Option<CommitRequest> {
+        match key.code {
             KeyCode::Char('r') => return Some(CommitRequest::Refresh),
             KeyCode::Char('o') if !self.notice.is_empty() => {
                 return Some(CommitRequest::ShowResult);
             }
+            KeyCode::Char('g')
+                if key.modifiers.contains(KeyModifiers::CONTROL) && self.kept().is_some() =>
+            {
+                return Some(CommitRequest::BackToMessage);
+            }
+            KeyCode::Enter | KeyCode::Char('c') if self.kept().is_some() => return None,
             KeyCode::Enter if self.has_pending_review() => return Some(CommitRequest::Resume),
             KeyCode::Enter if self.blocker.is_none() && self.drafts.offered.is_some() => {
                 return Some(CommitRequest::ResumeDraft);
@@ -159,7 +175,7 @@ impl CommitView {
                 return Some(CommitRequest::ToggleFile);
             }
             KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right => {
-                self.tree.key(code, self.snapshot.as_ref())
+                self.tree.key(key.code, self.snapshot.as_ref())
             }
             _ => {}
         }
@@ -168,11 +184,21 @@ impl CommitView {
 
     /// Whether the editor is open, taking every key but tab and shift+tab.
     pub(crate) fn editing(&self) -> bool {
-        self.authoring.is_some()
+        matches!(self.authoring, Some(Authoring::Editing(_)))
+    }
+
+    fn kept(&self) -> Option<&AuthoringSession> {
+        match &self.authoring {
+            Some(Authoring::Staging(session)) => Some(session),
+            Some(Authoring::Editing(_)) | None => None,
+        }
     }
 
     pub(crate) fn footer_badge(&self) -> Option<FooterBadge> {
-        self.authoring.as_ref().map(|session| match session.stage {
+        let Some(Authoring::Editing(session)) = &self.authoring else {
+            return None;
+        };
+        Some(match session.stage {
             Stage::SelectType => FooterBadge::Select,
             Stage::Compose | Stage::Review | Stage::Confirm => FooterBadge::Edit,
         })
@@ -180,23 +206,7 @@ impl CommitView {
 
     /// Hands `event` to the open editor, or a click to the tree.
     pub(crate) fn event(&mut self, event: Event) -> Option<CommitRequest> {
-        if let Event::Key(key) = event
-            && key.kind == KeyEventKind::Press
-            && key.code == KeyCode::Char('s')
-            && key.modifiers.is_empty()
-            && self.editor_opens_staging()
-        {
-            // Nothing is written in the picker; a review waits as a retained one.
-            let session = self.authoring.take();
-            if session
-                .as_ref()
-                .is_some_and(|session| session.stage == Stage::Review)
-            {
-                self.pending = session;
-            }
-            return None;
-        }
-        let Some(session) = &mut self.authoring else {
+        let Some(Authoring::Editing(session)) = &mut self.authoring else {
             if let Event::Mouse(mouse) = event
                 && mouse.kind == MouseEventKind::Down(MouseButton::Left)
             {
@@ -207,8 +217,12 @@ impl CommitView {
         if let Event::Key(key) = event
             && key.code == KeyCode::Char('g')
             && key.modifiers.contains(KeyModifiers::CONTROL)
+            && author::hints(session).contains(&author::STAGE)
         {
-            self.popup = Some((Popup::Staged, 0));
+            self.authoring = self
+                .authoring
+                .take()
+                .map(|authoring| Authoring::Staging(authoring.into_session()));
             return None;
         }
         match session.handle_event(event)? {
@@ -237,14 +251,21 @@ impl CommitView {
                 self.notice.clear();
                 self.refresh(commit);
             }
-            CommitRequest::ShowResult => self.popup = Some((Popup::Result, 0)),
+            CommitRequest::ShowResult => self.result_scroll = Some(0),
             CommitRequest::Author => {
                 self.refresh(commit);
                 self.author(commit);
             }
             CommitRequest::Resume => {
                 self.refresh(commit);
-                self.authoring = self.pending.take();
+                self.authoring = self.pending.take().map(Authoring::Editing);
+            }
+            CommitRequest::BackToMessage => {
+                self.refresh(commit);
+                self.authoring = self
+                    .authoring
+                    .take()
+                    .map(|authoring| Authoring::Editing(authoring.into_session()));
             }
             CommitRequest::ResumeDraft => {
                 self.refresh(commit);
@@ -256,7 +277,7 @@ impl CommitView {
                     Ok(mut session) => {
                         session.set_citation_paths(commit.cite_paths());
                         session.set_citation_commits(commit.cite_commits());
-                        self.authoring = Some(session);
+                        self.authoring = Some(Authoring::Editing(session));
                         self.drafts.written = Some((saved, Instant::now()));
                         self.drafts.owned = true;
                     }
@@ -314,24 +335,6 @@ impl CommitView {
             .filter(|file| self.can_stage && !file.conflicted)
     }
 
-    /// Whether `s` leaves the editor for staging: from the type picker, or from a review
-    /// with nothing staged.
-    fn editor_opens_staging(&self) -> bool {
-        let Some(session) = &self.authoring else {
-            return false;
-        };
-        self.can_stage
-            && match session.stage {
-                Stage::SelectType => true,
-                Stage::Review => self.snapshot.as_ref().is_some_and(|snapshot| {
-                    snapshot.foreign_commit_operation().is_none()
-                        && snapshot.conflicted_paths().is_empty()
-                        && !snapshot.has_staged_changes()
-                }),
-                Stage::Compose | Stage::Confirm => false,
-            }
-    }
-
     /// Opens the editor at launch when the index already holds a commit, as `enter` would,
     /// unless a saved draft waits to be resumed.
     pub(crate) fn launch(&mut self, commit: &dyn CommitWorkspace) {
@@ -355,7 +358,7 @@ impl CommitView {
                 let mut session = AuthoringSession::with_context(context);
                 session.set_citation_paths(commit.cite_paths());
                 session.set_citation_commits(commit.cite_commits());
-                self.authoring = Some(session);
+                self.authoring = Some(Authoring::Editing(session));
             }
             Err(error) => self.blocker = Some(error),
         }
@@ -365,7 +368,11 @@ impl CommitView {
     /// unless `now` asks for it. It deletes the draft once its session ends without a commit,
     /// or when the session discards what it wrote to choose another type.
     pub(crate) fn persist(&mut self, commit: &dyn CommitWorkspace, now: bool) {
-        let session = self.authoring.as_ref().or(self.pending.as_ref());
+        let session = self
+            .authoring
+            .as_ref()
+            .map(Authoring::session)
+            .or(self.pending.as_ref());
         let draft = session.and_then(AuthoringSession::saved_draft);
         let discarded =
             std::mem::take(&mut self.drafts.ended) || (session.is_some() && draft.is_none());
@@ -428,17 +435,20 @@ impl CommitView {
         if !self.notice.is_empty() {
             commands.push(("View last Git result", CommitRequest::ShowResult));
         }
-        if self.blocker.is_none() {
+        let kept = self.kept().is_some();
+        if self.blocker.is_none() && !kept {
             commands.push(("Start commit", CommitRequest::Author));
-        } else if let Some(setup) = self.setup {
+        } else if self.blocker.is_some()
+            && let Some(setup) = self.setup
+        {
             commands.push((setup.command(), CommitRequest::Initialize));
         }
         if self.can_edit_policy {
             commands.push(("Edit gitserious.toml", CommitRequest::EditPolicy));
         }
-        if self.has_pending_review() {
+        if self.has_pending_review() && !kept {
             commands.push(("Resume review", CommitRequest::Resume));
-        } else if self.blocker.is_none() && self.drafts.offered.is_some() {
+        } else if self.blocker.is_none() && self.drafts.offered.is_some() && !kept {
             commands.push(("Resume saved draft", CommitRequest::ResumeDraft));
         }
         if self.stages_tracked() {
@@ -455,7 +465,7 @@ impl CommitView {
     }
 
     pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        let Some(session) = &self.authoring else {
+        let Some(Authoring::Editing(session)) = &self.authoring else {
             let mut hints = vec![("↑/↓", "move"), ("←/→", "tree")];
             match self.toggled_file() {
                 Some(file) if file.staged => hints.push(("space", "unstage")),
@@ -471,15 +481,7 @@ impl CommitView {
             hints.push(("r", "refresh"));
             return hints;
         };
-        let mut hints = author::hints(session);
-        if self.editor_opens_staging() {
-            let back = hints
-                .iter()
-                .position(|(key, _)| *key == "esc")
-                .unwrap_or(hints.len());
-            hints.insert(back, ("s", "stage files"));
-        }
-        hints
+        author::hints(session)
     }
 
     #[cfg(test)]
@@ -509,16 +511,16 @@ impl CommitView {
 
     /// Whether a popup is open and takes every event.
     pub(crate) fn modal(&self) -> bool {
-        self.popup.is_some()
+        self.result_scroll.is_some()
     }
 
     pub(crate) fn modal_event(&mut self, event: &Event) {
-        let Some((_, scroll)) = &mut self.popup else {
+        let Some(scroll) = &mut self.result_scroll else {
             return;
         };
         if let Event::Key(key) = event {
             match key.code {
-                KeyCode::Esc | KeyCode::Enter => self.popup = None,
+                KeyCode::Esc | KeyCode::Enter => self.result_scroll = None,
                 KeyCode::Up => *scroll = scroll.saturating_sub(1),
                 KeyCode::Down => *scroll = scroll.saturating_add(1),
                 KeyCode::PageUp => *scroll = scroll.saturating_sub(10),
@@ -530,21 +532,12 @@ impl CommitView {
 
     /// Draws the open popup inside the frame the root draws.
     pub(crate) fn render_modal(&mut self, frame: &mut Frame<'_>, inner: Rect) {
-        let Some((popup, scroll)) = &mut self.popup else {
+        let Some(scroll) = &mut self.result_scroll else {
             return;
         };
         let [text, footer] =
             Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(inner);
-        let paragraph = match popup {
-            Popup::Result => Paragraph::new(self.notice.as_str()),
-            Popup::Staged => Paragraph::new(
-                self.snapshot
-                    .as_ref()
-                    .map(status_tree::staged_lines)
-                    .unwrap_or_default(),
-            ),
-        }
-        .wrap(Wrap { trim: false });
+        let paragraph = Paragraph::new(self.notice.as_str()).wrap(Wrap { trim: false });
         let maximum = paragraph
             .line_count(text.width)
             .saturating_sub(usize::from(text.height));
@@ -640,7 +633,7 @@ impl CommitView {
                 || self
                     .authoring
                     .as_ref()
-                    .is_some_and(|session| session.composer.dirty()))
+                    .is_some_and(|authoring| authoring.session().composer.dirty()))
     }
 
     /// Opens `gitserious.toml` in Git's editor with the terminal restored, then checks it again.
@@ -678,7 +671,7 @@ impl CommitView {
         commit: &dyn CommitWorkspace,
         result: Result<CommitOutput, SubmitError>,
     ) {
-        let session = self.authoring.take();
+        let session = self.authoring.take().map(Authoring::into_session);
         let authored = self.approved.take();
         match result {
             Ok(output) => {
@@ -708,7 +701,7 @@ impl CommitView {
             ) => {
                 if let (Some(mut session), Some(authored)) = (session, authored) {
                     session.reopen_review(&authored);
-                    self.authoring = Some(session);
+                    self.authoring = Some(Authoring::Editing(session));
                 }
             }
             Err(error) => {
@@ -723,7 +716,7 @@ impl CommitView {
     }
 
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect) {
-        if let Some(session) = &mut self.authoring {
+        if let Some(Authoring::Editing(session)) = &mut self.authoring {
             let [header, rule, editor] = Layout::vertical([
                 Constraint::Length(1),
                 Constraint::Length(1),
@@ -757,7 +750,12 @@ impl CommitView {
         .areas(area);
         frame.render_widget(Paragraph::new(summary_lines.join("\n")), summary);
         self.tree.render(frame, tree);
-        let action = if self.has_pending_review() && self.blocker.is_none() {
+        let back = self
+            .kept()
+            .map(|session| format!("[ctrl+g] back to {}", visible(&session.subject_line())));
+        let action = if let Some(back) = &back {
+            back.as_str()
+        } else if self.has_pending_review() && self.blocker.is_none() {
             "[c] start new commit  [enter] resume review"
         } else if self.has_pending_review() {
             "[enter] resume review"
@@ -782,10 +780,14 @@ impl CommitView {
         let detail = if self.notice.is_empty() {
             self.blocker.as_ref().map_or_else(
                 || {
-                    self.drafts.offered.as_ref().map_or_else(
-                        || self.tree.detail().map_or_else(String::new, str::to_owned),
-                        saved_draft_line,
-                    )
+                    self.drafts
+                        .offered
+                        .as_ref()
+                        .filter(|_| back.is_none())
+                        .map_or_else(
+                            || self.tree.detail().map_or_else(String::new, str::to_owned),
+                            saved_draft_line,
+                        )
                 },
                 |blocker| self.guidance.clone().unwrap_or_else(|| blocker.clone()),
             )
@@ -1081,7 +1083,7 @@ mod tests {
     }
 
     fn press(view: &mut CommitView, code: KeyCode) {
-        assert_eq!(view.key(code), None, "{code:?} stays in the tree");
+        assert_eq!(view.key(code.into()), None, "{code:?} stays in the tree");
     }
 
     fn click(view: &mut CommitView, column: u16, row: u16) {

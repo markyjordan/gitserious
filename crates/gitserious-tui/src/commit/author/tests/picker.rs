@@ -91,6 +91,7 @@ fn the_picker_never_draws_the_typing_note_or_a_tab_hint() -> Result<(), Box<dyn 
                 ("enter", "choose"),
                 ("↑/↓", "move"),
                 ("←/→", "taxonomy"),
+                ("ctrl+g", "stage"),
                 ("esc", "back"),
             ]
         );

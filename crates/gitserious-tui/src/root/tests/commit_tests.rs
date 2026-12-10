@@ -278,12 +278,6 @@ fn editing(subject: &str) -> Root {
     root
 }
 
-fn draw(root: &mut Root) -> Result<Terminal<TestBackend>, Box<dyn std::error::Error>> {
-    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
-    terminal.draw(|frame| root.render(frame))?;
-    Ok(terminal)
-}
-
 #[test]
 fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_select_badge()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -310,7 +304,9 @@ fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_select_ba
 
     let footer = footer(&terminal);
     assert!(
-        footer.starts_with("  SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  esc back  "),
+        footer.starts_with(
+            "  SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
+        ),
         "{footer}"
     );
     assert!(footer.trim_end().ends_with("tab nav bar"), "{footer}");
@@ -385,7 +381,7 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
 }
 
 #[test]
-fn a_conditional_card_keeps_the_one_row_footer_at_80_columns()
+fn a_conditional_card_keeps_every_footer_key_at_80_columns()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     for _ in 0..3 {
@@ -395,11 +391,12 @@ fn a_conditional_card_keeps_the_one_row_footer_at_80_columns()
     terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
-    let footer = rows[rows.len() - 1];
+    let footer = rows[rows.len() - 2..].join("\n");
     for key in [
         "ctrl+s review",
         "ctrl+t type",
         "↑/↓ move",
+        "ctrl+g stage",
         "esc back",
         "tab nav bar",
         " EDIT ",
@@ -434,7 +431,7 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     assert!(rows[commit - 2].contains("reviewed decision"), "{text}");
     let footer = footer(&terminal);
     assert!(
-        footer.starts_with("  EDIT  enter commit  esc keep editing  ↑/↓ scroll  "),
+        footer.starts_with("  EDIT  enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
         "{footer}"
     );
     assert!(!footer.contains("cancel"), "{footer}");
@@ -508,28 +505,128 @@ fn keys_the_root_claims_elsewhere_reach_the_editor() -> Result<(), Box<dyn std::
 }
 
 #[test]
-fn ctrl_g_shows_what_is_staged_and_esc_returns_to_the_draft()
+fn ctrl_g_leaves_for_the_tree_and_returns_to_the_same_field_and_cursor()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut root = editing("look before committing");
-    let control_g = Event::Key(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL));
-    assert_eq!(root.handle_event(control_g, of(&Ready)), None);
-    assert!(root.commit.modal());
+    let mut root = editing("retry sooner");
+    for event in [
+        key(KeyCode::Down),
+        Event::Paste("abcd".into()),
+        key(KeyCode::Left),
+        key(KeyCode::Left),
+        control_g(),
+    ] {
+        assert_eq!(root.handle_event(event, of(&Ready)), None);
+    }
+    assert!(!root.commit.editing());
+    assert!(!root.commit.modal(), "the tree is the page, not a popup");
+    let terminal = draw(&mut root)?;
+    let text = rendered(&terminal);
+    for row in ["Staged (2)", "Unstaged (1)", "M README.md"] {
+        assert!(text.contains(row), "{row}\n{text}");
+    }
+    assert!(
+        shows_row(&terminal, "[ctrl+g] back to feat: retry sooner"),
+        "{text}"
+    );
+    let footer = footer(&terminal);
+    assert!(footer.starts_with(" ↑/↓ move  ←/→ tree  "), "{footer}");
+    assert!(!footer.contains("EDIT"), "{footer}");
 
-    let text = rendered(&draw(&mut root)?);
-    assert!(text.contains("Staged (2)"), "{text}");
-    assert!(text.contains("retry.rs"), "{text}");
-    assert!(!text.contains("Unstaged"), "{text}");
-    assert!(!text.contains("README.md"), "{text}");
-
-    root.handle_event(key(KeyCode::Tab), of(&Ready));
     root.handle_event(key(KeyCode::Char('x')), of(&Ready));
-    assert_eq!(root.section, Section::Commit, "the staged view holds focus");
-    root.handle_event(key(KeyCode::Esc), of(&Ready));
-    assert!(!root.commit.modal());
+    assert_eq!(root.handle_event(control_g(), of(&Ready)), None);
     assert!(root.commit.editing());
+    root.handle_event(key(KeyCode::Char('X')), of(&Ready));
     let text = rendered(&draw(&mut root)?);
-    assert!(text.contains("look before committing"), "{text}");
-    assert!(!text.contains("look before committingx"), "{text}");
+    let row = row_of(&text, "abXcd").ok_or_else(|| format!("missing abXcd\n{text}"))?;
+    assert!(
+        text.lines()
+            .nth(row - 1)
+            .is_some_and(|above| above.contains("intent:")),
+        "{text}"
+    );
+    assert!(text.contains("feat: retry sooner "), "{text}");
+
+    root.handle_event(key(KeyCode::Char('@')), of(&Ready));
+    assert!(!root.commit.hints().contains(&("ctrl+g", "stage")));
+    root.handle_event(control_g(), of(&Ready));
+    assert!(
+        root.commit.editing(),
+        "ctrl+g is not offered over the citation list"
+    );
+    Ok(())
+}
+
+#[test]
+fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut root = on_commit_page(&Ready);
+    for event in [key(KeyCode::Enter), key(KeyCode::Down), control_g()] {
+        assert_eq!(root.handle_event(event, of(&Ready)), None);
+    }
+    assert!(!root.commit.editing());
+    let terminal = draw(&mut root)?;
+    assert!(
+        shows_row(&terminal, "[ctrl+g] back to fix"),
+        "{}",
+        rendered(&terminal)
+    );
+    root.handle_event(control_g(), of(&Ready));
+    assert!(footer(&draw(&mut root)?).starts_with("  SELECT  enter choose  "));
+    root.handle_event(key(KeyCode::Enter), of(&Ready));
+    let text = rendered(&draw(&mut root)?);
+    assert!(text.contains("fix(scope): description"), "{text}");
+
+    let mut root = on_commit_page(&Ready);
+    review_a_commit(&mut root);
+    root.handle_event(control_g(), of(&Ready));
+    assert!(!root.commit.editing());
+    assert!(
+        !root.commit.has_pending_review(),
+        "a message kept for staging is not a failed review"
+    );
+    assert!(shows_row(
+        &draw(&mut root)?,
+        "[ctrl+g] back to feat: open the commit page"
+    ));
+    root.handle_event(control_g(), of(&Ready));
+    assert!(footer(&draw(&mut root)?).starts_with("  EDIT  enter commit  "));
+    assert_eq!(
+        root.handle_event(key(KeyCode::Enter), of(&Ready)),
+        Some(Action::Commit(CommitRequest::Submit))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_rejected_review_waits_behind_a_message_kept_for_staging()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut root = rejected_review_with(&Ready);
+    for event in [
+        key(KeyCode::Char('c')),
+        key(KeyCode::Enter),
+        Event::Paste(": second try".into()),
+        control_g(),
+    ] {
+        assert_eq!(root.handle_event(event, of(&Ready)), None);
+    }
+    assert!(root.commit.has_pending_review());
+    let page = draw(&mut root)?;
+    assert!(
+        shows_row(&page, "[ctrl+g] back to feat: second try  [o] result"),
+        "{}",
+        rendered(&page)
+    );
+    assert_eq!(
+        palette(&root),
+        listing(&["Refresh repository", "View last Git result"])
+    );
+
+    assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
+    assert!(!root.commit.editing(), "enter resumes nothing");
+    root.handle_event(control_g(), of(&Ready));
+    assert!(root.commit.editing());
+    assert!(root.commit.has_pending_review());
+    assert!(rendered(&draw(&mut root)?).contains("feat: second try"));
     Ok(())
 }
 
