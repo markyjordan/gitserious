@@ -1,11 +1,10 @@
-//! Keys and pastes the composer takes: editing, moving between rows and
-//! fields, and answering a conditional property.
+//! Keys and pastes the composer takes: editing, and moving between rows and
+//! fields.
 
-use gitserious_core::ConditionalApplicability;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use tui_textarea::{CursorMove, Input, Key, TextArea};
 
-use super::{FieldRequirementState, MessageComposer, MessageFieldId, layout, value};
+use super::{MessageComposer, MessageFieldId, layout};
 
 impl MessageComposer {
     /// Edits or moves through the focused field.
@@ -40,36 +39,12 @@ impl MessageComposer {
         self.edit(|area| area.insert_str(text));
     }
 
-    /// Answers whether the focused conditional property applies. Saying it
-    /// does not clears the field, which ctrl+u undoes.
-    pub(crate) fn decide(&mut self, decision: ConditionalApplicability) {
-        let focus = self.focus;
-        let Some(field) = self.field_mut(focus) else {
-            return;
-        };
-        let FieldRequirementState::Conditional(answer) = &mut field.requirement else {
-            return;
-        };
-        *answer = Some(decision);
-        if decision == ConditionalApplicability::DoesNotApply {
-            field.body.clear();
-        }
-        self.feedback.retain(|feedback| feedback.field != focus);
-    }
-
     fn edit(&mut self, change: impl FnOnce(&mut TextArea<'static>) -> bool) {
         let focus = self.focus;
         if !change(self.text_mut(focus)) {
             return;
         }
         self.feedback.retain(|feedback| feedback.field != focus);
-        // Writing in a conditional field answers that it applies.
-        if let Some(field) = self.field_mut(focus)
-            && let FieldRequirementState::Conditional(answer) = &mut field.requirement
-            && value(&field.body).is_some()
-        {
-            *answer = Some(ConditionalApplicability::Applies);
-        }
     }
 
     fn move_vertically(&mut self, down: bool) {

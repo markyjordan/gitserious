@@ -36,8 +36,7 @@ pub use property::{
     PropertyRequirement, PropertyValue,
 };
 pub use property_validation::{
-    ConditionalApplicability, PropertyResponse, PropertyValidationIssue,
-    PropertyValidationIssueKind, ValidationSeverity,
+    PropertyResponse, PropertyValidationIssue, PropertyValidationIssueKind, ValidationSeverity,
 };
 pub use schema_version::SchemaVersion;
 pub use taxonomy_provenance::CommitProvenance;

@@ -2,10 +2,9 @@ use std::error::Error;
 
 use gitserious_core::{
     CommitDraft, CommitSubject, CommitTypeDefinition, CommitTypeId, CommitValidationError,
-    ConditionId, ConditionalApplicability, Description, PropertyCondition, PropertyDefinition,
-    PropertyKey, PropertyRequirement, PropertyResponse, PropertyValidationIssueKind, PropertyValue,
-    SchemaVersion, Taxonomy, TaxonomyError, TaxonomyId, TaxonomyVersion, built_in_commit_types,
-    validate_commit_draft,
+    ConditionId, Description, PropertyCondition, PropertyDefinition, PropertyKey,
+    PropertyRequirement, PropertyResponse, PropertyValidationIssueKind, PropertyValue,
+    SchemaVersion, Taxonomy, TaxonomyError, TaxonomyId, TaxonomyVersion, validate_commit_draft,
 };
 
 fn commit_type(
@@ -140,14 +139,9 @@ fn requirement_validation_reports_errors_and_recommendations_from_the_schema()
     assert!(!report.errors().is_empty());
     assert_eq!(
         report.errors(),
-        [
-            CommitValidationError::MissingRequired(PropertyKey::new("required")?),
-            CommitValidationError::PropertyResponse(
-                PropertyValidationIssueKind::MissingConditionalDecision(PropertyKey::new(
-                    "conditional"
-                )?)
-            ),
-        ]
+        [CommitValidationError::MissingRequired(PropertyKey::new(
+            "required"
+        )?)]
     );
     assert_eq!(report.warnings().len(), 1);
     assert_eq!(
@@ -161,63 +155,12 @@ fn requirement_validation_reports_errors_and_recommendations_from_the_schema()
             PropertyResponse::new(
                 PropertyKey::new("required")?,
                 Some(PropertyValue::new("value")?),
-                None,
             ),
-            PropertyResponse::new(
-                PropertyKey::new("conditional")?,
-                None,
-                Some(ConditionalApplicability::DoesNotApply),
-            ),
+            PropertyResponse::new(PropertyKey::new("conditional")?, None),
         ],
     )?;
     let report = validate_commit_draft(&definition, &answered);
     assert!(report.errors().is_empty());
     assert_eq!(report.warnings().len(), 1);
-    Ok(())
-}
-
-#[test]
-fn conditional_contradictions_are_blocking() -> Result<(), Box<dyn Error>> {
-    let feat = built_in_commit_types()
-        .iter()
-        .find(|definition| definition.id().as_str() == "feat")
-        .ok_or("conventional has no feat")?;
-    let responses = vec![
-        PropertyResponse::new(
-            PropertyKey::new("intent")?,
-            Some(PropertyValue::new("one")?),
-            Some(ConditionalApplicability::Applies),
-        ),
-        PropertyResponse::new(
-            PropertyKey::new("constraints")?,
-            Some(PropertyValue::new("constraint")?),
-            Some(ConditionalApplicability::DoesNotApply),
-        ),
-        PropertyResponse::new(PropertyKey::new("unknown")?, None, None),
-    ];
-
-    let report = validate_commit_draft(feat, &draft("feat", responses)?);
-
-    assert!(!report.errors().is_empty());
-    let errors = report.errors();
-    assert!(errors.iter().any(|error| matches!(
-        error,
-        CommitValidationError::PropertyResponse(
-            PropertyValidationIssueKind::UnexpectedConditionalDecision(_)
-        )
-    )));
-    assert!(errors.iter().any(|error| matches!(
-        error,
-        CommitValidationError::PropertyResponse(
-            PropertyValidationIssueKind::ValueForNonApplicableProperty(_)
-        )
-    )));
-    assert!(errors.iter().any(|error| matches!(
-        error,
-        CommitValidationError::UnknownProperty(_)
-            | CommitValidationError::PropertyResponse(
-                PropertyValidationIssueKind::UnknownProperty(_)
-            )
-    )));
     Ok(())
 }

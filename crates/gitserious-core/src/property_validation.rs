@@ -3,36 +3,18 @@ use std::fmt::{self, Display, Formatter};
 
 use crate::{PropertyDefinition, PropertyKey, PropertyRequirement, PropertyValue};
 
-/// An author's applicability decision for a conditional property.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ConditionalApplicability {
-    /// The property condition holds for this change.
-    Applies,
-    /// The property condition does not hold for this change.
-    DoesNotApply,
-}
-
 /// One durable-property response supplied to taxonomy-driven validation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PropertyResponse {
     key: PropertyKey,
     value: Option<PropertyValue>,
-    applicability: Option<ConditionalApplicability>,
 }
 
 impl PropertyResponse {
-    /// Creates a response. Cross-field consistency is reported by validation.
+    /// Creates a response. Schema requirements are reported by validation.
     #[must_use]
-    pub const fn new(
-        key: PropertyKey,
-        value: Option<PropertyValue>,
-        applicability: Option<ConditionalApplicability>,
-    ) -> Self {
-        Self {
-            key,
-            value,
-            applicability,
-        }
+    pub const fn new(key: PropertyKey, value: Option<PropertyValue>) -> Self {
+        Self { key, value }
     }
 
     /// Returns the durable-property key.
@@ -45,12 +27,6 @@ impl PropertyResponse {
     #[must_use]
     pub const fn value(&self) -> Option<&PropertyValue> {
         self.value.as_ref()
-    }
-
-    /// Returns the explicit conditional decision, when supplied.
-    #[must_use]
-    pub const fn applicability(&self) -> Option<ConditionalApplicability> {
-        self.applicability
     }
 }
 
@@ -95,14 +71,6 @@ pub enum PropertyValidationIssueKind {
     MissingRequired(PropertyKey),
     /// A recommended value is absent.
     MissingRecommended(PropertyKey),
-    /// A conditional property has no explicit applicability decision.
-    MissingConditionalDecision(PropertyKey),
-    /// An applicable conditional property has no value.
-    MissingApplicableValue(PropertyKey),
-    /// A non-applicable conditional property carries a value.
-    ValueForNonApplicableProperty(PropertyKey),
-    /// A nonconditional property carries a conditional decision.
-    UnexpectedConditionalDecision(PropertyKey),
 }
 
 /// All ordered issues derived from validating property responses.
@@ -133,22 +101,13 @@ pub(crate) fn validate_property_definitions(
             );
             continue;
         }
-        let Some(property) = properties
+        if !properties
             .iter()
-            .find(|property| property.key() == response.key())
-        else {
-            error(
-                &mut issues,
-                PropertyValidationIssueKind::UnknownProperty(response.key().clone()),
-            );
-            continue;
-        };
-        if !matches!(property.requirement(), PropertyRequirement::Conditional(_))
-            && response.applicability().is_some()
+            .any(|property| property.key() == response.key())
         {
             error(
                 &mut issues,
-                PropertyValidationIssueKind::UnexpectedConditionalDecision(response.key().clone()),
+                PropertyValidationIssueKind::UnknownProperty(response.key().clone()),
             );
         }
     }
@@ -169,33 +128,10 @@ pub(crate) fn validate_property_definitions(
                     kind: PropertyValidationIssueKind::MissingRecommended(property.key().clone()),
                 });
             }
-            PropertyRequirement::Conditional(_) => match response.and_then(|value| {
-                value
-                    .applicability()
-                    .map(|applicability| (applicability, value.value().is_some()))
-            }) {
-                None => error(
-                    &mut issues,
-                    PropertyValidationIssueKind::MissingConditionalDecision(property.key().clone()),
-                ),
-                Some((ConditionalApplicability::Applies, false)) => error(
-                    &mut issues,
-                    PropertyValidationIssueKind::MissingApplicableValue(property.key().clone()),
-                ),
-                Some((ConditionalApplicability::DoesNotApply, true)) => error(
-                    &mut issues,
-                    PropertyValidationIssueKind::ValueForNonApplicableProperty(
-                        property.key().clone(),
-                    ),
-                ),
-                Some(
-                    (ConditionalApplicability::Applies, true)
-                    | (ConditionalApplicability::DoesNotApply, false),
-                ) => {}
-            },
             PropertyRequirement::Required
             | PropertyRequirement::Recommended
-            | PropertyRequirement::Optional => {}
+            | PropertyRequirement::Optional
+            | PropertyRequirement::Conditional(_) => {}
         }
     }
 
@@ -224,20 +160,6 @@ impl Display for PropertyValidationIssueKind {
                 formatter,
                 "consider completing recommended property \"{key}\""
             ),
-            Self::MissingConditionalDecision(key) => write!(
-                formatter,
-                "choose whether conditional property \"{key}\" applies"
-            ),
-            Self::MissingApplicableValue(key) => {
-                write!(formatter, "complete applicable property \"{key}\"")
-            }
-            Self::ValueForNonApplicableProperty(key) => write!(
-                formatter,
-                "remove the value for non-applicable property \"{key}\""
-            ),
-            Self::UnexpectedConditionalDecision(key) => {
-                write!(formatter, "property \"{key}\" is not conditional")
-            }
         }
     }
 }

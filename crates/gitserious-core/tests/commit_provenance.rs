@@ -3,9 +3,9 @@ use std::fmt::Write;
 
 use gitserious_core::{
     CommitDraft, CommitProvenance, CommitScope, CommitSubject, CommitTypeDefinition, CommitTypeId,
-    CommitValidationError, ConditionalApplicability, Description, Fingerprint, PropertyDefinition,
-    PropertyKey, PropertyRequirement, PropertyResponse, PropertyValue, SchemaVersion, Taxonomy,
-    TaxonomyId, TaxonomyVersion, built_in_taxonomies, validate_commit_draft,
+    CommitValidationError, Description, Fingerprint, PropertyDefinition, PropertyKey,
+    PropertyRequirement, PropertyResponse, PropertyValue, SchemaVersion, Taxonomy, TaxonomyId,
+    TaxonomyVersion, built_in_taxonomies, validate_commit_draft,
     validate_commit_draft_with_provenance,
 };
 use unicode_width::UnicodeWidthStr;
@@ -44,7 +44,6 @@ fn draft(required: Option<(&str, &str)>) -> Result<CommitDraft, Box<dyn Error>> 
             Ok(PropertyResponse::new(
                 PropertyKey::new(key)?,
                 Some(PropertyValue::new(text)?),
-                None,
             ))
         })
         .transpose()?
@@ -189,42 +188,28 @@ fn empty_schemas_render_header_and_provenance_without_empty_properties() -> Test
 }
 
 #[test]
-fn provenance_rendering_keeps_explicit_applicability_validation() -> TestResult {
+fn provenance_rendering_leaves_an_empty_conditional_out() -> TestResult {
     let provenance = CommitProvenance::new(
         built_in_taxonomies()[0].clone(),
         Fingerprint::from_bytes([0; 32]),
     );
-    let mut responses = ["intent", "decision"]
-        .into_iter()
-        .map(|key| -> Result<_, Box<dyn Error>> {
-            Ok(PropertyResponse::new(
-                PropertyKey::new(key)?,
-                Some(PropertyValue::new("context")?),
-                None,
-            ))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let unanswered = CommitDraft::from_responses(
+    let responses = [
+        ("intent", Some("context")),
+        ("decision", Some("context")),
+        ("constraints", None),
+    ]
+    .into_iter()
+    .map(|(key, text)| -> Result<_, Box<dyn Error>> {
+        Ok(PropertyResponse::new(
+            PropertyKey::new(key)?,
+            text.map(PropertyValue::new).transpose()?,
+        ))
+    })
+    .collect::<Result<Vec<_>, _>>()?;
+    let answered = CommitDraft::from_responses(
         CommitTypeId::new("feat")?,
         None,
-        CommitSubject::new("enforce applicability")?,
-        responses.clone(),
-    )?;
-    assert!(
-        validate_commit_draft_with_provenance(&provenance, &unanswered)
-            .into_message()
-            .is_err()
-    );
-
-    responses.push(PropertyResponse::new(
-        PropertyKey::new("constraints")?,
-        None,
-        Some(ConditionalApplicability::DoesNotApply),
-    ));
-    let answered = CommitDraft::from_responses(
-        unanswered.commit_type().clone(),
-        None,
-        unanswered.subject().clone(),
+        CommitSubject::new("leave constraints out")?,
         responses,
     )?;
     let message = validate_commit_draft_with_provenance(&provenance, &answered).into_message()?;

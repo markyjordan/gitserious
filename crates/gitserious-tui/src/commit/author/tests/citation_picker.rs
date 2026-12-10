@@ -123,7 +123,6 @@ fn the_list_takes_the_keys_that_would_leave_the_composer() {
     press(&mut session, KeyCode::Char('@'));
     control(&mut session, 's');
     control(&mut session, 't');
-    alt(&mut session, 'n');
     assert_eq!(session.stage, Stage::Compose);
     assert!(session.citation_picker.is_some());
     assert!(session.review.is_none());

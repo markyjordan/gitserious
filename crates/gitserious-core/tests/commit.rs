@@ -357,22 +357,6 @@ fn validation_messages_quote_names() -> Result<(), Box<dyn Error>> {
             "consider completing recommended property \"intent\"",
         ),
         (
-            PropertyValidationIssueKind::MissingConditionalDecision(key.clone()).to_string(),
-            "choose whether conditional property \"intent\" applies",
-        ),
-        (
-            PropertyValidationIssueKind::MissingApplicableValue(key.clone()).to_string(),
-            "complete applicable property \"intent\"",
-        ),
-        (
-            PropertyValidationIssueKind::ValueForNonApplicableProperty(key.clone()).to_string(),
-            "remove the value for non-applicable property \"intent\"",
-        ),
-        (
-            PropertyValidationIssueKind::UnexpectedConditionalDecision(key.clone()).to_string(),
-            "property \"intent\" is not conditional",
-        ),
-        (
             CommitDraftError::DuplicateProperty(key.clone()).to_string(),
             "commit draft repeats property \"intent\"",
         ),

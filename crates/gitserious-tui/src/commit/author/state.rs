@@ -4,7 +4,7 @@ use crate::shared::components::confirmation_dialog::{Answer, ConfirmationDialog,
 use gitserious_app::{
     AuthoredCommit, CitedCommit, CommitAuthoringContext, CommitTaxonomy, SavedDraft,
 };
-use gitserious_core::{CommitDraft, CommitMessage, CommitTypeDefinition, ConditionalApplicability};
+use gitserious_core::{CommitDraft, CommitMessage, CommitTypeDefinition};
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
@@ -415,15 +415,6 @@ impl AuthoringSession {
     }
 
     fn handle_composer_key(&mut self, key: KeyEvent) -> Option<AuthoringOutcome> {
-        if key.modifiers.contains(KeyModifiers::ALT) && matches!(key.code, KeyCode::Char('a' | 'n'))
-        {
-            self.composer.decide(if key.code == KeyCode::Char('a') {
-                ConditionalApplicability::Applies
-            } else {
-                ConditionalApplicability::DoesNotApply
-            });
-            return None;
-        }
         if control(key, 't') {
             self.type_change = Some(TypeChange {
                 catalog: self.type_catalog,
@@ -671,7 +662,6 @@ mod confirmation_tests {
             [
                 "complete required property \"intent\"",
                 "complete required property \"decision\"",
-                "choose whether conditional property \"constraints\" applies",
             ]
         );
     }

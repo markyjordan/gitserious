@@ -1,7 +1,7 @@
 //! The composer's fields: which one, its text and requirement, its marker,
 //! and the review's feedback on it.
 
-use gitserious_core::{ConditionalApplicability, PropertyRequirement, ValidationSeverity};
+use gitserious_core::{PropertyRequirement, ValidationSeverity};
 use tui_textarea::TextArea;
 
 /// A field, in the order the page shows them.
@@ -13,14 +13,14 @@ pub(crate) enum MessageFieldId {
     BreakingChange,
 }
 
-/// How the type asks for a property, with the answer to a conditional one.
+/// How the type asks for a property.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum FieldRequirementState {
     Required,
     Recommended,
     Optional,
-    /// Asked for only when it applies, which stays `None` until the user says.
-    Conditional(Option<ConditionalApplicability>),
+    /// Written when it applies and left empty when it does not.
+    Conditional,
 }
 
 impl FieldRequirementState {
@@ -29,7 +29,7 @@ impl FieldRequirementState {
             PropertyRequirement::Required => Self::Required,
             PropertyRequirement::Recommended => Self::Recommended,
             PropertyRequirement::Optional => Self::Optional,
-            PropertyRequirement::Conditional(_) => Self::Conditional(None),
+            PropertyRequirement::Conditional(_) => Self::Conditional,
         }
     }
 
@@ -39,16 +39,7 @@ impl FieldRequirementState {
             Self::Required => "required",
             Self::Recommended => "recommended",
             Self::Optional => "optional",
-            Self::Conditional(None) => "conditional",
-            Self::Conditional(Some(ConditionalApplicability::Applies)) => "applies",
-            Self::Conditional(Some(ConditionalApplicability::DoesNotApply)) => "doesn't apply",
-        }
-    }
-
-    pub(super) const fn decision(self) -> Option<ConditionalApplicability> {
-        match self {
-            Self::Conditional(decision) => decision,
-            Self::Required | Self::Recommended | Self::Optional => None,
+            Self::Conditional => "conditional",
         }
     }
 }
@@ -76,8 +67,8 @@ pub(crate) enum FieldMarker {
     Done,
     /// ● The field being written.
     Focused,
-    /// ◐ A conditional property nobody has said applies or not.
-    Undecided,
+    /// ◐ An empty conditional property, which the message leaves out.
+    Conditional,
     /// ○ Empty, or a subject that does not read `(scope): description` yet.
     Open,
 }

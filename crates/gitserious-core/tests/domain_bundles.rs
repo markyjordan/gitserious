@@ -52,7 +52,6 @@ fn verify_taxonomy(id: &str, expected: &[(&str, &str)]) -> TestResult {
                         "context for {}",
                         property.key()
                     ))?),
-                    None,
                 ))
             })
             .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
