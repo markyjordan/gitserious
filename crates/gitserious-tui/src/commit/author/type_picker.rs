@@ -6,20 +6,19 @@ use ratatui::text::Line;
 use ratatui::widgets::{Paragraph, Wrap};
 
 use super::components::selection_panel::{INSET, SelectionPanel, tab_style, visible_offset};
-use super::render::inset_horizontally;
 use super::state::{AuthoringSession, CatalogTab};
 use crate::theme::theme;
 
 /// The picker panel's rows besides the type list and the description: padding
-/// above and below, the taxonomy row, and a blank row on each side of the list.
+/// above and below, the taxonomy row, the rule under it, and a blank row below
+/// the list.
 const PICKER_FIXED_ROWS: u16 = 5;
 const PICKER_KEY_GAP: u16 = 4;
 const TAB_GAP: u16 = 2;
 
 /// The taxonomy tabs, type list, and highlighted type's description.
 pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringSession) {
-    let panel = inset_horizontally(area, 1);
-    let content_width = panel.width.saturating_sub(INSET * 2);
+    let content_width = area.width.saturating_sub(INSET * 2);
     let key_width = picker_key_width(&session.definitions, content_width);
     let detail_width = content_width.saturating_sub(key_width);
     // The tallest description sizes the row, so moving the selection never moves the list.
@@ -30,7 +29,7 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
         .max()
         .unwrap_or(1);
     let type_count = session.definitions.len();
-    let room = panel
+    let room = area
         .height
         .saturating_sub(PICKER_FIXED_ROWS.saturating_add(detail_height));
     let list_height = u16::try_from(type_count)
@@ -41,11 +40,11 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
         height: PICKER_FIXED_ROWS
             .saturating_add(detail_height)
             .saturating_add(list_height)
-            .min(panel.height),
-        ..panel
+            .min(area.height),
+        ..area
     };
     let surface = SelectionPanel::draw(frame, panel);
-    let [_, taxonomies, _, list, _, detail] = Layout::vertical([
+    let [_, taxonomies, rule, list, _, detail] = Layout::vertical([
         Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Length(1),
@@ -55,6 +54,10 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
     ])
     .areas(surface.content());
     render_catalog_tabs(frame, taxonomies, session);
+    frame.render_widget(
+        Paragraph::new("─".repeat(usize::from(rule.width))).style(Style::new().fg(theme().rule)),
+        rule,
+    );
     let rows = usize::from(list.height);
     // A taller list scrolls back up first, so it never shows blank rows below the last type.
     let offset = visible_offset(
@@ -101,7 +104,7 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
     );
 }
 
-/// Taxonomy ids on the left, the active one underlined, and its versioned id on the right.
+/// Taxonomy ids from the left, the active one underlined.
 fn render_catalog_tabs(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringSession) {
     let mut x = area.x;
     let mut catalogs = session.available_type_catalogs();
@@ -129,17 +132,6 @@ fn render_catalog_tabs(frame: &mut Frame<'_>, area: Rect, session: &mut Authorin
         );
         session.catalog_tabs.push(CatalogTab { kind, area: tab });
         x = x.saturating_add(width).saturating_add(TAB_GAP);
-    }
-    let reference = session
-        .taxonomy()
-        .map(|taxonomy| taxonomy.reference().to_string())
-        .unwrap_or_default();
-    let width = label_width(&reference);
-    if x.saturating_add(width) <= area.right() {
-        frame.render_widget(
-            Paragraph::new(reference).style(Style::new().fg(theme().dim)),
-            Rect::new(area.right() - width, area.y, width, 1),
-        );
     }
 }
 

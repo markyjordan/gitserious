@@ -49,22 +49,18 @@ fn the_picker_ignores_text_until_enter_opens_the_subject() -> Result<(), Box<dyn
 fn left_and_right_switch_the_taxonomy_list() -> Result<(), Box<dyn Error>> {
     let mut session = AuthoringSession::with_context(super::super::built_in_context()?);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
-    let taxonomies = row_text(&buffer, 100, 2);
-    assert!(
-        taxonomies.starts_with("   conventional  research  infra-ops  "),
-        "{taxonomies}"
-    );
-    assert!(taxonomies.ends_with("  conventional-v1   "), "{taxonomies}");
+    let tabs = "  conventional  research  infra-ops";
+    assert_eq!(row_text(&buffer, 100, 2).trim_end(), tabs);
 
     press(&mut session, KeyCode::Right);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
-    assert!(row_text(&buffer, 100, 2).ends_with("  research-v1   "));
+    assert_eq!(row_text(&buffer, 100, 2).trim_end(), tabs);
     assert!(picker_rows(&buffer, 100, 4..5)[0].starts_with("hypothesis "));
     assert_eq!(session.definition().id().as_str(), "hypothesis");
 
     press(&mut session, KeyCode::Right);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
-    assert!(row_text(&buffer, 100, 2).ends_with("  infra-ops-v1   "));
+    assert_eq!(row_text(&buffer, 100, 2).trim_end(), tabs);
     assert!(picker_rows(&buffer, 100, 4..5)[0].starts_with("provision "));
     assert_eq!(session.definition().id().as_str(), "provision");
 
@@ -192,48 +188,80 @@ fn type_rows_align_keys_and_properties_and_highlight_the_selection() -> Result<(
     assert!(reversed_positions(&buffer, 100, 30).is_empty());
     assert_eq!(row_text(&buffer, 100, 1).trim_end(), "");
 
-    for (x, y) in [(1, 1), (98, 1), (1, 17), (98, 17)] {
+    for (x, y) in [(0, 1), (99, 1), (0, 17), (99, 17)] {
         assert_eq!(buffer[(x, y)].bg, theme().band, "panel at ({x}, {y})");
     }
-    for (x, y) in [(0, 1), (99, 1), (1, 0), (1, 18)] {
+    for (x, y) in [(0, 0), (99, 0), (0, 18), (99, 18)] {
         assert_ne!(
             buffer[(x, y)].bg,
             theme().band,
             "outside the panel at ({x}, {y})"
         );
     }
-    assert_no_box_drawing(&buffer, 100, 30);
 
-    assert_eq!(find_ascii(&buffer, 100, 30, "feat"), Some((3, 4)));
+    assert_eq!(find_ascii(&buffer, 100, 30, "feat"), Some((2, 4)));
     assert_eq!(
         find_ascii(&buffer, 100, 30, "intent · decision"),
-        Some((15, 4))
+        Some((14, 4))
     );
     assert_eq!(
-        (buffer[(3, 4)].fg, buffer[(3, 4)].bg),
+        (buffer[(2, 4)].fg, buffer[(2, 4)].bg),
         (theme().text, theme().band)
     );
     assert_eq!(
-        (buffer[(15, 4)].fg, buffer[(15, 4)].bg),
+        (buffer[(14, 4)].fg, buffer[(14, 4)].bg),
         (theme().dim, theme().band)
     );
 
     assert_eq!(
         row_text(&buffer, 100, 5).trim_end(),
-        "   fix         cause · decision · constraints"
+        "  fix         cause · decision · constraints"
     );
     for column in 0..100 {
         let cell = &buffer[(column, 5)];
-        if (1..99).contains(&column) {
-            assert_eq!((cell.fg, cell.bg), (theme().ground, theme().cursor));
-        } else {
-            assert_ne!(cell.bg, theme().cursor);
-        }
+        assert_eq!((cell.fg, cell.bg), (theme().ground, theme().cursor));
     }
     let detail = find_ascii(&buffer, 100, 30, "A causal correction").ok_or("missing detail")?;
-    assert_eq!(detail, (15, 16));
-    assert_eq!(buffer[(3, 16)].symbol(), "f");
-    assert!(buffer[(3, 16)].modifier.contains(Modifier::BOLD));
+    assert_eq!(detail, (14, 16));
+    assert_eq!(buffer[(2, 16)].symbol(), "f");
+    assert!(buffer[(2, 16)].modifier.contains(Modifier::BOLD));
+    Ok(())
+}
+
+#[test]
+fn the_panel_spans_the_width_with_a_rule_under_the_tabs() -> Result<(), Box<dyn Error>> {
+    for width in [66, 100] {
+        let mut session = AuthoringSession::with_context(super::super::built_in_context()?);
+        let buffer = rendered_buffer(&mut session, width, 30)?;
+        for y in 1..=4 {
+            for x in [0, width - 1] {
+                let bg = buffer[(x, y)].bg;
+                assert!(
+                    bg == theme().band || bg == theme().cursor,
+                    "panel at ({x}, {y})"
+                );
+            }
+        }
+        assert_eq!(
+            row_text(&buffer, width, 2).trim_end(),
+            "  conventional  research  infra-ops",
+            "only the tabs at {width} columns"
+        );
+        let content = width - 4;
+        assert_eq!(
+            row_text(&buffer, width, 3),
+            format!("  {}  ", "─".repeat(usize::from(content))),
+            "the rule at {width} columns"
+        );
+        for x in 2..2 + content {
+            assert_eq!(
+                (buffer[(x, 3)].fg, buffer[(x, 3)].bg),
+                (theme().rule, theme().band),
+                "the rule at ({x}, 3)"
+            );
+        }
+        assert!(picker_rows(&buffer, width, 4..5)[0].starts_with("feat "));
+    }
     Ok(())
 }
 
@@ -262,7 +290,7 @@ fn type_picker_renders_the_complete_effective_conventional_catalog() -> Result<(
             .join(" · ");
         assert_eq!(
             row_text(&buffer, 120, 4 + u16::try_from(index)?).trim_end(),
-            format!("   {:<12}{properties}", definition.id().as_str())
+            format!("  {:<12}{properties}", definition.id().as_str())
         );
     }
     Ok(())

@@ -285,7 +285,7 @@ fn draw(root: &mut Root) -> Result<Terminal<TestBackend>, Box<dyn std::error::Er
 }
 
 #[test]
-fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_edit_badge()
+fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_select_badge()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = on_commit_page(&Ready);
     assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
@@ -310,17 +310,17 @@ fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_edit_badg
 
     let footer = footer(&terminal);
     assert!(
-        footer.starts_with("  EDIT  enter choose  ↑/↓ move  ←/→ taxonomy  esc back  "),
+        footer.starts_with("  SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  esc back  "),
         "{footer}"
     );
     assert!(footer.trim_end().ends_with("tab nav bar"), "{footer}");
     assert!(!footer.contains("q quit"), "q reaches the editor");
     let buffer = terminal.backend().buffer();
-    let (x, y) = position(&terminal, " EDIT ").ok_or("missing badge")?;
-    for column in x..x + 6 {
+    let (x, y) = position(&terminal, " SELECT ").ok_or("missing badge")?;
+    for column in x..x + 8 {
         let cell = &buffer[(column, y)];
         assert_eq!(cell.fg, theme().ground);
-        assert_eq!(cell.bg, theme().pending);
+        assert_eq!(cell.bg, theme().text);
         assert!(cell.modifier.contains(Modifier::BOLD));
     }
     let (x, y) = position(&terminal, "enter choose").ok_or("missing hint")?;
@@ -328,6 +328,23 @@ fn enter_opens_the_editor_under_the_nav_bar_with_the_staged_header_and_edit_badg
     assert_eq!(buffer[(x, y)].fg, theme().text);
     assert_eq!(buffer[(x + 6, y)].fg, theme().dim);
     assert_eq!(buffer[(x + 6, y)].bg, theme().band);
+    Ok(())
+}
+
+#[test]
+fn the_picker_footer_says_select_and_the_composer_footer_says_edit()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut root = on_commit_page(&Ready);
+    let control_t = Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::CONTROL));
+    for (event, badge) in [
+        (key(KeyCode::Enter), "  SELECT  enter choose  "),
+        (key(KeyCode::Enter), "  EDIT  ctrl+s review  ctrl+t type  "),
+        (control_t, "  SELECT  enter choose  "),
+    ] {
+        assert_eq!(root.handle_event(event, of(&Ready)), None);
+        let footer = footer(&draw(&mut root)?);
+        assert!(footer.starts_with(badge), "{footer}");
+    }
     Ok(())
 }
 

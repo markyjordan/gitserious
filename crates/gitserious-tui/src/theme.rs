@@ -196,10 +196,6 @@ const BADGE_GAP: usize = 1;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum FooterBadge {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the type picker passes it next")
-    )]
     Select,
     Edit,
     #[cfg_attr(
