@@ -18,6 +18,7 @@ pub(crate) struct Theme {
     pub band: Color,
     pub text: Color,
     pub dim: Color,
+    pub rule: Color,
     /// The selected row's background.
     pub cursor: Color,
     /// Something waiting on the user, such as an uninitialized repository.
@@ -32,6 +33,7 @@ pub(crate) const BONE: Theme = Theme {
     band: Color::Rgb(0x1F, 0x1D, 0x1A),
     text: Color::Rgb(0xED, 0xEB, 0xDD),
     dim: Color::Rgb(0xA3, 0x9F, 0x91),
+    rule: Color::Rgb(0x47, 0x43, 0x3B),
     cursor: Color::Rgb(0xED, 0xEB, 0xDD),
     pending: Color::Rgb(0xE8, 0xA3, 0x3D),
     done: Color::Rgb(0xA9, 0xC9, 0xA0),
@@ -185,9 +187,52 @@ pub(crate) const EDIT_BADGE: Style = Style::new()
     .bg(theme().pending)
     .add_modifier(Modifier::BOLD);
 
+pub(crate) const SELECT_BADGE: Style = Style::new()
+    .fg(theme().ground)
+    .bg(theme().text)
+    .add_modifier(Modifier::BOLD);
+
+const BADGE_GAP: usize = 1;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum FooterBadge {
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the type picker passes it next")
+    )]
+    Select,
+    Edit,
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the staging view passes it next")
+    )]
+    Stage,
+}
+
+impl FooterBadge {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Select => " SELECT ",
+            Self::Edit => " EDIT ",
+            Self::Stage => " STAGE ",
+        }
+    }
+
+    const fn style(self) -> Style {
+        match self {
+            Self::Edit => EDIT_BADGE,
+            Self::Select | Self::Stage => SELECT_BADGE,
+        }
+    }
+
+    fn width(self) -> u16 {
+        u16::try_from(Span::raw(self.label()).width() + BADGE_GAP).unwrap_or(u16::MAX)
+    }
+}
+
 /// The editor keeps every contextual key visible, wrapping between hints.
-pub(crate) fn edit_footer_height(width: u16, hints: &[(&str, &str)]) -> u16 {
-    let available = width.saturating_sub(2 + 7 + 11 + 2);
+pub(crate) fn edit_footer_height(width: u16, badge: FooterBadge, hints: &[(&str, &str)]) -> u16 {
+    let available = width.saturating_sub(2 + badge.width() + 11 + 2);
     u16::try_from(edit_hint_rows(hints, available).len()).unwrap_or(u16::MAX)
 }
 
@@ -204,11 +249,15 @@ fn edit_hint_rows<'a>(hints: &'a [(&str, &str)], width: u16) -> Vec<&'a [(&'a st
     rows
 }
 
-/// An EDIT badge, all contextual keys, and the nav key for the open editor.
-pub(crate) fn render_edit_footer(frame: &mut Frame<'_>, area: Rect, hints: &[(&str, &str)]) {
-    let badge_width = 7.min(area.width);
+pub(crate) fn render_edit_footer(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    badge: FooterBadge,
+    hints: &[(&str, &str)],
+) {
+    let badge_width = badge.width().min(area.width);
     frame.render_widget(
-        Paragraph::new(Span::styled(" EDIT ", EDIT_BADGE)),
+        Paragraph::new(Span::styled(badge.label(), badge.style())),
         Rect::new(area.x, area.y, badge_width, 1),
     );
     let navigation = footer_hints(&ROOT_HINTS[..1]);
@@ -359,6 +408,49 @@ mod tests {
             .collect::<String>();
         assert!(row.starts_with("tab/shift+tab switch  / commands"));
         Ok(())
+    }
+
+    #[test]
+    fn each_footer_badge_takes_its_label_and_a_one_column_gap()
+    -> Result<(), Box<dyn std::error::Error>> {
+        for (badge, label, background) in [
+            (FooterBadge::Select, " SELECT ", theme().text),
+            (FooterBadge::Edit, " EDIT ", theme().pending),
+            (FooterBadge::Stage, " STAGE ", theme().text),
+        ] {
+            let mut terminal = Terminal::new(TestBackend::new(60, 1))?;
+            terminal.draw(|frame| {
+                render_edit_footer(frame, frame.area(), badge, &[("enter", "choose")]);
+            })?;
+            let buffer = terminal.backend().buffer();
+            let row = (0..60).map(|x| buffer[(x, 0)].symbol()).collect::<String>();
+            assert!(row.starts_with(&format!("{label} enter choose")), "{row}");
+            let width = u16::try_from(label.len())?;
+            for x in 0..width {
+                assert_eq!(buffer[(x, 0)].fg, theme().ground, "{label}");
+                assert_eq!(buffer[(x, 0)].bg, background, "{label}");
+                assert!(buffer[(x, 0)].modifier.contains(Modifier::BOLD), "{label}");
+            }
+            assert_ne!(buffer[(width, 0)].bg, background, "{label} gap");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn the_edit_badge_wraps_footer_hints_at_the_same_width_as_before() {
+        let hints = [
+            ("ctrl+s", "review"),
+            ("ctrl+t", "type"),
+            ("↑/↓", "move"),
+            ("alt+a", "applies"),
+            ("alt+n", "doesn't apply"),
+            ("esc", "back"),
+        ];
+        assert_eq!(edit_footer_height(100, FooterBadge::Edit, &hints), 2);
+        assert_eq!(edit_footer_height(103, FooterBadge::Edit, &hints), 2);
+        assert_eq!(edit_footer_height(104, FooterBadge::Edit, &hints), 1);
+        assert_eq!(edit_footer_height(105, FooterBadge::Select, &hints), 2);
+        assert_eq!(edit_footer_height(106, FooterBadge::Select, &hints), 1);
     }
 
     #[test]
