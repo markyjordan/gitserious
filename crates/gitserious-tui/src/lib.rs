@@ -25,6 +25,7 @@ mod root;
 mod runtime;
 mod shared;
 mod theme;
+mod ui;
 
 pub use adapter::RatatuiInteractiveUi;
 pub use root::{Capabilities, InitialPage};

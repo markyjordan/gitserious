@@ -1,6 +1,5 @@
-use crate::theme::{
-    centered_rect, popup_block, popup_heading_style, popup_hints, popup_selected_style,
-};
+use crate::theme::{popup_block, popup_heading_style, popup_hints, popup_selected_style};
+use crate::ui::layout::centered_rect;
 use std::collections::BTreeSet;
 
 use gitserious_app::{LibraryDraft, NodeId, NodeRef};

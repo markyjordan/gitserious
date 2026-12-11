@@ -6,9 +6,10 @@ use ratatui::widgets::{Block, Paragraph};
 use super::Root;
 use super::navigation::{Section, Tabs};
 use crate::theme::{
-    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, centered_rect, edit_footer_height,
+    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, edit_footer_height,
     normalize_background, render_edit_footer, render_footer, render_footer_block, theme,
 };
+use crate::ui::layout::centered_rect;
 
 impl Root {
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>) {

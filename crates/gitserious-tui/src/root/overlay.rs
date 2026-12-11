@@ -9,9 +9,8 @@ use super::{Action, Capabilities, Root};
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, DISCARD_AND_QUIT,
 };
-use crate::theme::{
-    FOOTER_HEIGHT, JET_BLACK, centered_rect, frame_style, render_footer, render_footer_block,
-};
+use crate::theme::{FOOTER_HEIGHT, JET_BLACK, frame_style, render_footer, render_footer_block};
+use crate::ui::layout::centered_rect;
 
 fn quit_question() -> Confirmation<'static> {
     Confirmation {

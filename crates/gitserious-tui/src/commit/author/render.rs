@@ -10,7 +10,8 @@ use super::review;
 use super::state::{AuthoringSession, ConfirmationAction, Stage};
 use super::type_picker;
 use crate::shared::components::confirmation_dialog::{Confirmation, DISCARD};
-use crate::theme::{JET_BLACK, centered_rect, section_heading_style};
+use crate::theme::{JET_BLACK, section_heading_style};
+use crate::ui::layout::centered_rect;
 
 const MINIMUM_WIDTH: u16 = 60;
 const MINIMUM_HEIGHT: u16 = 16;

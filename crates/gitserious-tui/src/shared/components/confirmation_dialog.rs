@@ -5,7 +5,8 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
-use crate::theme::{centered_rect, popup_block, popup_heading_style, theme};
+use crate::theme::{popup_block, popup_heading_style, theme};
+use crate::ui::layout::centered_rect;
 
 /// What a confirmation's choice does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
