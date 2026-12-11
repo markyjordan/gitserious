@@ -24,6 +24,24 @@ pub(crate) enum InputMode {
     Exclusive,
 }
 
+impl InputMode {
+    /// Whether the root answers `code`, one of its own keys, before the page.
+    fn root_first(self, code: KeyCode) -> bool {
+        match self {
+            Self::Browse {
+                keeps_esc,
+                keeps_slash,
+            } => match code {
+                KeyCode::Esc => !keeps_esc,
+                KeyCode::Char('/') => !keeps_slash,
+                _ => true,
+            },
+            Self::EditorAllowTabs => matches!(code, KeyCode::Tab | KeyCode::BackTab),
+            Self::Captured | Self::Exclusive => false,
+        }
+    }
+}
+
 impl Root {
     /// How the open page shares the keyboard with the root.
     fn input_mode(&self) -> InputMode {
@@ -55,10 +73,9 @@ impl Root {
         }
     }
 
-    /// Routes `event` in order: key releases are dropped, then an open root overlay,
-    /// an open page modal, a too-small terminal, tab clicks, the root's keys, and
-    /// finally the page take it. The open page's input mode decides which of the root's
-    /// keys come before it.
+    /// Routes `event` in order: key releases are dropped, then an open root overlay, an
+    /// Exclusive page, tab clicks, ctrl+c, a too-small terminal, the root's keys that the
+    /// page's input mode puts first, and finally the page take it.
     pub(super) fn handle_event(
         &mut self,
         event: Event,
@@ -80,28 +97,14 @@ impl Root {
         }
         let mode = self.input_mode();
         if mode == InputMode::Exclusive {
-            return match self.section {
-                Section::Commit => {
-                    self.commit.modal_event(&event);
-                    None
-                }
-                // Config draws its own modals, which a too-small terminal hides.
-                Section::Config if self.too_small => None,
-                Section::Config => self.config_event(event, capabilities),
-                Section::Home | Section::Help => None,
-            };
+            return self.page_event(event, mode, capabilities);
         }
         if let Event::Mouse(mouse) = &event
             && !self.too_small
+            && mouse.kind == MouseEventKind::Down(MouseButton::Left)
+            && let Some(section) = self.tabs.at(mouse.column, mouse.row)
         {
-            if mouse.kind == MouseEventKind::Down(MouseButton::Left)
-                && let Some(section) = self.tabs.at(mouse.column, mouse.row)
-            {
-                return self.execute(Action::Select(section), capabilities);
-            }
-            if self.section == Section::Help {
-                self.help.mouse(*mouse);
-            }
+            return self.execute(Action::Select(section), capabilities);
         }
         if let Event::Key(key) = &event {
             let control = key.modifiers.contains(KeyModifiers::CONTROL);
@@ -121,64 +124,64 @@ impl Root {
                     None
                 };
             }
-            match (mode, key.code) {
-                (
-                    InputMode::Browse { .. } | InputMode::EditorAllowTabs,
-                    KeyCode::Tab | KeyCode::BackTab,
-                ) => {
-                    return self.execute(
-                        Action::Select(self.section.next(key.code == KeyCode::BackTab)),
-                        capabilities,
-                    );
+            if mode.root_first(key.code) {
+                match key.code {
+                    KeyCode::Tab | KeyCode::BackTab => {
+                        return self.execute(
+                            Action::Select(self.section.next(key.code == KeyCode::BackTab)),
+                            capabilities,
+                        );
+                    }
+                    KeyCode::Esc if self.section != Section::Home => {
+                        return self.execute(Action::Select(Section::Home), capabilities);
+                    }
+                    KeyCode::Char('q') | KeyCode::Esc => {
+                        return self.execute(Action::Quit, capabilities);
+                    }
+                    KeyCode::Char('/') => {
+                        self.open_palette();
+                        return None;
+                    }
+                    _ => {}
                 }
-                (
-                    InputMode::Browse {
-                        keeps_esc: false, ..
-                    },
-                    KeyCode::Esc,
-                ) if self.section != Section::Home => {
-                    return self.execute(Action::Select(Section::Home), capabilities);
-                }
-                (
-                    InputMode::Browse {
-                        keeps_esc: false, ..
-                    },
-                    KeyCode::Esc,
-                )
-                | (InputMode::Browse { .. }, KeyCode::Char('q')) => {
-                    return self.execute(Action::Quit, capabilities);
-                }
-                (
-                    InputMode::Browse {
-                        keeps_slash: false, ..
-                    },
-                    KeyCode::Char('/'),
-                ) => {
-                    self.open_palette();
-                    return None;
-                }
-                _ => {}
-            }
-            match self.section {
-                Section::Home => {
-                    let request = self.home.key(*key, capabilities.project)?;
-                    return self.execute(Action::Home(request), capabilities);
-                }
-                Section::Commit if mode == InputMode::EditorAllowTabs => {
-                    return self.commit_event(event, capabilities);
-                }
-                Section::Commit => {
-                    let request = self.commit.key(*key)?;
-                    return self.execute(Action::Commit(request), capabilities);
-                }
-                Section::Help => self.help.key(*key),
-                Section::Config => {}
             }
         }
-        match self.section {
-            Section::Config => self.config_event(event, capabilities),
-            Section::Commit if !self.too_small => self.commit_event(event, capabilities),
-            Section::Home | Section::Commit | Section::Help => None,
+        self.page_event(event, mode, capabilities)
+    }
+
+    /// Hands `event` to the open page, which takes it in `mode`.
+    fn page_event(
+        &mut self,
+        event: Event,
+        mode: InputMode,
+        capabilities: Capabilities<'_>,
+    ) -> Option<Action> {
+        match (self.section, event) {
+            (Section::Home, Event::Key(key)) => {
+                let request = self.home.key(key, capabilities.project)?;
+                self.execute(Action::Home(request), capabilities)
+            }
+            (Section::Help, Event::Key(key)) => {
+                self.help.key(key);
+                None
+            }
+            (Section::Help, Event::Mouse(mouse)) if !self.too_small => {
+                self.help.mouse(mouse);
+                None
+            }
+            (Section::Commit, event) if mode == InputMode::Exclusive => {
+                self.commit.modal_event(&event);
+                None
+            }
+            (Section::Commit, Event::Key(key)) if matches!(mode, InputMode::Browse { .. }) => {
+                let request = self.commit.key(key)?;
+                self.execute(Action::Commit(request), capabilities)
+            }
+            (Section::Commit, event) if !self.too_small => self.commit_event(event, capabilities),
+            // Config draws its own modals, which a too-small terminal hides.
+            (Section::Config, _) if mode == InputMode::Exclusive && self.too_small => None,
+            (Section::Config, event) => self.config_event(event, capabilities),
+            (Section::Home | Section::Help | Section::Commit, _) => None,
         }
     }
 
