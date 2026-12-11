@@ -943,6 +943,7 @@ impl State {
                     let state = FooterState {
                         page_hints: hints.map(Hint::from).to_vec(),
                         global_hints: ROOT_HINTS.map(Hint::from).to_vec(),
+                        ..FooterState::default()
                     };
                     render_footer(frame, footer, &state);
                     Vec::new()
@@ -954,7 +955,7 @@ impl State {
         if !hints.is_empty() {
             let state = FooterState {
                 page_hints: hints.into_iter().map(Hint::from).collect(),
-                global_hints: Vec::new(),
+                ..FooterState::default()
             };
             render_footer(frame, footer, &state);
         }

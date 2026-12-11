@@ -444,7 +444,7 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
 }
 
 #[test]
-fn a_conditional_card_keeps_every_footer_key_at_80_columns()
+fn a_conditional_card_fits_its_footer_on_one_row_at_80_columns_dropping_the_arrows_first()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     for _ in 0..3 {
@@ -453,23 +453,19 @@ fn a_conditional_card_keeps_every_footer_key_at_80_columns()
     let mut terminal = Terminal::new(TestBackend::new(80, 24))?;
     terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
-    let rows: Vec<_> = text.lines().collect();
-    let footer = rows[rows.len() - 2..].join("\n");
-    for key in [
-        "ctrl+s review",
-        "ctrl+t type",
-        "↑/↓ move",
-        "ctrl+g stage",
-        "esc back",
-        "tab nav bar",
-        " EDIT ",
-    ] {
-        assert!(
-            footer.contains(key),
-            "missing {key:?} in the footer\n{footer}\n{text}"
-        );
-    }
-    assert!(rows.iter().any(|row| row.contains("constraints")), "{text}");
+    let footer = footer(&terminal);
+    assert_eq!(
+        footer.trim_end(),
+        format!(
+            "  EDIT  ctrl+s review  ctrl+t type  ctrl+g stage  esc back{}tab nav bar",
+            " ".repeat(10)
+        ),
+        "{text}"
+    );
+    assert!(
+        text.lines().any(|row| row.contains("constraints")),
+        "{text}"
+    );
     Ok(())
 }
 

@@ -2,9 +2,7 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph};
-
-use crate::ui::chrome::frame::{Hint, hints_line};
+use ratatui::widgets::{Block, BorderType, Clear, Padding};
 
 pub(crate) const MINIMUM_WIDTH: u16 = 66;
 pub(crate) const MINIMUM_HEIGHT: u16 = 18;
@@ -176,96 +174,11 @@ pub(crate) const EDIT_BADGE: Style = Style::new()
     .bg(theme().pending)
     .add_modifier(Modifier::BOLD);
 
+/// The SELECT and STAGE badges: dark bold text on the text color.
 pub(crate) const SELECT_BADGE: Style = Style::new()
     .fg(theme().ground)
     .bg(theme().text)
     .add_modifier(Modifier::BOLD);
-
-const BADGE_GAP: usize = 1;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum FooterBadge {
-    Select,
-    Edit,
-    Stage,
-}
-
-impl FooterBadge {
-    const fn label(self) -> &'static str {
-        match self {
-            Self::Select => " SELECT ",
-            Self::Edit => " EDIT ",
-            Self::Stage => " STAGE ",
-        }
-    }
-
-    const fn style(self) -> Style {
-        match self {
-            Self::Edit => EDIT_BADGE,
-            Self::Select | Self::Stage => SELECT_BADGE,
-        }
-    }
-
-    fn width(self) -> u16 {
-        u16::try_from(Span::raw(self.label()).width() + BADGE_GAP).unwrap_or(u16::MAX)
-    }
-}
-
-/// The editor keeps every contextual key visible, wrapping between hints.
-pub(crate) fn edit_footer_height(
-    width: u16,
-    badge: FooterBadge,
-    hints: &[Hint],
-    root: &[Hint],
-) -> u16 {
-    let root_width = u16::try_from(hints_line(root).width()).unwrap_or(u16::MAX);
-    let available = width.saturating_sub(2 + badge.width() + root_width + 2);
-    u16::try_from(edit_hint_rows(hints, available).len()).unwrap_or(u16::MAX)
-}
-
-fn edit_hint_rows(hints: &[Hint], width: u16) -> Vec<&[Hint]> {
-    let mut rows = Vec::new();
-    let mut start = 0;
-    for end in 1..=hints.len() {
-        if end > start + 1 && hints_line(&hints[start..end]).width() > usize::from(width) {
-            rows.push(&hints[start..end - 1]);
-            start = end - 1;
-        }
-    }
-    rows.push(&hints[start..]);
-    rows
-}
-
-pub(crate) fn render_edit_footer(
-    frame: &mut Frame<'_>,
-    area: Rect,
-    badge: FooterBadge,
-    hints: &[Hint],
-    root: &[Hint],
-) {
-    let badge_width = badge.width().min(area.width);
-    frame.render_widget(
-        Paragraph::new(Span::styled(badge.label(), badge.style())),
-        Rect::new(area.x, area.y, badge_width, 1),
-    );
-    let navigation = hints_line(root);
-    let navigation_width = u16::try_from(navigation.width())
-        .unwrap_or(u16::MAX)
-        .min(area.width);
-    frame.render_widget(
-        Paragraph::new(navigation).right_aligned(),
-        Rect::new(area.right() - navigation_width, area.y, navigation_width, 1),
-    );
-    let width = area
-        .width
-        .saturating_sub(badge_width + navigation_width + 2);
-    for (y, hints) in (area.y..area.bottom()).zip(edit_hint_rows(hints, width)) {
-        frame.render_widget(
-            Paragraph::new(hints_line(hints)),
-            Rect::new(area.x + badge_width, y, width, 1),
-        );
-    }
-}
 
 /// Render the footer background and return its content area.
 pub(crate) fn render_footer_block(frame: &mut Frame<'_>, area: Rect) -> Rect {
@@ -299,64 +212,8 @@ pub(crate) fn normalize_background(frame: &mut Frame<'_>, area: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ratatui::widgets::Paragraph;
     use ratatui::{Terminal, backend::TestBackend};
-
-    #[test]
-    fn each_footer_badge_takes_its_label_and_a_one_column_gap()
-    -> Result<(), Box<dyn std::error::Error>> {
-        for (badge, label, background) in [
-            (FooterBadge::Select, " SELECT ", theme().text),
-            (FooterBadge::Edit, " EDIT ", theme().pending),
-            (FooterBadge::Stage, " STAGE ", theme().text),
-        ] {
-            let mut terminal = Terminal::new(TestBackend::new(60, 1))?;
-            terminal.draw(|frame| {
-                render_edit_footer(
-                    frame,
-                    frame.area(),
-                    badge,
-                    &[Hint::from(("enter", "choose"))],
-                    &ROOT_HINTS.map(Hint::from)[..1],
-                );
-            })?;
-            let buffer = terminal.backend().buffer();
-            let row = (0..60).map(|x| buffer[(x, 0)].symbol()).collect::<String>();
-            assert!(row.starts_with(&format!("{label} enter choose")), "{row}");
-            let width = u16::try_from(label.len())?;
-            for x in 0..width {
-                assert_eq!(buffer[(x, 0)].fg, theme().ground, "{label}");
-                assert_eq!(buffer[(x, 0)].bg, background, "{label}");
-                assert!(buffer[(x, 0)].modifier.contains(Modifier::BOLD), "{label}");
-            }
-            assert_ne!(buffer[(width, 0)].bg, background, "{label} gap");
-        }
-        Ok(())
-    }
-
-    #[test]
-    fn the_edit_badge_wraps_footer_hints_at_the_same_width_as_before() {
-        let hints = [
-            ("ctrl+s", "review"),
-            ("ctrl+t", "type"),
-            ("↑/↓", "move"),
-            ("alt+a", "applies"),
-            ("alt+n", "doesn't apply"),
-            ("esc", "back"),
-        ]
-        .map(Hint::from);
-        let root = &ROOT_HINTS.map(Hint::from)[..1];
-        assert_eq!(edit_footer_height(100, FooterBadge::Edit, &hints, root), 2);
-        assert_eq!(edit_footer_height(103, FooterBadge::Edit, &hints, root), 2);
-        assert_eq!(edit_footer_height(104, FooterBadge::Edit, &hints, root), 1);
-        assert_eq!(
-            edit_footer_height(105, FooterBadge::Select, &hints, root),
-            2
-        );
-        assert_eq!(
-            edit_footer_height(106, FooterBadge::Select, &hints, root),
-            1
-        );
-    }
 
     #[test]
     fn popup_hint_actions_override_inherited_bold_without_changing_colors()
