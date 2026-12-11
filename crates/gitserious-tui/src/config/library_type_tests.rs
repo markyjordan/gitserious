@@ -5,7 +5,8 @@ use ratatui::buffer::Cell;
 use super::test_support::{Result, Workspace, fixture, press, select};
 use super::*;
 
-const SIZES: [(u16, u16); 3] = [(87, 40), (125, 51), (100, 30)];
+/// Terminals whose bodies leave the Inspector 73, 50, and 42 columns.
+const SIZES: [(u16, u16); 3] = [(91, 40), (129, 51), (104, 30)];
 
 /// The fix type's properties as conventional defines them: key, policy, and description.
 const FIX: [(&str, &str, &str); 3] = [
@@ -110,7 +111,7 @@ fn a_built_in_type_lists_its_property_table_and_pages_to_the_fork_hint() -> Resu
         let (workspace, mut state) = fixture()?;
         select(&mut state, &["conventional", "fix"])?;
         press(&mut state, &workspace, &[KeyCode::Enter]);
-        if size == (87, 40) {
+        if size == (91, 40) {
             assert!(inspector(&mut state, size)?.hidden > 0, "fix overflows");
         }
         let rows = every_row(&mut state, &workspace, size)?;

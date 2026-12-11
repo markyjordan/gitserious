@@ -321,24 +321,6 @@ fn focused_fields_and_their_errors_remain_visible_in_short_inspectors() -> Resul
 }
 
 #[test]
-fn footer_keys_have_balanced_padding_and_a_separate_label_gap() {
-    let (view, library) = fixture();
-    for width in [64, 85, 138] {
-        let line = view.status_line(Some(&library), width);
-        for spans in line.spans.windows(2) {
-            let [chip, label] = spans else { unreachable!() };
-            if chip.style == footer_key_style() {
-                assert_eq!(chip.content.starts_with(' '), chip.content.ends_with(' '));
-                if width == 138 {
-                    assert!(chip.content.starts_with(' '));
-                }
-                assert!(label.content.starts_with(' '));
-            }
-        }
-    }
-}
-
-#[test]
 fn type_rows_omit_property_previews_and_expand_to_real_properties() -> Result {
     for read_only in [false, true] {
         for (width, height) in [(66, 24), (87, 40), (100, 30), (125, 40)] {

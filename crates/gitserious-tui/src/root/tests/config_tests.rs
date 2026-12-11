@@ -41,8 +41,8 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
     let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Char('2')), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
-    // Content starts right of the 13-column rail and its rule.
-    let content = 14;
+    // Content starts right of the frame's margin, the 13-column rail, and its rule.
+    let content = 2 + 14;
     for (width, height, stacked) in [
         (87, 40, true),
         (125, 51, true),
@@ -68,14 +68,14 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
         let dim = |x: u16, y: u16, symbol: &str| {
             buffer[(x, y)].symbol() == symbol && buffer[(x, y)].fg == theme().dim
         };
-        // The root header, a blank row from 24 rows, then the Library's title and file
-        // level with the rail, and a blank row.
-        let title = 1 + u16::from(height >= 24);
-        assert_eq!(text(0, title, 13), " 1  Project  ", "{width}x{height}");
+        // The body under the root header, a blank row from 24 rows, then the Library's title
+        // and file level with the rail, and a blank row.
+        let title = 3 + u16::from(height >= 24);
+        assert_eq!(text(2, title, 15), " 1  Project  ", "{width}x{height}");
         let top = title + 3;
         assert!(text(content, title, width).starts_with(" Commit message taxonomy library "));
         assert!(text(content, top, width).starts_with(" ▸ conventional"));
-        for y in 1..height - 1 {
+        for y in 3..height - 3 {
             let row = text(content, y, width);
             assert!(
                 !row.contains(['┌', '┐', '└', '┘']),
@@ -87,22 +87,22 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
             // content.
             let rule = top + 4;
             assert!(
-                (content..width).all(|x| dim(x, rule, "─")),
+                (content..width - 2).all(|x| dim(x, rule, "─")),
                 "{width}x{height}"
             );
             assert!(text(content, rule + 1, width).starts_with(" Taxonomy conventional "));
         } else {
             // The outline column takes half the content and the Inspector starts at the top.
-            let rule = content + (width - content) / 2;
-            assert!((1..height - 1).all(|y| dim(rule, y, "│")));
+            let rule = content + (width - 2 - content) / 2;
+            assert!((3..height - 3).all(|y| dim(rule, y, "│")));
             assert_eq!(
                 text(content, title, rule).trim(),
                 "Commit message taxonomy library"
             );
             assert!(text(rule + 1, title, width).starts_with(" Taxonomy conventional "));
         }
-        assert_eq!(buffer[(1, height - 1)].symbol(), " ");
-        assert!(!text(0, height - 1, width).contains("NAV"));
+        assert_eq!(buffer[(1, height - 2)].symbol(), " ");
+        assert!(!text(0, height - 2, width).contains("NAV"));
     }
     Ok(())
 }
@@ -120,7 +120,7 @@ fn the_config_tab_has_no_library_change_badge() -> Result<(), Box<dyn std::error
     terminal.draw(|frame| root.render(frame))?;
     let header = rendered(&terminal)
         .lines()
-        .next()
+        .nth(1)
         .unwrap_or_default()
         .to_owned();
     assert!(header.contains(" Config  Help "), "{header:?}");

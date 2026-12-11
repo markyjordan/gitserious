@@ -97,34 +97,14 @@ pub(super) fn create_taxonomy(state: &mut State, workspace: &dyn ConfigurationWo
     }
 }
 
-pub(super) fn footer_text(text: &str) -> String {
-    let mut text = text.to_owned();
-    for mode in [" NAV ", " EDIT "] {
-        if let Some(at) = text.find(mode) {
-            let end = at + mode.len();
-            let hints = text[end..].trim_start();
-            text = format!(" {mode}  {hints}");
-            break;
-        }
-    }
-    for key in [
-        "←/→",
-        "←",
-        "q",
-        "↑/↓",
-        "enter",
-        "esc",
-        "f",
-        "e",
-        "d",
-        "c",
-        "alt+↑/↓",
-        "tab",
-        "/",
-    ] {
-        text = text.replace(&format!(" {key}  "), &format!(" {key} "));
-    }
-    text
+/// The row the shell frame draws for `state` across `width` columns.
+pub(super) fn footer_row(state: &FooterState, width: u16) -> Result<String> {
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 1))?;
+    terminal.draw(|frame| {
+        crate::ui::chrome::frame::render_footer(frame, frame.area(), state);
+    })?;
+    let buffer = terminal.backend().buffer();
+    Ok((0..width).map(|x| buffer[(x, 0)].symbol()).collect())
 }
 
 pub(super) fn team() -> Result<Workspace, Box<dyn std::error::Error>> {

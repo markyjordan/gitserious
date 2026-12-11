@@ -3,7 +3,7 @@ use gitserious_app::Policy;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
-use super::test_support::{Workspace, footer_text, team};
+use super::test_support::{Workspace, team};
 use super::*;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -76,18 +76,14 @@ fn c_copies_a_property_to_the_chosen_types_and_each_copy_changes_apart() -> Test
     open_constraints(&mut state, &workspace)?;
     let rows = screen(&mut state)?;
     assert!(!rows.iter().any(|row| row.contains("c copy to other types")));
-    let footer = footer_text(rows.last().ok_or("footer")?);
+    let footer = &rows[38];
     assert!(
         footer.contains("e edit")
             && footer.contains("c copy property")
             && footer.contains("d delete"),
         "{footer}"
     );
-    assert!(
-        footer_text(&rows[39]).contains("e edit  c copy property"),
-        "{}",
-        rows[39]
-    );
+    assert!(footer.contains("e edit  c copy property"), "{footer}");
 
     press(&mut state, &workspace, &[KeyCode::Char('c')]);
     assert!(!state.taxonomies.navigating());
@@ -100,9 +96,9 @@ fn c_copies_a_property_to_the_chosen_types_and_each_copy_changes_apart() -> Test
         rows.contains("[ ] fix") && rows.contains("[ ] docs"),
         "{rows}"
     );
-    let footer = rows.lines().last().unwrap_or_default();
+    let footer = rows.lines().rev().nth(1).unwrap_or_default();
     assert!(
-        footer.starts_with(" ↑/↓ move  space toggle  enter copy  esc cancel"),
+        footer.starts_with("  ↑/↓ move  space toggle  enter copy  esc cancel"),
         "{footer}"
     );
     press(&mut state, &workspace, &[KeyCode::Enter]);

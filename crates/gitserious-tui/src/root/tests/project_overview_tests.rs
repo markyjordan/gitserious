@@ -5,7 +5,7 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     let mut root = new_root(InitialPage::Config, of(&workspace), Vec::new());
-    for (width, height) in [(87, 40), (100, 30), (125, 51), (66, 18)] {
+    for (width, height) in [(87, 40), (100, 30), (125, 51), (70, 18)] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
@@ -18,26 +18,26 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
         assert!(text.contains(&fresh_root().as_path().display().to_string()));
         assert!(!text.contains(['┌', '┐', '└', '┘']));
         let rows: Vec<_> = text.lines().collect();
-        let title = 1 + u16::from(height >= 24);
+        let title = 3 + u16::from(height >= 24);
         let button = title + 5;
         assert!(
             rows[usize::from(button)]
                 .chars()
-                .skip(14)
+                .skip(16)
                 .collect::<String>()
                 .starts_with(" initialize gitserious")
         );
-        assert!(rows[usize::from(button)].ends_with("enter "));
+        assert!(rows[usize::from(button)].ends_with("enter   "));
         let buffer = terminal.backend().buffer();
-        for x in 14..width {
+        for x in 16..width - 2 {
             assert_eq!(buffer[(x, button)].bg, theme().cursor);
             assert_eq!(buffer[(x, button)].fg, theme().ground);
             assert!(buffer[(x, button)].modifier.contains(Modifier::BOLD));
             assert_eq!(buffer[(x, button + 1)].bg, theme().ground);
         }
-        let footer = rows[usize::from(height - 1)];
+        let footer = rows[usize::from(height - 2)];
         assert!(
-            footer.starts_with(" enter initialize  ←/→ focus"),
+            footer.starts_with("  enter initialize  ←/→ focus"),
             "{footer}"
         );
         assert!(workspace.created.borrow().is_none());
@@ -104,7 +104,7 @@ fn project_enter_opens_the_same_editor_as_home_and_cancel_writes_nothing()
                 .ok_or("installed row missing")?;
             let row = row
                 .chars()
-                .skip(14)
+                .skip(16)
                 .take_while(|character| *character != '│')
                 .collect::<String>();
             assert!(
@@ -130,7 +130,7 @@ fn the_project_initialize_row_and_palette_share_the_editor_and_its_errors()
     let mut root = new_root(InitialPage::Config, of(&workspace), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     terminal.draw(|frame| root.render(frame))?;
-    root.handle_event(click(Rect::new(14, 7, 73, 1)), of(&workspace));
+    root.handle_event(click(Rect::new(16, 9, 69, 1)), of(&workspace));
     assert!(root.home.editing());
     root.handle_event(key(KeyCode::Esc), of(&workspace));
     root.execute(Action::Select(Section::Config), of(&workspace));

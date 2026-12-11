@@ -511,6 +511,7 @@ impl CommitView {
             } else {
                 ROOT_HINTS.to_vec()
             },
+            count: None,
         }
     }
 

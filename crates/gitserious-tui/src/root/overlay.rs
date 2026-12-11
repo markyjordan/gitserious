@@ -5,13 +5,12 @@ use ratatui::style::{Color, Style};
 use ratatui::widgets::{Block, Clear};
 
 use super::commands::{Palette, Step};
-use super::navigation::Section;
 use super::{Action, Capabilities, Root};
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, DISCARD_AND_QUIT,
 };
-use crate::theme::{FOOTER_HEIGHT, JET_BLACK, frame_style, render_footer_block};
-use crate::ui::chrome::frame::{FooterState, render_footer};
+use crate::theme::{JET_BLACK, frame_style};
+use crate::ui::chrome::frame::FooterState;
 use crate::ui::layout::centered_rect;
 
 fn quit_question() -> Confirmation<'static> {
@@ -64,18 +63,8 @@ impl Root {
 
     pub(super) fn render_overlay(&mut self, frame: &mut Frame<'_>, area: Rect) {
         self.quit_dialog.invalidate();
-        if let Some(state) = self.quit_footer() {
+        if matches!(self.overlay, Some(Overlay::QuitConfirm)) {
             self.quit_dialog.render(frame, &quit_question());
-            if self.section == Section::Config {
-                let footer = Rect::new(
-                    area.x,
-                    area.bottom().saturating_sub(FOOTER_HEIGHT),
-                    area.width,
-                    FOOTER_HEIGHT,
-                );
-                let footer = render_footer_block(frame, footer);
-                render_footer(frame, footer, &state);
-            }
             return;
         }
         let commands = self.commands();

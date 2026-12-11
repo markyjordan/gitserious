@@ -1,12 +1,11 @@
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Layout};
 use ratatui::style::Style;
 use ratatui::widgets::{Block, Paragraph};
 
 use super::Root;
 use super::navigation::{Section, Tabs};
 use crate::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, normalize_background, theme};
-use crate::ui::chrome::frame::{self, render_header};
+use crate::ui::chrome::frame;
 use crate::ui::layout::centered_rect;
 
 impl Root {
@@ -28,23 +27,6 @@ impl Root {
                 Paragraph::new(message).centered(),
                 centered_rect(54, 3, area),
             );
-        } else if self.section == Section::Config {
-            let [header, body] =
-                Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
-            frame.render_widget(
-                Block::new().style(Style::new().fg(theme().dim).bg(theme().band)),
-                header,
-            );
-            self.tabs = Tabs(render_header(
-                frame,
-                header,
-                Section::ALL.map(Section::label),
-                self.section.index(),
-            ));
-            self.config.render(frame, body);
-            if self.config.modal() {
-                crate::theme::dim_region(frame, header);
-            }
         } else {
             let quit = self.quit_footer();
             let section = self.section;
@@ -52,6 +34,7 @@ impl Root {
                 frame,
                 Section::ALL.map(Section::label),
                 section.index(),
+                section == Section::Config && self.config.modal(),
                 |frame, body| {
                     let page = match section {
                         Section::Home => {
@@ -62,7 +45,11 @@ impl Root {
                             self.commit.render(frame, body);
                             self.commit.footer_state()
                         }
-                        Section::Help | Section::Config => {
+                        Section::Config => {
+                            self.config.render(frame, body);
+                            self.config.footer_state(body.width)
+                        }
+                        Section::Help => {
                             self.help.render(frame, body);
                             self.help.footer_state()
                         }

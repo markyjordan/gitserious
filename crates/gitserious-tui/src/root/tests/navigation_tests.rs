@@ -13,14 +13,9 @@ fn every_root_footer_is_one_row_with_the_nav_bar_hint() -> Result<(), Box<dyn st
             }
             terminal.draw(|frame| root.render(frame))?;
             let buffer = terminal.backend().buffer();
-            let (row, ground) = if section == Section::Config {
-                (height - 1, theme().band)
-            } else {
-                (height - 2, theme().ground)
-            };
-            for x in [0, width - 1] {
-                assert_eq!(buffer[(x, row)].symbol(), " ", "{section:?}");
-                assert_eq!(buffer[(x, row)].bg, ground, "{section:?}");
+            for x in [0, 1, width - 2, width - 1] {
+                assert_eq!(buffer[(x, height - 2)].symbol(), " ", "{section:?}");
+                assert_eq!(buffer[(x, height - 2)].bg, theme().ground, "{section:?}");
             }
             let footer = footer(&terminal);
             // The Library status line drops its trailing hints when crowded.
@@ -242,9 +237,9 @@ fn quit_confirmation_footer_shows_only_the_dialogs_choices()
     assert!(rendered(&terminal).contains("Discard unapplied changes and quit?"));
     let buffer = terminal.backend().buffer();
     let footer = (0..100)
-        .map(|x| buffer[(x, 29)].symbol())
+        .map(|x| buffer[(x, 28)].symbol())
         .collect::<String>();
-    assert_eq!(footer.trim_end(), " y discard and quit  enter/esc/n stay");
+    assert_eq!(footer.trim_end(), "  y discard and quit  enter/esc/n stay");
     assert_eq!(
         root.handle_event(key(KeyCode::Char('n')), of(&services)),
         None
@@ -572,19 +567,15 @@ fn control_c() -> Event {
     modified(KeyCode::Char('c'), KeyModifiers::CONTROL)
 }
 
-/// A click on `section`'s tab in the header of the page `on`.
-fn tab_click(on: Section, section: Section) -> Event {
+/// A click on `section`'s tab in the header.
+fn tab_click(section: Section) -> Event {
     let x = match section {
-        Section::Home => 1,
-        Section::Commit => 7,
-        Section::Config => 15,
-        Section::Help => 23,
+        Section::Home => 3,
+        Section::Commit => 9,
+        Section::Config => 17,
+        Section::Help => 25,
     };
-    if on == Section::Config {
-        click(Rect::new(x, 0, 4, 1))
-    } else {
-        click(Rect::new(x + 2, 1, 4, 1))
-    }
+    click(Rect::new(x, 1, 4, 1))
 }
 
 #[test]
@@ -713,7 +704,7 @@ fn help_keeps_slash_while_reading_esc_while_searching_and_every_key_while_typing
     }
     assert_eq!(press(&typing, control_c())?, quit);
     assert_eq!(
-        press(&typing, tab_click(Section::Help, Section::Config))?,
+        press(&typing, tab_click(Section::Config))?,
         (None, Section::Config, false)
     );
     assert_eq!(
@@ -797,7 +788,7 @@ fn commit_leaves_its_editor_every_key_but_tab_and_its_popup_every_event()
             key(KeyCode::Char('q')),
             key(KeyCode::Char('/')),
             control_c(),
-            tab_click(Section::Commit, Section::Help),
+            tab_click(Section::Help),
         ] {
             let shown = format!("{event:?} too small {too_small}");
             assert_eq!(
@@ -950,7 +941,7 @@ fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_edi
         (Some(Action::Quit), Section::Config, false)
     );
     assert_eq!(
-        press(&confirming, tab_click(Section::Config, Section::Help))?,
+        press(&confirming, tab_click(Section::Help))?,
         (None, Section::Help, false)
     );
     assert_eq!(
@@ -963,7 +954,7 @@ fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_edi
         key(KeyCode::Char('q')),
         key(KeyCode::Char('/')),
         control_c(),
-        tab_click(Section::Config, Section::Help),
+        tab_click(Section::Help),
     ] {
         let shown = format!("{event:?}");
         assert_eq!(outcome(&editing, &Services, false, event)?, stay, "{shown}");

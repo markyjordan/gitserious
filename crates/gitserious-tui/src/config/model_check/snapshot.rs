@@ -5,7 +5,7 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
 use crate::config::taxonomies::{Observation, ObservedMode as Mode};
-use crate::config::test_support::{Workspace, footer_text};
+use crate::config::test_support::Workspace;
 use crate::config::{Category, HomeFocus, Notice, ProjectSection, Screen, State};
 use crate::shared::components::confirmation_dialog;
 
@@ -85,7 +85,12 @@ impl Snapshot {
     }
 
     pub(super) fn footer(&self) -> String {
-        footer_text(self.frame.lines().last().unwrap_or_default())
+        self.frame
+            .lines()
+            .rev()
+            .nth(1)
+            .unwrap_or_default()
+            .to_owned()
     }
 
     pub(super) fn staged_library(&self) -> Option<GlobalConfiguration> {
