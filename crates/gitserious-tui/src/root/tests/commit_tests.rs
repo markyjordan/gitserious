@@ -708,6 +708,6 @@ fn approving_a_review_asks_the_session_loop_to_submit() {
     assert_eq!(root.session_event(key(KeyCode::Enter), of(&Ready)), None);
     assert_eq!(
         root.session_event(key(KeyCode::Enter), of(&Ready)),
-        Some(SessionRequest::Submit)
+        Some(SessionEffect::SubmitCommit)
     );
 }

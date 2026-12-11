@@ -704,7 +704,7 @@ fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
         footer(&terminal)
     );
 
-    let copied = Some(SessionRequest::Copy("ne 1\n    line 2\n    line".into()));
+    let copied = Some(SessionEffect::Copy("ne 1\n    line 2\n    line".into()));
     assert_eq!(root.session_event(control_c(), of(&services)), copied);
     terminal.draw(|frame| root.render(frame))?;
     assert!(
@@ -732,7 +732,7 @@ fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
     );
     assert_eq!(
         root.session_event(control_c(), of(&services)),
-        Some(SessionRequest::Quit)
+        Some(SessionEffect::Quit)
     );
     Ok(())
 }
@@ -954,7 +954,7 @@ fn a_query_takes_q_tab_and_left_as_text_and_ctrl_c_still_quits()
     let control_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
     assert_eq!(
         root.session_event(control_c, of(&services)),
-        Some(SessionRequest::Quit),
+        Some(SessionEffect::Quit),
         "ctrl+c quits from a query with nothing selected"
     );
     Ok(())

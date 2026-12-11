@@ -78,7 +78,7 @@ crates/gitserious-tui/src/
 
 | Module | Owns | Does not own |
 |---|---|---|
-| [`adapter.rs`](../../../crates/gitserious-tui/src/adapter.rs) | `RatatuiInteractiveUi`, the event loop, and handing the Help pages to `Root` once. It sees only `SessionRequest`: submit, edit policy, copy, or quit. Its interactive-terminal check is a backup for library callers. | Application services, which the executable builds. Whether to open the TUI, which the executable decides. Root's actions and page state. |
+| [`adapter.rs`](../../../crates/gitserious-tui/src/adapter.rs) | `RatatuiInteractiveUi`, the event loop, and handing the Help pages to `Root` once. It sees only `SessionEffect`: submit, edit policy, copy, or quit. Its interactive-terminal check is a backup for library callers. | Application services, which the executable builds. Whether to open the TUI, which the executable decides. Root's actions and page state. |
 | [`root/mod.rs`](../../../crates/gitserious-tui/src/root/mod.rs) | `Root`'s state, `Capabilities`, `InitialPage`, page entry, and `execute`, which carries out every root action and page request | Page workflows |
 | [`root/navigation.rs`](../../../crates/gitserious-tui/src/root/navigation.rs) | `Section`, page order and wraparound, the tab strip, and which tab a click hits | Entering a page |
 | [`root/input.rs`](../../../crates/gitserious-tui/src/root/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. Home's editor and Help's pager take the keys they capture before the root's keys. | Any page's keys |

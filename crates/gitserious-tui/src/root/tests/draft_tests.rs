@@ -99,7 +99,7 @@ fn quitting_mid_draft_keeps_it_and_the_next_commit_offers_it_back_intact()
         modified(KeyCode::Char('c'), KeyModifiers::CONTROL),
         of(&drafts),
     );
-    assert_eq!(quit, Some(SessionRequest::Quit), "no discard question");
+    assert_eq!(quit, Some(SessionEffect::Quit), "no discard question");
     let saved = drafts.slot.borrow().clone().ok_or("the draft was saved")?;
     assert_eq!(saved.subject, "(tui): keep drafts");
     assert_eq!(
@@ -179,7 +179,7 @@ fn a_message_kept_for_staging_is_saved_on_tab_focus_loss_and_quit() {
     for (leave, answer) in [
         (key(KeyCode::Tab), None),
         (Event::FocusLost, None),
-        (key(KeyCode::Char('q')), Some(SessionRequest::Quit)),
+        (key(KeyCode::Char('q')), Some(SessionEffect::Quit)),
     ] {
         let drafts = Drafts::default();
         let mut root = written(&drafts);
