@@ -70,25 +70,29 @@ pub(crate) fn run<T>(
     })
 }
 
-/// Let Git, signing agents, and hooks use a normal terminal, then resume the same UI.
-pub(crate) fn suspended<T>(
-    terminal: &mut DefaultTerminal,
-    operation: impl FnOnce() -> T,
-) -> io::Result<T> {
-    InputModes::disable()?;
-    terminal.show_cursor()?;
-    ratatui::restore();
-    let result = operation();
-    enable_raw_mode()?;
-    execute!(
-        io::stdout(),
-        EnterAlternateScreen,
-        EnableMouseCapture,
-        EnableBracketedPaste,
-        EnableFocusChange
-    )?;
-    // Fullscreen resize resets both buffers without a cursor-position query. A bare PTY
-    // need not answer terminal device-status reports, and Git may have moved the cursor.
-    terminal.resize(terminal.size()?.into())?;
-    Ok(result)
+/// A terminal the session can lend to Git, signing agents, and hooks.
+pub(crate) trait Suspend {
+    /// Runs `operation` on a normal terminal, then resumes the same UI.
+    fn suspended<T>(&mut self, operation: impl FnOnce() -> T) -> io::Result<T>;
+}
+
+impl Suspend for DefaultTerminal {
+    fn suspended<T>(&mut self, operation: impl FnOnce() -> T) -> io::Result<T> {
+        InputModes::disable()?;
+        self.show_cursor()?;
+        ratatui::restore();
+        let result = operation();
+        enable_raw_mode()?;
+        execute!(
+            io::stdout(),
+            EnterAlternateScreen,
+            EnableMouseCapture,
+            EnableBracketedPaste,
+            EnableFocusChange
+        )?;
+        // Fullscreen resize resets both buffers without a cursor-position query. A bare PTY
+        // need not answer terminal device-status reports, and Git may have moved the cursor.
+        self.resize(self.size()?.into())?;
+        Ok(result)
+    }
 }

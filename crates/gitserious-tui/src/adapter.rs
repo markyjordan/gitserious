@@ -1,10 +1,12 @@
 use std::io::{self, IsTerminal};
+use std::ops::ControlFlow;
 
 use gitserious_manpage::ManPage;
 
 use crate::clipboard::{Clipboard, SystemClipboard};
 use crate::host::HostContext;
 use crate::root::{Capabilities, InitialPage, Root, SessionEffect};
+use crate::runtime::Suspend;
 
 /// Unified Home, Commit, Config, and Help terminal adapter.
 #[derive(Clone, Debug)]
@@ -34,17 +36,38 @@ impl RatatuiInteractiveUi {
             loop {
                 terminal.draw(|frame| root.render(frame))?;
                 let event = ratatui::crossterm::event::read()?;
-                match root.session_event(event, capabilities) {
-                    Some(SessionEffect::Quit) => return Ok(()),
-                    Some(SessionEffect::SubmitCommit(authored)) => {
-                        root.submit(terminal, authored, capabilities)?
-                    }
-                    Some(SessionEffect::EditPolicy) => root.edit_policy(terminal, capabilities)?,
-                    Some(SessionEffect::Copy(text)) => clipboard.copy(&text)?,
-                    None => {}
+                if let Some(effect) = root.session_event(event, capabilities)
+                    && execute(effect, &mut root, capabilities, terminal, &mut clipboard)?
+                        .is_break()
+                {
+                    return Ok(());
                 }
             }
         })
         .map_err(|error| format!("interactive shell failed: {error}"))
     }
+}
+
+/// Runs `effect`, lending `terminal` to Git where hooks, signing, or an editor may prompt,
+/// and hands what Git answered back to `root`. Breaks when the session ends.
+pub(crate) fn execute(
+    effect: SessionEffect,
+    root: &mut Root,
+    capabilities: Capabilities<'_>,
+    terminal: &mut impl Suspend,
+    clipboard: &mut impl Clipboard,
+) -> io::Result<ControlFlow<()>> {
+    match effect {
+        SessionEffect::Quit => return Ok(ControlFlow::Break(())),
+        SessionEffect::SubmitCommit(authored) => {
+            let result = terminal.suspended(|| capabilities.commit.submit_commit(&authored))?;
+            root.conclude_submission(result, capabilities);
+        }
+        SessionEffect::EditPolicy => {
+            let edited = terminal.suspended(|| capabilities.commit.edit_policy())?;
+            root.conclude_policy_edit(edited, capabilities);
+        }
+        SessionEffect::Copy(text) => clipboard.copy(&text)?,
+    }
+    Ok(ControlFlow::Continue(()))
 }
