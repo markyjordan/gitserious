@@ -50,9 +50,9 @@ impl Root {
         if self.section == Section::Commit {
             items.extend(
                 self.commit
-                    .commands()
+                    .palette_items()
                     .into_iter()
-                    .map(|(label, request)| PaletteItem::new(label, Action::Commit(request))),
+                    .map(|item| item.map(Action::Commit)),
             );
         }
         items.push(PaletteItem::new("Quit", Action::Quit));
