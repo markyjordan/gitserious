@@ -36,7 +36,7 @@ impl RatatuiInteractiveUi {
                     Some(SessionRequest::Quit) => return Ok(()),
                     Some(SessionRequest::Submit) => root.submit(terminal, capabilities)?,
                     Some(SessionRequest::EditPolicy) => root.edit_policy(terminal, capabilities)?,
-                    Some(SessionRequest::Copy(text)) => crate::runtime::copy(&text)?,
+                    Some(SessionRequest::Copy(text)) => crate::clipboard::copy(&text)?,
                     None => {}
                 }
             }
