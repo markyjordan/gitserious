@@ -20,6 +20,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
+use crate::root::InputMode;
 use crate::theme::{
     FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, block_title, centered_rect,
     focus_frame_style, frame_style, render_footer, render_footer_block, render_navigation_row,
@@ -93,14 +94,21 @@ impl ConfigView {
         }
     }
 
-    /// Which keys the root may take before Config sees them.
-    pub(crate) fn root_keys(&self) -> RootKeys {
-        match (&self.state.screen, &self.state.home_overlay) {
-            (Screen::Home, None) if self.state.editor().is_some() => {
-                self.state.editor_view().root_keys()
+    /// Config's palette and its edit form take every event, and choosing where to copy or
+    /// confirming a removal takes every key. Otherwise the root's keys come first, but Config
+    /// keeps / for its own palette.
+    pub(crate) fn input_mode(&self) -> InputMode {
+        if self.modal() {
+            InputMode::Exclusive
+        } else if matches!(self.state.screen, Screen::Home)
+            && (self.state.editor().is_none() || self.state.editor_view().navigating())
+        {
+            InputMode::Browse {
+                keeps_esc: false,
+                keeps_slash: true,
             }
-            (Screen::Home, None) => RootKeys::Navigation,
-            _ => RootKeys::None,
+        } else {
+            InputMode::Captured
         }
     }
 
@@ -113,14 +121,6 @@ impl ConfigView {
 pub(crate) enum ConfigRequest {
     Initialize,
     Quit,
-}
-
-/// The keys the root may take before Config sees them.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum RootKeys {
-    /// The root switches sections on tab, goes Home on esc, and quits on q.
-    Navigation,
-    None,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
