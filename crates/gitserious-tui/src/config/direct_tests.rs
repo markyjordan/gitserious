@@ -6,7 +6,7 @@ use ratatui::layout::Position;
 use ratatui::{Terminal, backend::TestBackend};
 
 use super::taxonomies::{ObservedMode as Mode, RowKey};
-use super::test_support::{Workspace, create_taxonomy, footer_text, team};
+use super::test_support::{Workspace, create_taxonomy, team};
 use super::*;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -278,12 +278,10 @@ fn blank_creation_cancels_for_every_policy_and_the_footer_tracks_all_text() -> R
         for &field in &fields {
             if field != DraftField::Policy {
                 for size in [(87, 40), (125, 51), (100, 30)] {
-                    assert!(
-                        footer_text(&frame(&mut state, size.0, size.1)?).contains("esc cancel")
-                    );
+                    assert!(frame(&mut state, size.0, size.1)?.contains("esc cancel"));
                 }
                 paste(&mut state, &store, "x");
-                assert!(footer_text(&frame(&mut state, 87, 40)?).contains("ctrl+w  save"));
+                assert!(frame(&mut state, 87, 40)?.contains("ctrl+w save"));
                 // Saving an incomplete item focuses its invalid field.
                 save_edit(&mut state, &store);
                 assert!(state.taxonomies.editing());
@@ -302,7 +300,7 @@ fn blank_creation_cancels_for_every_policy_and_the_footer_tracks_all_text() -> R
             }
             press(&mut state, &store, KeyCode::Enter);
         }
-        assert!(footer_text(&frame(&mut state, 125, 51)?).contains("esc cancel"));
+        assert!(frame(&mut state, 125, 51)?.contains("esc cancel"));
         press(&mut state, &store, KeyCode::Esc);
         assert!(state.taxonomies.navigating(), "{kind} {policy:?}");
         assert_eq!(stored(&store)?, original);
@@ -319,7 +317,7 @@ fn clearing_an_existing_property_still_validates_on_save() -> Result {
     replace(&mut state, &store, "")?;
     press(&mut state, &store, KeyCode::Enter);
     replace(&mut state, &store, "")?;
-    assert!(footer_text(&frame(&mut state, 87, 40)?).contains("ctrl+w  save"));
+    assert!(frame(&mut state, 87, 40)?.contains("ctrl+w save"));
     save_edit(&mut state, &store);
     assert!(state.taxonomies.editing());
     assert!(
@@ -551,7 +549,7 @@ fn conditional_fields_are_required_and_type_and_property_never_show_invalid_chip
             text.matches("+ new taxonomy").count()
         );
         assert!(!text.contains("~ modified"));
-        let footer = footer_text(&text);
+        let footer = &text;
         assert!(
             footer.contains("ctrl+w") && footer.contains("save") && footer.contains("cancel"),
             "{footer}"

@@ -21,8 +21,8 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::contains;
 use super::naming::{problem_sentence, refusal_sentence, single_line};
-use crate::theme::{EDIT_BADGE, footer_key_style, footer_label_style, theme};
-use crate::ui::chrome::frame::{Hint, hints_line};
+use crate::theme::theme;
+use crate::ui::chrome::frame::{Count, FooterBadge, FooterState, Hint, ROOT_HINTS};
 use offers::Offer;
 use outline::Row;
 pub(super) use outline::RowKey;
@@ -763,136 +763,86 @@ impl TaxonomiesView {
         panes.lead
     }
 
-    pub(super) fn status_line(&self, library: Option<&LibraryDraft>, width: u16) -> Line<'static> {
+    /// What the footer says, fitted to `width` columns: the copy picker's choices alone; EDIT's
+    /// chip, keys, and the field's count; or the selected row's offers beside the root's keys.
+    /// A crowded footer shortens the copy hint, drops reorder, then the root's keys, then fork,
+    /// edit, and delete unless the row is a property, and then shortens next field.
+    pub(super) fn footer_state(&self, library: Option<&LibraryDraft>, width: u16) -> FooterState {
         if let Some(hints) = self.picker_hints() {
-            return hints_line(&hints).style(footer_label_style());
+            return FooterState {
+                page_hints: hints,
+                ..FooterState::default()
+            };
         }
-        let editing = self.editing();
-        let offers = if editing {
-            Vec::new()
-        } else {
-            self.offers(library)
-        };
-        let property_actions = offers.contains(&Offer::Copy);
-        let chip = vec![if editing {
-            Span::styled(" EDIT ", EDIT_BADGE)
-        } else {
-            Span::raw("")
-        }];
-        let mut hints = if editing {
-            Vec::new()
-        } else {
-            vec![("←/→", "focus"), ("↑/↓", "move")]
-        };
-        let mut trailing = if editing {
-            Vec::new()
-        } else {
-            vec![("/", "commands"), ("q", "quit")]
-        };
-        if !editing {
-            trailing.insert(0, ("tab", "nav bar"));
-        }
-        if editing {
-            let policy = matches!(
-                self.mode,
-                Mode::Edit {
-                    field: DraftField::Policy,
-                    ..
-                }
-            );
-            hints.extend([
-                ("enter", "next field"),
-                ("←/→", if policy { "policy" } else { "cursor" }),
-                (
-                    "ctrl+w",
-                    if library.is_some_and(LibraryDraft::is_project) {
-                        "stage"
-                    } else {
-                        "save"
-                    },
-                ),
-                ("esc", "cancel"),
-            ]);
-        } else {
-            hints.extend(offers.iter().map(|offer| offer.hint()));
-        }
-        let width = usize::from(width);
-        let line = |hints: &[(&str, &str)], trailing: &[(&str, &str)], padded: bool| {
-            let mut left = chip.clone();
-            let spans = hint_spans(hints, padded);
-            left.extend(spans.into_iter().skip(usize::from(!editing)));
-            let mut right = Vec::new();
-            if !trailing.is_empty() {
-                right.extend(hint_spans(trailing, padded).into_iter().skip(1));
-            }
-            if let (Some(library), Mode::Edit { node, field, .. }) = (library, &self.mode)
-                && let Some(limit) = field.limit()
-                && let Some(text) = library.text(node, *field)
-            {
-                let used = text.graphemes(true).count();
-                let invalid = library
-                    .field_problems(node)
-                    .iter()
-                    .any(|problem| problem.site == ProblemSite::Field(node.clone(), *field));
-                right.push(Span::styled(
-                    format!("{used}/{limit}"),
-                    if invalid {
-                        Style::new().fg(theme().blocks)
-                    } else {
-                        DIM
-                    },
-                ));
-            }
-            (left, right)
-        };
-        let fits = |(left, right): &(Vec<Span<'static>>, Vec<Span<'static>>)| {
-            Line::from(left.clone()).width() + Line::from(right.clone()).width() < width
-        };
-        let mut candidate = line(&hints, &trailing, false);
-        if property_actions && !fits(&candidate) {
-            if let Some((_, label)) = hints.iter_mut().find(|(key, _)| *key == "c") {
-                *label = "copy property";
-            }
-            candidate = line(&hints, &trailing, false);
-        }
-        if !fits(&candidate) {
-            hints.retain(|(key, _)| *key != "alt+↑/↓");
-            candidate = line(&hints, &trailing, false);
-        }
-        while !fits(&candidate) && !trailing.is_empty() {
-            if trailing.len() == 3 {
-                trailing.drain(..2);
+        let mut state = if let Mode::Edit { node, field, .. } = &self.mode {
+            let save = if library.is_some_and(LibraryDraft::is_project) {
+                "stage"
             } else {
-                trailing.pop();
+                "save"
+            };
+            FooterState {
+                chip: Some(FooterBadge::Edit),
+                page_hints: vec![
+                    Hint::new("enter", "next field"),
+                    Hint::new(
+                        "←/→",
+                        if *field == DraftField::Policy {
+                            "policy"
+                        } else {
+                            "cursor"
+                        },
+                    ),
+                    Hint::new("ctrl+w", save),
+                    Hint::new("esc", "cancel"),
+                ],
+                count: library.and_then(|library| {
+                    Some(Count {
+                        used: library.text(node, *field)?.graphemes(true).count(),
+                        limit: field.limit()?,
+                        invalid: library.field_problems(node).iter().any(|problem| {
+                            problem.site == ProblemSite::Field(node.clone(), *field)
+                        }),
+                    })
+                }),
+                ..FooterState::default()
             }
-            candidate = line(&hints, &trailing, false);
-        }
-        let optional: &[&str] = if property_actions {
-            &[]
         } else {
-            &["d", "f", "e"]
-        };
-        for optional in optional {
-            if fits(&candidate) {
-                break;
+            FooterState {
+                page_hints: [Hint::new("←/→", "focus"), Hint::new("↑/↓", "move")]
+                    .into_iter()
+                    .chain(self.offers(library).into_iter().map(Offer::hint))
+                    .collect(),
+                global_hints: ROOT_HINTS.to_vec(),
+                ..FooterState::default()
             }
-            hints.retain(|(key, _)| key != optional);
-            candidate = line(&hints, &trailing, false);
+        };
+        let width = usize::from(width);
+        let property_actions = state.page_hints.iter().any(|hint| hint.key == "c");
+        if property_actions && state.width() > width {
+            rename(&mut state, "c", "copy property");
         }
-        if !fits(&candidate)
-            && let Some((_, label)) = hints
-                .iter_mut()
-                .find(|(key, label)| *key == "enter" && *label == "next field")
-        {
-            *label = "next";
-            candidate = line(&hints, &trailing, false);
+        if state.width() > width {
+            state.page_hints.retain(|hint| hint.key != "alt+↑/↓");
         }
-        // Choose hints using their original widths, then spend spare space on chip padding.
-        let padded = line(&hints, &trailing, true);
-        if fits(&padded) {
-            candidate = padded;
+        while state.width() > width && !state.global_hints.is_empty() {
+            if state.global_hints.len() == ROOT_HINTS.len() {
+                state.global_hints.drain(..2);
+            } else {
+                state.global_hints.pop();
+            }
         }
-        fit(candidate.0, candidate.1, width)
+        if !property_actions {
+            for optional in ["d", "f", "e"] {
+                if state.width() <= width {
+                    break;
+                }
+                state.page_hints.retain(|hint| hint.key != optional);
+            }
+        }
+        if state.width() > width {
+            rename(&mut state, "enter", "next");
+        }
+        state
     }
 
     #[cfg(test)]
@@ -1009,24 +959,13 @@ pub(super) struct Observation {
     pub(super) edit_baseline: Option<ObservedBaseline>,
 }
 
-fn hint_spans(hints: &[(&str, &str)], padded: bool) -> Vec<Span<'static>> {
-    hints
-        .iter()
-        .flat_map(|(key, label)| {
-            [
-                Span::raw(if padded { " " } else { "  " }),
-                Span::styled(
-                    if padded {
-                        format!(" {key} ")
-                    } else {
-                        (*key).to_owned()
-                    },
-                    footer_key_style(),
-                ),
-                Span::styled(format!(" {label}"), footer_label_style()),
-            ]
-        })
-        .collect()
+/// Gives the page hint on `key` the shorter `action`.
+fn rename(state: &mut FooterState, key: &str, action: &'static str) {
+    for hint in &mut state.page_hints {
+        if hint.key == key {
+            hint.action = action;
+        }
+    }
 }
 
 /// Plain policy words distinguish obligations from relaxed guidance.

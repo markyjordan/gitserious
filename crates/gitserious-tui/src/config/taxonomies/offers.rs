@@ -1,6 +1,7 @@
 use gitserious_app::{NodeRef, TaxonomyOrigin};
 
 use super::outline::{self, Row};
+use crate::ui::chrome::frame::Hint;
 
 /// What the selected NAV row lets the user do, in footer order. The footer hints each offer.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -19,8 +20,8 @@ pub(super) enum Offer {
 }
 
 impl Offer {
-    pub(super) const fn hint(self) -> (&'static str, &'static str) {
-        match self {
+    pub(super) const fn hint(self) -> Hint {
+        let (key, action) = match self {
             Self::Open => ("enter", "open"),
             Self::Close => ("enter", "close"),
             Self::NewTaxonomy => ("enter", "new"),
@@ -30,7 +31,8 @@ impl Offer {
             Self::Copy => ("c", "copy property to other types"),
             Self::Delete => ("d", "delete"),
             Self::Reorder => ("alt+↑/↓", "reorder"),
-        }
+        };
+        Hint::new(key, action)
     }
 }
 

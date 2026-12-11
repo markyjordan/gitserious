@@ -1,6 +1,6 @@
 use crate::config::library_lookup::LibraryLookup;
 
-use super::test_support::{Workspace, footer_text, team};
+use super::test_support::{Workspace, footer_row, team};
 use super::*;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -84,12 +84,7 @@ fn every_library_row_takes_exactly_the_action_keys_its_footer_hints() -> Result 
         let mut rows = 0;
         while let Some((_, state)) = on_row(paths, rows)? {
             let row = state.taxonomies.observe(state.library()).cursor_path;
-            let footer = footer_text(
-                &state
-                    .taxonomies
-                    .status_line(state.library(), 400)
-                    .to_string(),
-            );
+            let footer = footer_row(&state.taxonomies.footer_state(state.library(), 400), 400)?;
             for (letter, hint) in LETTERS {
                 let Some((workspace, mut state)) = on_row(paths, rows)? else {
                     return Err("the row moved".into());

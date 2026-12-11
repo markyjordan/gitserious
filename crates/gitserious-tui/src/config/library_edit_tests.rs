@@ -1,6 +1,6 @@
 use ratatui::{Terminal, backend::TestBackend};
 
-use super::test_support::{Result, Workspace, fixture, footer_text, press, select};
+use super::test_support::{Result, Workspace, fixture, press, select};
 use super::*;
 
 const SIZES: [(u16, u16); 2] = [(87, 40), (100, 30)];
@@ -37,7 +37,7 @@ fn text(terminal: &Terminal<TestBackend>) -> String {
 
 #[test]
 fn new_taxonomy_form_omits_facts_until_saved() -> Result {
-    for size in [(87, 40), (100, 30), (125, 51), (66, 18)] {
+    for size in [(87, 40), (100, 30), (125, 51), (66, 24)] {
         let (workspace, mut state) = fixture()?;
         press(&mut state, &workspace, &[KeyCode::Down; 30]);
         assert_eq!(
@@ -130,23 +130,27 @@ fn edit_focus_has_amber_cues_muted_navigation_and_a_footer_counter() -> Result {
     for size in SIZES {
         let (workspace, mut state) = property()?;
         let browsing = draw(&mut state, size)?;
-        let footer = footer_text(&row(&browsing, size.1 - 1));
+        let footer = row(&browsing, size.1 - 2);
         assert!(!footer.contains("NAV") && !footer.contains("EDIT"));
         assert!(footer.contains("e edit") && footer.contains("d delete"));
 
         press(&mut state, &workspace, &[KeyCode::Char('e')]);
         let terminal = draw(&mut state, size)?;
         let buffer = terminal.backend().buffer();
-        let footer = footer_text(&row(&terminal, size.1 - 1));
-        assert!(footer.contains("EDIT   enter next field  ←/→ cursor  ctrl+w  save  esc cancel"));
+        let footer = row(&terminal, size.1 - 2);
+        assert!(footer.contains("EDIT  enter next field  ←/→ cursor  ctrl+w save  esc cancel"));
         assert!(footer.trim_end().ends_with("11/80"));
-        assert_eq!(buffer[(1, size.1 - 1)].bg, theme().pending);
-        assert!(buffer[(4, 2)].modifier.contains(Modifier::DIM));
+        assert_eq!(buffer[(3, size.1 - 2)].bg, theme().pending);
+        assert!(
+            buffer[(BODY.0 + 4, BODY.1 + 2)]
+                .modifier
+                .contains(Modifier::DIM)
+        );
         let areas = state.taxonomies.observe(state.library());
         let mut gutters = 0;
-        for y in 0..size.1 - 1 {
+        for y in BODY.1..size.1 - 3 {
             let text = row(&terminal, y);
-            if text.contains("Library") && y > 2 {
+            if text.contains("Library") && y > BODY.1 + 2 {
                 assert!(buffer[(CONTENT_X + 1, y)].modifier.contains(Modifier::DIM));
             }
             for x in 0..size.0 {
@@ -168,7 +172,7 @@ fn edit_focus_has_amber_cues_muted_navigation_and_a_footer_counter() -> Result {
 
         press(&mut state, &workspace, &[KeyCode::Enter, KeyCode::Enter]);
         let terminal = draw(&mut state, size)?;
-        let footer = footer_text(&row(&terminal, size.1 - 1));
+        let footer = row(&terminal, size.1 - 2);
         assert!(footer.contains("←/→ policy"));
         assert!(!footer.contains("/80") && !footer.contains("/100"));
         state.handle_event(
@@ -176,9 +180,9 @@ fn edit_focus_has_amber_cues_muted_navigation_and_a_footer_counter() -> Result {
             &workspace,
         );
         let terminal = draw(&mut state, size)?;
-        assert!(!row(&terminal, size.1 - 1).contains("EDIT"));
+        assert!(!row(&terminal, size.1 - 2).contains("EDIT"));
         assert!(
-            !terminal.backend().buffer()[(4, 2)]
+            !terminal.backend().buffer()[(BODY.0 + 4, BODY.1 + 2)]
                 .modifier
                 .contains(Modifier::DIM)
         );
@@ -208,7 +212,7 @@ fn an_empty_condition_keeps_editing_and_colors_its_footer_count_red() -> Result 
         );
         assert!(state.taxonomies.editing());
         let terminal = draw(&mut state, size)?;
-        let footer = row(&terminal, size.1 - 1);
+        let footer = row(&terminal, size.1 - 2);
         assert!(footer.trim_end().ends_with("0/80"));
         let x = u16::try_from(
             footer[..footer.find("0/80").ok_or("counter")?]
@@ -216,7 +220,7 @@ fn an_empty_condition_keeps_editing_and_colors_its_footer_count_red() -> Result 
                 .count(),
         )?;
         assert_eq!(
-            terminal.backend().buffer()[(x, size.1 - 1)].fg,
+            terminal.backend().buffer()[(x, size.1 - 2)].fg,
             theme().blocks
         );
         let area = state.taxonomies.observe(state.library()).inspector_area;
@@ -250,7 +254,7 @@ fn the_counter_counts_graphemes_in_the_focused_field() -> Result {
         press(&mut state, &workspace, &[KeyCode::Delete; 100]);
         state.handle_event(Event::Paste("e\u{301}🦀".into()), &workspace);
         let terminal = draw(&mut state, size)?;
-        assert!(row(&terminal, size.1 - 1).trim_end().ends_with("2/100"));
+        assert!(row(&terminal, size.1 - 2).trim_end().ends_with("2/100"));
     }
     Ok(())
 }

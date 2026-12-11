@@ -22,10 +22,10 @@ use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragra
 
 use crate::root::InputMode;
 use crate::theme::{
-    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, block_title, focus_frame_style, frame_style,
-    render_footer_block, section_heading_style, selected_style, theme,
+    MINIMUM_HEIGHT, MINIMUM_WIDTH, block_title, focus_frame_style, frame_style,
+    section_heading_style, selected_style, theme,
 };
-use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS, render_footer};
+use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
 use crate::ui::layout::centered_rect;
 
 #[cfg(test)]
@@ -78,8 +78,14 @@ impl ConfigView {
         }
     }
 
+    /// Draws the menu, its rule, and the chosen pane in `area`.
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect) {
         self.state.render_at(frame, area);
+    }
+
+    /// What the footer says, fitted to `width` columns.
+    pub(crate) fn footer_state(&self, width: u16) -> FooterState {
+        self.state.footer_state(width)
     }
 
     /// Routes requests requiring the root's application services.
@@ -245,9 +251,12 @@ enum Screen {
 
 /// The Config rail's width at every terminal size, before the rule that ends it.
 const RAIL_WIDTH: u16 = 13;
-/// Where the content starts, right of the rail and its rule.
+/// Where the shell frame puts the body's first column and row.
 #[cfg(test)]
-const CONTENT_X: u16 = RAIL_WIDTH + 1;
+const BODY: (u16, u16) = (2, 3);
+/// Where the content starts on screen, right of the rail and its rule.
+#[cfg(test)]
+const CONTENT_X: u16 = BODY.0 + RAIL_WIDTH + 1;
 /// Terminals this tall pad the content with a blank row above and below.
 const PADDED_HEIGHT: u16 = 24;
 
@@ -868,9 +877,24 @@ impl State {
         self.global.as_ref().is_some_and(LibraryDraft::is_changed)
     }
 
+    /// Draws Config inside the shell frame, as the root does.
     #[cfg(test)]
     fn render(&mut self, frame: &mut Frame<'_>) {
-        self.render_at(frame, frame.area());
+        frame.render_widget(
+            Block::default().style(Style::default().bg(theme().ground).fg(theme().text)),
+            frame.area(),
+        );
+        let modal = self.home_overlay.is_some() || self.editor_view().editing();
+        crate::ui::chrome::frame::draw(
+            frame,
+            ["Home", "Commit", "Config", "Help"],
+            2,
+            modal,
+            |frame, body| {
+                self.render_at(frame, body);
+                self.footer_state(body.width)
+            },
+        );
     }
 
     fn render_at(&mut self, frame: &mut Frame<'_>, area: Rect) {
@@ -898,15 +922,12 @@ impl State {
             }
             return;
         }
-        let [main, footer] =
-            Layout::vertical([Constraint::Min(1), Constraint::Length(FOOTER_HEIGHT)]).areas(area);
-        let footer = render_footer_block(frame, footer);
         let [rail, rule, content] = Layout::horizontal([
             Constraint::Length(RAIL_WIDTH),
             Constraint::Length(1),
             Constraint::Min(1),
         ])
-        .areas(main);
+        .areas(area);
         self.render_rail(frame, rail);
         frame.render_widget(
             Block::new()
@@ -925,16 +946,9 @@ impl State {
         } else if matches!(self.screen, Screen::Home) {
             if self.editor().is_some() {
                 self.render_taxonomies(frame, body);
-                let line = self
-                    .editor_view()
-                    .status_line(self.editor_draft(), footer.width);
-                frame.render_widget(Paragraph::new(line), footer);
             } else {
                 self.render_project(frame, body);
             }
-        }
-        if let Some(state) = self.footer_state() {
-            render_footer(frame, footer, &state);
         }
         if let Some(overlay) = &mut self.home_overlay {
             overlay.render(frame, self.category);
@@ -947,16 +961,25 @@ impl State {
         }
     }
 
-    /// The footer of a confirmation, which shows only its choices, and of the project screen.
-    /// The Library's outline writes its own status line instead.
-    fn footer_state(&self) -> Option<FooterState> {
+    /// The footer of a confirmation, which shows only its choices, of an outline, fitted to
+    /// `width` columns, and of the project screen. A terminal too small for Config hints nothing.
+    fn footer_state(&self, width: u16) -> FooterState {
+        if self.too_small {
+            return FooterState::default();
+        }
         if let Some(question) = self.confirmation() {
-            return Some(FooterState {
+            return FooterState {
                 page_hints: confirmation_dialog::hints(question.choices),
                 ..FooterState::default()
-            });
+            };
         }
-        (matches!(self.screen, Screen::Home) && self.editor().is_none()).then(|| FooterState {
+        if !matches!(self.screen, Screen::Home) {
+            return FooterState::default();
+        }
+        if self.editor().is_some() {
+            return self.editor_view().footer_state(self.editor_draft(), width);
+        }
+        FooterState {
             page_hints: if self.empty_project_overview() {
                 vec![Hint::new("enter", "initialize"), Hint::new("←/→", "focus")]
             } else {
@@ -964,7 +987,7 @@ impl State {
             },
             global_hints: ROOT_HINTS.to_vec(),
             ..FooterState::default()
-        })
+        }
     }
 
     fn render_rail(&mut self, frame: &mut Frame<'_>, area: Rect) {

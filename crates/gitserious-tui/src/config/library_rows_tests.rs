@@ -4,11 +4,13 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Cell;
 
-use super::test_support::{Result, fixture, footer_text, press, select};
+use super::test_support::{Result, fixture, press, select};
 use super::*;
 
 const DIM: Color = theme().dim;
-const SIZES: [(u16, u16); 3] = [(87, 40), (125, 51), (100, 30)];
+/// Terminals whose bodies are 87x39, 125x50, and 100x28, the last with the Inspector beside
+/// the outline.
+const SIZES: [(u16, u16); 3] = [(91, 45), (129, 56), (104, 34)];
 
 /// Keys that take focus from the outline, and how to tell that they did.
 type FocusAway = (&'static [KeyCode], fn(&State) -> bool);
@@ -211,7 +213,7 @@ fn enter_on_the_last_row_creates_a_taxonomy() -> Result {
                 .iter()
                 .all(|cell| colors(cell) == (theme().ground, theme().cursor))
         );
-        let footer = footer_text(&frame.line(size.1 - 1));
+        let footer = frame.line(size.1 - 2);
         assert!(footer.contains("enter new"), "{footer}");
 
         press(&mut state, &workspace, &[KeyCode::Enter]);
@@ -293,7 +295,8 @@ fn narrow_rows_drop_the_count_then_the_version_before_the_name() -> Result {
         let library = state.global.as_mut().ok_or("Library")?;
         let draft = library.find_path(&["draft-ideas"]).ok_or("draft-ideas")?;
         library.edit(&draft, DraftEdit::Text(DraftField::Name, name))?;
-        let frame = Frame::draw(&mut state, (MINIMUM_WIDTH, 40))?;
+        // A body 66 columns wide.
+        let frame = Frame::draw(&mut state, (70, 45))?;
         let (_, row) = frame.row("▾ conventional ")?;
         assert!(row.ends_with(end), "{name}: {row:?}");
         assert!(!row.contains("types"), "{name}: {row:?}");

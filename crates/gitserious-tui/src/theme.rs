@@ -2,7 +2,7 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Clear, Padding};
+use ratatui::widgets::{Block, BorderType};
 
 pub(crate) const MINIMUM_WIDTH: u16 = 66;
 pub(crate) const MINIMUM_HEIGHT: u16 = 18;
@@ -159,8 +159,6 @@ pub(crate) fn footer_label_style() -> Style {
     Style::new().fg(theme().dim)
 }
 
-pub(crate) const FOOTER_HEIGHT: u16 = 1;
-
 /// The EDIT badge: dark bold text on the pending accent.
 pub(crate) const EDIT_BADGE: Style = Style::new()
     .fg(theme().ground)
@@ -172,17 +170,6 @@ pub(crate) const SELECT_BADGE: Style = Style::new()
     .fg(theme().ground)
     .bg(theme().text)
     .add_modifier(Modifier::BOLD);
-
-/// Render the footer background and return its content area.
-pub(crate) fn render_footer_block(frame: &mut Frame<'_>, area: Rect) -> Rect {
-    let block = Block::default()
-        .padding(Padding::horizontal(1))
-        .style(Style::new().fg(theme().text).bg(theme().band));
-    let inner = block.inner(area);
-    frame.render_widget(Clear, area);
-    frame.render_widget(block, area);
-    inner
-}
 
 /// Mutes navigation while a field or dialog holds focus.
 pub(crate) fn dim_region(frame: &mut Frame<'_>, area: Rect) {

@@ -3,7 +3,9 @@ use ratatui::layout::{Constraint, Flex, Layout, Margin, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::theme::{EDIT_BADGE, SELECT_BADGE, footer_key_style, footer_label_style, theme};
+use crate::theme::{
+    EDIT_BADGE, SELECT_BADGE, dim_region, footer_key_style, footer_label_style, theme,
+};
 
 /// A key the footer offers, and what pressing it does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -43,22 +45,64 @@ impl FooterBadge {
     }
 }
 
-/// What a footer says: an optional chip and the page's keys on the left, the root's keys on
-/// the right.
+/// How much of a field's budget its text uses.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct Count {
+    pub(crate) used: usize,
+    pub(crate) limit: usize,
+    /// Whether the field has a problem, which shows the count in the blocking color.
+    pub(crate) invalid: bool,
+}
+
+/// What a footer says: an optional chip and the page's keys on the left, the root's keys and
+/// the count of the field being edited on the right.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct FooterState {
     pub(crate) chip: Option<FooterBadge>,
     pub(crate) page_hints: Vec<Hint>,
     pub(crate) global_hints: Vec<Hint>,
+    pub(crate) count: Option<Count>,
 }
 
-/// Lays a page out inside a margin of two columns and one row: the header, the body
-/// `render_body` draws, and the footer it returns, one blank row apart. Returns where each tab
-/// landed, which is where a click selects it.
+impl FooterState {
+    /// The columns this footer needs to show every hint.
+    pub(crate) fn width(&self) -> usize {
+        let chip = self
+            .chip
+            .map_or(0, |chip| Span::raw(chip.label()).width() + 1);
+        let right = self.right().width();
+        chip + hints_line(&self.page_hints).width() + if right > 0 { right + 2 } else { 0 }
+    }
+
+    /// The root's keys, then the count.
+    fn right(&self) -> Line<'static> {
+        let mut line = hints_line(&self.global_hints);
+        if let Some(count) = self.count {
+            if !line.spans.is_empty() {
+                line.push_span(Span::raw("  "));
+            }
+            let color = if count.invalid {
+                theme().blocks
+            } else {
+                theme().dim
+            };
+            line.push_span(Span::styled(
+                format!("{}/{}", count.used, count.limit),
+                Style::new().fg(color),
+            ));
+        }
+        line
+    }
+}
+
+/// Lays a page out inside a margin of two columns and one row: the header, dimmed while the
+/// page holds focus in a modal, the body `render_body` draws, and the footer it returns, one
+/// blank row apart. Returns where each tab landed, which is where a click selects it.
 pub(crate) fn draw<const N: usize>(
     frame: &mut Frame<'_>,
     labels: [&str; N],
     active: usize,
+    dim_header: bool,
     render_body: impl FnOnce(&mut Frame<'_>, Rect) -> FooterState,
 ) -> [Rect; N] {
     let [header, body, footer] = Layout::vertical([
@@ -69,6 +113,9 @@ pub(crate) fn draw<const N: usize>(
     .spacing(1)
     .areas(frame.area().inner(Margin::new(2, 1)));
     let tabs = render_header(frame, header, labels, active);
+    if dim_header {
+        dim_region(frame, header);
+    }
     let state = render_body(frame, body);
     render_footer(frame, footer, &state);
     tabs
@@ -123,21 +170,21 @@ pub(crate) const ROOT_HINTS: [Hint; 3] = [
 /// lines.
 const SHED_FIRST: [&str; 5] = ["g/G", "b/space", "pgup/pgdn", "↑/↓", "←/→"];
 
-/// Draws the chip and the page's hints that fit on the left and the root's hints on the right
-/// of `area`, in one row. A state with no root hints, such as a confirmation that takes every
-/// key, gives the page the whole row.
+/// Draws the chip and the page's hints that fit on the left, and the root's hints and the
+/// count on the right of `area`, in one row. A state with neither, such as a confirmation that
+/// takes every key, gives the page the whole row.
 pub(crate) fn render_footer(frame: &mut Frame<'_>, area: Rect, state: &FooterState) {
     frame.buffer_mut().set_style(area, footer_label_style());
-    let page_area = if state.global_hints.is_empty() {
+    let right = state.right();
+    let page_area = if right.spans.is_empty() {
         area
     } else {
-        let global = hints_line(&state.global_hints);
-        let global_width = u16::try_from(global.width()).unwrap_or(u16::MAX);
-        let [page_area, global_area] =
-            Layout::horizontal([Constraint::Fill(1), Constraint::Length(global_width)])
+        let right_width = u16::try_from(right.width()).unwrap_or(u16::MAX);
+        let [page_area, right_area] =
+            Layout::horizontal([Constraint::Fill(1), Constraint::Length(right_width)])
                 .spacing(2)
                 .areas(area);
-        frame.render_widget(global.right_aligned(), global_area);
+        frame.render_widget(right.right_aligned(), right_area);
         page_area
     };
     let page_area = match state.chip {
@@ -292,6 +339,7 @@ mod tests {
                     chip: Some(chip),
                     page_hints: hints(&[("enter", "choose"), ("esc", "back")]),
                     global_hints: hints(&[("tab", "nav bar")]),
+                    count: None,
                 };
                 render_footer(frame, frame.area(), &state);
             })?;
