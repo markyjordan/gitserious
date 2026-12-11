@@ -53,6 +53,11 @@ impl Pager {
         self.search.typing()
     }
 
+    /// Whether a search is open, whose matches n and N step through and esc closes.
+    pub(crate) fn searching(&self) -> bool {
+        matches!(self.search, Search::Open { .. })
+    }
+
     /// Drops a query being typed, keeping a search already made.
     pub(crate) fn stop_typing(&mut self) {
         if self.search.typing() {

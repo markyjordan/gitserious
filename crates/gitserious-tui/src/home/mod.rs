@@ -149,6 +149,7 @@ impl HomeView {
     pub(crate) fn input_mode(&self) -> InputMode {
         InputMode::Browse {
             keeps_esc: self.editing(),
+            keeps_slash: false,
         }
     }
 
