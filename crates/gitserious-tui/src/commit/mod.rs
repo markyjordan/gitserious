@@ -21,8 +21,8 @@ use crate::clock::Clock;
 use crate::root::InputMode;
 use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
-use crate::theme::{ROOT_HINTS, command_hints, theme};
-use crate::ui::chrome::frame::FooterBadge;
+use crate::theme::{command_hints, theme};
+use crate::ui::chrome::frame::{FooterBadge, Hint, ROOT_HINTS};
 
 /// The project policy file at the repository root.
 const POLICY_FILE: &str = "gitserious.toml";
@@ -241,7 +241,7 @@ impl CommitView {
         })
     }
 
-    pub(crate) fn root_hints(&self) -> &'static [(&'static str, &'static str)] {
+    pub(crate) fn root_hints(&self) -> &'static [Hint] {
         if self.editing() {
             &ROOT_HINTS[..1]
         } else {

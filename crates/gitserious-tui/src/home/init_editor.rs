@@ -12,6 +12,7 @@ use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::theme::theme;
+use crate::ui::chrome::frame::Hint;
 
 /// The narrowest pane that still fits a taxonomy row or a preview line.
 const MINIMUM_PANE_WIDTH: u16 = 44;
@@ -128,16 +129,16 @@ impl InitEditor {
         EditorOutcome::Stay
     }
 
-    pub(super) fn hints(&self) -> Vec<(&'static str, &'static str)> {
+    pub(super) fn hints(&self) -> Vec<Hint> {
         vec![
-            ("esc", "back"),
-            ("space", "include"),
+            Hint::new("esc", "back"),
+            Hint::new("space", "include"),
             if self.on_initialize_row() {
-                ("enter", "initialize")
+                Hint::new("enter", "initialize")
             } else {
-                ("enter", "default")
+                Hint::new("enter", "default")
             },
-            ("alt+↑/↓", "order"),
+            Hint::new("alt+↑/↓", "order"),
         ]
     }
 

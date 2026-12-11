@@ -13,6 +13,12 @@ pub(crate) struct Hint {
     pub(crate) action: &'static str,
 }
 
+impl Hint {
+    pub(crate) const fn new(key: &'static str, action: &'static str) -> Self {
+        Self { key, action }
+    }
+}
+
 impl From<(&'static str, &'static str)> for Hint {
     fn from((key, action): (&'static str, &'static str)) -> Self {
         Self { key, action }
@@ -88,6 +94,13 @@ pub(crate) fn render_header<const N: usize>(
     frame.render_widget(Line::raw(version).right_aligned(), version_area);
     tabs
 }
+
+/// The root keys every page footer ends with.
+pub(crate) const ROOT_HINTS: [Hint; 3] = [
+    Hint::new("tab", "nav bar"),
+    Hint::new("/", "commands"),
+    Hint::new("q", "quit"),
+];
 
 /// Keys a crowded footer drops before any other, in this order. Paging, jumps, and arrows are
 /// also documented in contextual Help, jumps and paging first because the arrows reach the same
