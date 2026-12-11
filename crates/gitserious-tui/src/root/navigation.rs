@@ -1,9 +1,4 @@
-use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
-use ratatui::widgets::Paragraph;
-
-use crate::theme::theme;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Section {
@@ -22,7 +17,7 @@ impl Section {
             Self::Help => "Help",
         }
     }
-    fn index(self) -> usize {
+    pub(super) fn index(self) -> usize {
         Self::ALL
             .iter()
             .position(|section| *section == self)
@@ -34,9 +29,9 @@ impl Section {
     }
 }
 
-/// The header's page tabs, and where each was last drawn.
+/// Where the header last drew each page's tab.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub(super) struct Tabs([Rect; Section::ALL.len()]);
+pub(super) struct Tabs(pub(super) [Rect; Section::ALL.len()]);
 
 impl Tabs {
     /// The tab drawn under `column` and `row`, if any.
@@ -44,26 +39,6 @@ impl Tabs {
         Section::ALL
             .into_iter()
             .find(|section| self.0[section.index()].contains((column, row).into()))
-    }
-
-    /// Draws a tab per page from the left of `area`, marking `active`.
-    pub(super) fn render(&mut self, frame: &mut Frame<'_>, area: Rect, active: Section) {
-        let mut x = area.x.saturating_add(1);
-        for section in Section::ALL {
-            let label = section.label();
-            let width = u16::try_from(label.len()).unwrap_or(0);
-            let rect = Rect::new(x, area.y, width.min(area.right().saturating_sub(x)), 1);
-            let style = if section == active {
-                Style::new()
-                    .fg(theme().text)
-                    .add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
-            } else {
-                Style::new().fg(theme().dim)
-            };
-            frame.render_widget(Paragraph::new(label).style(style), rect);
-            self.0[section.index()] = rect;
-            x = x.saturating_add(width + 2);
-        }
     }
 
     #[cfg(test)]
