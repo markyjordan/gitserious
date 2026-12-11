@@ -5,6 +5,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 
+use crate::root::InputMode;
 use crate::theme::{ROOT_HINTS, theme};
 use gitserious_manpage::ManPage;
 
@@ -80,13 +81,25 @@ impl HelpView {
         }
     }
 
-    /// Whether Help takes `key` before the root's keys, which only the pager does, while reading.
-    pub(crate) fn captures(&self, key: &KeyEvent) -> bool {
-        self.focus == HelpFocus::Reading && self.pager.captures(key)
+    /// The root's keys come first in the sidebar. While reading, the pager keeps / to search
+    /// and, once a search is open, esc to close it, and it takes every key while a query is
+    /// typed.
+    pub(crate) fn input_mode(&self) -> InputMode {
+        match self.focus {
+            HelpFocus::Pages => InputMode::Browse {
+                keeps_esc: false,
+                keeps_slash: false,
+            },
+            HelpFocus::Reading if self.pager.typing() => InputMode::Captured,
+            HelpFocus::Reading => InputMode::Browse {
+                keeps_esc: self.pager.searching(),
+                keeps_slash: true,
+            },
+        }
     }
 
     pub(crate) fn key(&mut self, key: KeyEvent) {
-        if self.captures(&key) {
+        if self.focus == HelpFocus::Reading && self.pager.captures(&key) {
             return self.pager.key(key);
         }
         let count = self.pages.len();

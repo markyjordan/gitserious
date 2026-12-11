@@ -13,8 +13,11 @@ use crate::config::{ConfigRequest, ConfigView, RootKeys};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum InputMode {
     /// The root's keys come first, except esc when the page keeps it to close what it has
-    /// open.
-    Browse { keeps_esc: bool },
+    /// open, and / when the page keeps it to search.
+    Browse { keeps_esc: bool, keeps_slash: bool },
+    /// The page takes every key, as while a query is typed. Ctrl+c, tab clicks, and a
+    /// too-small terminal stay the root's.
+    Captured,
 }
 
 impl Root {
@@ -22,9 +25,11 @@ impl Root {
     fn input_mode(&self) -> InputMode {
         match self.section {
             Section::Home => self.home.input_mode(),
-            Section::Commit | Section::Config | Section::Help => {
-                InputMode::Browse { keeps_esc: false }
-            }
+            Section::Help => self.help.input_mode(),
+            Section::Commit | Section::Config => InputMode::Browse {
+                keeps_esc: false,
+                keeps_slash: false,
+            },
         }
     }
 
@@ -50,9 +55,9 @@ impl Root {
 
     /// Routes `event` in order: key releases are dropped, then an open root overlay,
     /// an open page modal, a too-small terminal, tab clicks, the root's keys, and
-    /// finally the page take it. Commit's open editor takes every key but tab and
-    /// shift+tab before the root's keys, so `q`, `/`, and esc reach it. Help's pager
-    /// takes the keys it captures the same way, so a query can be typed with `q` in it.
+    /// finally the page take it. The open page's input mode decides which of the root's
+    /// keys come before it. Commit's open editor takes every key but tab and shift+tab
+    /// before the root's keys, so `q`, `/`, and esc reach it.
     pub(super) fn handle_event(
         &mut self,
         event: Event,
@@ -129,10 +134,6 @@ impl Root {
                     _ => {}
                 }
             } else {
-                if self.section == Section::Help && self.help.captures(key) {
-                    self.help.key(*key);
-                    return None;
-                }
                 if self.section == Section::Commit
                     && self.commit.editing()
                     && !matches!(key.code, KeyCode::Tab | KeyCode::BackTab)
@@ -140,22 +141,35 @@ impl Root {
                     return self.commit_event(event, capabilities);
                 }
                 match (self.input_mode(), key.code) {
-                    (_, KeyCode::Tab | KeyCode::BackTab) => {
+                    (InputMode::Browse { .. }, KeyCode::Tab | KeyCode::BackTab) => {
                         return self.execute(
                             Action::Select(self.section.next(key.code == KeyCode::BackTab)),
                             capabilities,
                         );
                     }
-                    (InputMode::Browse { keeps_esc: false }, KeyCode::Esc)
-                        if self.section != Section::Home =>
-                    {
+                    (
+                        InputMode::Browse {
+                            keeps_esc: false, ..
+                        },
+                        KeyCode::Esc,
+                    ) if self.section != Section::Home => {
                         return self.execute(Action::Select(Section::Home), capabilities);
                     }
-                    (InputMode::Browse { keeps_esc: false }, KeyCode::Esc)
-                    | (_, KeyCode::Char('q')) => {
+                    (
+                        InputMode::Browse {
+                            keeps_esc: false, ..
+                        },
+                        KeyCode::Esc,
+                    )
+                    | (InputMode::Browse { .. }, KeyCode::Char('q')) => {
                         return self.execute(Action::Quit, capabilities);
                     }
-                    (_, KeyCode::Char('/')) => {
+                    (
+                        InputMode::Browse {
+                            keeps_slash: false, ..
+                        },
+                        KeyCode::Char('/'),
+                    ) => {
                         self.open_palette();
                         return None;
                     }
