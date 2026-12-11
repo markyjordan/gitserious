@@ -1,8 +1,7 @@
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Flex, Layout, Rect};
+use ratatui::layout::{Constraint, Flex, Layout, Margin, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::Block;
 
 use crate::theme::{EDIT_BADGE, SELECT_BADGE, footer_key_style, footer_label_style, theme};
 
@@ -53,16 +52,36 @@ pub(crate) struct FooterState {
     pub(crate) global_hints: Vec<Hint>,
 }
 
-/// Draws the header band: a tab per label from the left, `active` marked, and the version on
-/// the right. Returns where each tab landed, which is where a click selects it.
+/// Lays a page out inside a margin of two columns and one row: the header, the body
+/// `render_body` draws, and the footer it returns, one blank row apart. Returns where each tab
+/// landed, which is where a click selects it.
+pub(crate) fn draw<const N: usize>(
+    frame: &mut Frame<'_>,
+    labels: [&str; N],
+    active: usize,
+    render_body: impl FnOnce(&mut Frame<'_>, Rect) -> FooterState,
+) -> [Rect; N] {
+    let [header, body, footer] = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Fill(1),
+        Constraint::Length(1),
+    ])
+    .spacing(1)
+    .areas(frame.area().inner(Margin::new(2, 1)));
+    let tabs = render_header(frame, header, labels, active);
+    let state = render_body(frame, body);
+    render_footer(frame, footer, &state);
+    tabs
+}
+
+/// Draws a tab per label from the left, `active` marked, and the version on the right. Returns
+/// where each tab landed.
 pub(crate) fn render_header<const N: usize>(
     frame: &mut Frame<'_>,
     area: Rect,
     labels: [&str; N],
     active: usize,
 ) -> [Rect; N] {
-    let band = Style::new().fg(theme().dim).bg(theme().band);
-    frame.render_widget(Block::new().style(band), area);
     let version = concat!("gitserious ", env!("CARGO_PKG_VERSION"));
     let version_width = u16::try_from(Span::raw(version).width()).unwrap_or(u16::MAX);
     let [nav_area, version_area] =
@@ -85,7 +104,10 @@ pub(crate) fn render_header<const N: usize>(
         };
         frame.render_widget(Line::styled(label, style), tab);
     }
-    frame.render_widget(Line::raw(version).right_aligned(), version_area);
+    frame.render_widget(
+        Line::styled(version, Style::new().fg(theme().dim)).right_aligned(),
+        version_area,
+    );
     tabs
 }
 

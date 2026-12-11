@@ -344,10 +344,11 @@ pub(super) fn top(terminal: &Terminal<TestBackend>) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The last row that shows anything, which is the footer.
 pub(super) fn footer(terminal: &Terminal<TestBackend>) -> String {
     rendered(terminal)
         .lines()
-        .last()
+        .rfind(|row| !row.trim().is_empty())
         .unwrap_or_default()
         .to_owned()
 }

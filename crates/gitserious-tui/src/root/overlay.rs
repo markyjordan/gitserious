@@ -5,6 +5,7 @@ use ratatui::style::{Color, Style};
 use ratatui::widgets::{Block, Clear};
 
 use super::commands::{Palette, Step};
+use super::navigation::Section;
 use super::{Action, Capabilities, Root};
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, DISCARD_AND_QUIT,
@@ -53,22 +54,28 @@ impl Root {
         None
     }
 
+    /// The footer while the quit prompt is open, which shows only its choices.
+    pub(super) fn quit_footer(&self) -> Option<FooterState> {
+        matches!(self.overlay, Some(Overlay::QuitConfirm)).then(|| FooterState {
+            page_hints: confirmation_dialog::hints(DISCARD_AND_QUIT),
+            ..FooterState::default()
+        })
+    }
+
     pub(super) fn render_overlay(&mut self, frame: &mut Frame<'_>, area: Rect) {
         self.quit_dialog.invalidate();
-        if matches!(self.overlay, Some(Overlay::QuitConfirm)) {
+        if let Some(state) = self.quit_footer() {
             self.quit_dialog.render(frame, &quit_question());
-            let footer = Rect::new(
-                area.x,
-                area.bottom().saturating_sub(FOOTER_HEIGHT),
-                area.width,
-                FOOTER_HEIGHT,
-            );
-            let footer = render_footer_block(frame, footer);
-            let state = FooterState {
-                page_hints: confirmation_dialog::hints(DISCARD_AND_QUIT),
-                ..FooterState::default()
-            };
-            render_footer(frame, footer, &state);
+            if self.section != Section::Home {
+                let footer = Rect::new(
+                    area.x,
+                    area.bottom().saturating_sub(FOOTER_HEIGHT),
+                    area.width,
+                    FOOTER_HEIGHT,
+                );
+                let footer = render_footer_block(frame, footer);
+                render_footer(frame, footer, &state);
+            }
             return;
         }
         let commands = self.commands();
