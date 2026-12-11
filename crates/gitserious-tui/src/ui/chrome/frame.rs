@@ -68,19 +68,26 @@ pub(crate) fn render_header<const N: usize>(
 const SHED_FIRST: [&str; 5] = ["g/G", "b/space", "pgup/pgdn", "↑/↓", "←/→"];
 
 /// Draws the page's hints that fit on the left and the root's hints on the right of `area`.
+/// A state with no root hints, such as a confirmation that takes every key, gives the page the
+/// whole row.
 pub(crate) fn render_footer(frame: &mut Frame<'_>, area: Rect, state: &FooterState) {
-    let global = hints_line(&state.global_hints);
-    let global_width = u16::try_from(global.width()).unwrap_or(u16::MAX);
-    let [page_area, global_area] =
-        Layout::horizontal([Constraint::Fill(1), Constraint::Length(global_width)])
-            .spacing(2)
-            .areas(area);
     frame.buffer_mut().set_style(area, footer_label_style());
+    let page_area = if state.global_hints.is_empty() {
+        area
+    } else {
+        let global = hints_line(&state.global_hints);
+        let global_width = u16::try_from(global.width()).unwrap_or(u16::MAX);
+        let [page_area, global_area] =
+            Layout::horizontal([Constraint::Fill(1), Constraint::Length(global_width)])
+                .spacing(2)
+                .areas(area);
+        frame.render_widget(global.right_aligned(), global_area);
+        page_area
+    };
     frame.render_widget(
         hints_line(&fitting(&state.page_hints, page_area.width)),
         page_area,
     );
-    frame.render_widget(global.right_aligned(), global_area);
 }
 
 /// The hints that fit in `width` columns, in their order.
@@ -118,15 +125,18 @@ mod tests {
     use super::*;
     use ratatui::{Terminal, backend::TestBackend};
 
+    type Pairs<'a> = &'a [(&'static str, &'static str)];
+
     fn footer(
         width: u16,
-        page: &[(&'static str, &'static str)],
+        page: Pairs,
+        global: Pairs,
     ) -> Result<String, Box<dyn std::error::Error>> {
         let mut terminal = Terminal::new(TestBackend::new(width, 1))?;
         terminal.draw(|frame| {
             let state = FooterState {
                 page_hints: page.iter().copied().map(Hint::from).collect(),
-                global_hints: Vec::new(),
+                global_hints: global.iter().copied().map(Hint::from).collect(),
             };
             render_footer(frame, frame.area(), &state);
         })?;
@@ -167,6 +177,7 @@ mod tests {
         let row = footer(
             100,
             &[("tab", "switch"), ("↑/↓", "move"), ("enter", "select")],
+            &[],
         )?;
         assert!(row.starts_with("tab switch  ↑/↓ move  enter select"));
         assert!(!row.contains('|'));
@@ -184,8 +195,42 @@ mod tests {
                 ("←/→", "tree"),
                 ("/", "commands"),
             ],
+            &[],
         )?;
         assert!(row.starts_with("tab/shift+tab switch  / commands"));
+        Ok(())
+    }
+
+    #[test]
+    fn hints_fit_by_their_columns_not_their_bytes() -> Result<(), Box<dyn std::error::Error>> {
+        let hints = [("↑/↓", "move"), ("enter", "select")];
+        assert_eq!(footer(22, &hints, &[])?, "↑/↓ move  enter select");
+        assert_eq!(footer(21, &hints, &[])?.trim_end(), "enter select");
+        Ok(())
+    }
+
+    #[test]
+    fn the_root_hints_keep_two_columns_from_the_page_hints()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let page = [("y", "discard"), ("n", "keep")];
+        assert_eq!(
+            footer(25, &page, &[("q", "quit")])?,
+            "y discard  n keep  q quit"
+        );
+        assert_eq!(
+            footer(24, &page, &[("q", "quit")])?,
+            "y discard         q quit"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_footer_without_root_hints_gives_the_page_the_whole_row()
+    -> Result<(), Box<dyn std::error::Error>> {
+        assert_eq!(
+            footer(17, &[("y", "discard"), ("n", "keep")], &[])?,
+            "y discard  n keep"
+        );
         Ok(())
     }
 }
