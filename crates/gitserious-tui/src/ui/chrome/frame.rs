@@ -19,12 +19,6 @@ impl Hint {
     }
 }
 
-impl From<(&'static str, &'static str)> for Hint {
-    fn from((key, action): (&'static str, &'static str)) -> Self {
-        Self { key, action }
-    }
-}
-
 /// The chip before an editor's hints, naming what the keys act on.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum FooterBadge {
@@ -179,6 +173,13 @@ mod tests {
 
     type Pairs<'a> = &'a [(&'static str, &'static str)];
 
+    fn hints(pairs: Pairs) -> Vec<Hint> {
+        pairs
+            .iter()
+            .map(|&(key, action)| Hint::new(key, action))
+            .collect()
+    }
+
     fn footer(
         width: u16,
         page: Pairs,
@@ -187,8 +188,8 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(width, 1))?;
         terminal.draw(|frame| {
             let state = FooterState {
-                page_hints: page.iter().copied().map(Hint::from).collect(),
-                global_hints: global.iter().copied().map(Hint::from).collect(),
+                page_hints: hints(page),
+                global_hints: hints(global),
                 ..FooterState::default()
             };
             render_footer(frame, frame.area(), &state);
@@ -267,8 +268,8 @@ mod tests {
             terminal.draw(|frame| {
                 let state = FooterState {
                     chip: Some(chip),
-                    page_hints: vec![("enter", "choose").into(), ("esc", "back").into()],
-                    global_hints: vec![("tab", "nav bar").into()],
+                    page_hints: hints(&[("enter", "choose"), ("esc", "back")]),
+                    global_hints: hints(&[("tab", "nav bar")]),
                 };
                 render_footer(frame, frame.area(), &state);
             })?;

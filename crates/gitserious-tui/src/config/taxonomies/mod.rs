@@ -219,10 +219,10 @@ impl TaxonomiesView {
         matches!(self.mode, Mode::Nav)
     }
 
-    pub(super) fn picker_hints(&self) -> Option<Vec<(&'static str, &'static str)>> {
+    pub(super) fn picker_hints(&self) -> Option<Vec<Hint>> {
         matches!(self.mode, Mode::CopyTo { .. }).then(|| {
-            std::iter::once(("↑/↓", "move"))
-                .chain(picker::CHOICES)
+            std::iter::once(Hint::new("↑/↓", "move"))
+                .chain(picker::CHOICES.map(|(key, action)| Hint::new(key, action)))
                 .collect()
         })
     }
@@ -765,7 +765,6 @@ impl TaxonomiesView {
 
     pub(super) fn status_line(&self, library: Option<&LibraryDraft>, width: u16) -> Line<'static> {
         if let Some(hints) = self.picker_hints() {
-            let hints: Vec<Hint> = hints.into_iter().map(Hint::from).collect();
             return hints_line(&hints).style(footer_label_style());
         }
         let editing = self.editing();

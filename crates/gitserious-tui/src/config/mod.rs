@@ -915,48 +915,25 @@ impl State {
             rule,
         );
         let body = content;
-        let hints = if let Some(question) = self.confirmation() {
+        if let Some(question) = self.confirmation() {
             if self.editor().is_some() {
                 self.render_taxonomies(frame, body);
             } else {
                 self.render_project(frame, body);
             }
             self.dialog.render(frame, &question);
-            confirmation_dialog::hints(question.choices)
-        } else {
-            match self.screen.clone() {
-                Screen::Home if self.editor().is_some() => {
-                    self.render_taxonomies(frame, body);
-                    let line = self
-                        .editor_view()
-                        .status_line(self.editor_draft(), footer.width);
-                    frame.render_widget(Paragraph::new(line), footer);
-                    Vec::new()
-                }
-                Screen::Home => {
-                    self.render_project(frame, body);
-                    let hints = if self.empty_project_overview() {
-                        [("enter", "initialize"), ("←/→", "focus")]
-                    } else {
-                        [("←/→", "focus"), ("↑/↓", "move")]
-                    };
-                    let state = FooterState {
-                        page_hints: hints.map(Hint::from).to_vec(),
-                        global_hints: ROOT_HINTS.to_vec(),
-                        ..FooterState::default()
-                    };
-                    render_footer(frame, footer, &state);
-                    Vec::new()
-                }
-                Screen::ConfirmRemove(_) => Vec::new(),
+        } else if matches!(self.screen, Screen::Home) {
+            if self.editor().is_some() {
+                self.render_taxonomies(frame, body);
+                let line = self
+                    .editor_view()
+                    .status_line(self.editor_draft(), footer.width);
+                frame.render_widget(Paragraph::new(line), footer);
+            } else {
+                self.render_project(frame, body);
             }
-        };
-        // Screens that draw their own footer leave no hints.
-        if !hints.is_empty() {
-            let state = FooterState {
-                page_hints: hints.into_iter().map(Hint::from).collect(),
-                ..FooterState::default()
-            };
+        }
+        if let Some(state) = self.footer_state() {
             render_footer(frame, footer, &state);
         }
         if let Some(overlay) = &mut self.home_overlay {
@@ -968,6 +945,26 @@ impl State {
             crate::theme::dim_region(frame, rail);
             crate::theme::dim_region(frame, rule);
         }
+    }
+
+    /// The footer of a confirmation, which shows only its choices, and of the project screen.
+    /// The Library's outline writes its own status line instead.
+    fn footer_state(&self) -> Option<FooterState> {
+        if let Some(question) = self.confirmation() {
+            return Some(FooterState {
+                page_hints: confirmation_dialog::hints(question.choices),
+                ..FooterState::default()
+            });
+        }
+        (matches!(self.screen, Screen::Home) && self.editor().is_none()).then(|| FooterState {
+            page_hints: if self.empty_project_overview() {
+                vec![Hint::new("enter", "initialize"), Hint::new("←/→", "focus")]
+            } else {
+                vec![Hint::new("←/→", "focus"), Hint::new("↑/↓", "move")]
+            },
+            global_hints: ROOT_HINTS.to_vec(),
+            ..FooterState::default()
+        })
     }
 
     fn render_rail(&mut self, frame: &mut Frame<'_>, area: Rect) {
