@@ -5,6 +5,7 @@ mod overlay;
 mod render;
 
 use std::io;
+use std::path::PathBuf;
 
 use gitserious_app::{CommitWorkspace, ConfigurationWorkspace, ProjectWorkspace};
 use gitserious_manpage::ManPage;
@@ -63,6 +64,8 @@ enum Action {
 
 pub(crate) struct Root {
     section: Section,
+    /// The home directory Config is rebuilt with.
+    home_directory: Option<PathBuf>,
     config: ConfigView,
     commit: CommitView,
     home: HomeView,
@@ -88,8 +91,9 @@ impl Root {
         };
         let mut root = Self {
             section,
-            config: ConfigView::new(capabilities.config),
-            commit: CommitView::new(host.home),
+            config: ConfigView::new(capabilities.config, host.home.clone()),
+            commit: CommitView::new(host.home.clone()),
+            home_directory: host.home,
             home: HomeView::new(capabilities.project),
             overlay: None,
             quit_dialog: ConfirmationDialog::default(),
@@ -142,7 +146,7 @@ impl Root {
             Action::Home(HomeRequest::GoToCommit) => self.enter(Section::Commit, capabilities),
             Action::Home(HomeRequest::Initialized) => {
                 // Config loaded the project before it existed.
-                self.config = ConfigView::new(capabilities.config);
+                self.config = ConfigView::new(capabilities.config, self.home_directory.clone());
                 if self.home.take_return_to_commit() {
                     self.enter(Section::Commit, capabilities);
                 }
