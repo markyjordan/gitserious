@@ -6,8 +6,9 @@ use ratatui::widgets::{Block, Clear, List, ListItem, ListState, Paragraph};
 
 use super::Category;
 use crate::theme::{
-    block_title, centered_rect, popup_block, popup_heading_style, popup_hints, popup_selected_style,
+    block_title, popup_block, popup_heading_style, popup_hints, popup_selected_style,
 };
+use crate::ui::layout::centered_rect;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum HomeCommand {

@@ -22,10 +22,11 @@ use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragra
 
 use crate::root::InputMode;
 use crate::theme::{
-    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, block_title, centered_rect,
-    focus_frame_style, frame_style, render_footer, render_footer_block, render_navigation_row,
-    section_heading_style, selected_style, theme,
+    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, block_title, focus_frame_style,
+    frame_style, render_footer, render_footer_block, render_navigation_row, section_heading_style,
+    selected_style, theme,
 };
+use crate::ui::layout::centered_rect;
 
 #[cfg(test)]
 mod alert_tests;
