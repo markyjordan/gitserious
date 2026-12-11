@@ -67,7 +67,7 @@ impl Snapshot {
                 .map(|hints| {
                     hints
                         .into_iter()
-                        .map(|(hint, label)| format!("{hint} {label}"))
+                        .map(|hint| format!("{} {}", hint.key, hint.action))
                         .collect()
                 }),
             too_small: state.too_small,

@@ -10,7 +10,7 @@ use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, DISCARD_AND_QUIT,
 };
 use crate::theme::{FOOTER_HEIGHT, JET_BLACK, frame_style, render_footer_block};
-use crate::ui::chrome::frame::{FooterState, Hint, render_footer};
+use crate::ui::chrome::frame::{FooterState, render_footer};
 use crate::ui::layout::centered_rect;
 
 fn quit_question() -> Confirmation<'static> {
@@ -65,10 +65,7 @@ impl Root {
             );
             let footer = render_footer_block(frame, footer);
             let state = FooterState {
-                page_hints: confirmation_dialog::hints(DISCARD_AND_QUIT)
-                    .into_iter()
-                    .map(Hint::from)
-                    .collect(),
+                page_hints: confirmation_dialog::hints(DISCARD_AND_QUIT),
                 ..FooterState::default()
             };
             render_footer(frame, footer, &state);

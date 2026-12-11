@@ -6,6 +6,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::theme::{popup_block, popup_heading_style, theme};
+use crate::ui::chrome::frame::Hint;
 use crate::ui::layout::centered_rect;
 
 /// What a confirmation's choice does.
@@ -53,10 +54,10 @@ pub(crate) const DISCARD: &[Choice] = &[confirm("discard"), keep("keep editing")
 pub(crate) const REMOVE: &[Choice] = &[confirm("remove"), keep("keep")];
 pub(crate) const DISCARD_AND_QUIT: &[Choice] = &[confirm("discard and quit"), keep("stay")];
 /// The footer hints for `choices`: the same pairs the dialog's buttons show.
-pub(crate) fn hints(choices: &'static [Choice]) -> Vec<(&'static str, &'static str)> {
+pub(crate) fn hints(choices: &'static [Choice]) -> Vec<Hint> {
     choices
         .iter()
-        .map(|choice| (choice.hint, choice.label))
+        .map(|choice| Hint::new(choice.hint, choice.label))
         .collect()
 }
 
