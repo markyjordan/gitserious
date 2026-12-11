@@ -3,7 +3,7 @@ use ratatui::crossterm::event::{
 };
 
 use super::navigation::Section;
-use super::{Action, Capabilities, Root, SessionRequest};
+use super::{Action, Capabilities, Root, SessionEffect};
 use crate::commit::CommitRequest;
 use crate::config::{ConfigRequest, ConfigView, RootKeys};
 
@@ -13,15 +13,15 @@ impl Root {
         &mut self,
         event: Event,
         capabilities: Capabilities<'_>,
-    ) -> Option<SessionRequest> {
+    ) -> Option<SessionEffect> {
         match self.handle_event(event, capabilities)? {
             Action::Quit => {
                 self.commit.persist(capabilities.commit, true);
-                Some(SessionRequest::Quit)
+                Some(SessionEffect::Quit)
             }
-            Action::Commit(CommitRequest::Submit) => Some(SessionRequest::Submit),
-            Action::Commit(CommitRequest::EditPolicy) => Some(SessionRequest::EditPolicy),
-            Action::Copy(text) => Some(SessionRequest::Copy(text)),
+            Action::Commit(CommitRequest::Submit) => Some(SessionEffect::SubmitCommit),
+            Action::Commit(CommitRequest::EditPolicy) => Some(SessionEffect::EditPolicy),
+            Action::Copy(text) => Some(SessionEffect::Copy(text)),
             Action::Select(_) | Action::Home(_) | Action::Commit(_) | Action::Initialize => None,
         }
     }

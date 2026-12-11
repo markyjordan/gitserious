@@ -4,7 +4,7 @@ use gitserious_manpage::ManPage;
 
 use crate::clipboard::{Clipboard, SystemClipboard};
 use crate::host::HostContext;
-use crate::root::{Capabilities, InitialPage, Root, SessionRequest};
+use crate::root::{Capabilities, InitialPage, Root, SessionEffect};
 
 /// Unified Home, Commit, Config, and Help terminal adapter.
 #[derive(Clone, Debug)]
@@ -35,10 +35,10 @@ impl RatatuiInteractiveUi {
                 terminal.draw(|frame| root.render(frame))?;
                 let event = ratatui::crossterm::event::read()?;
                 match root.session_event(event, capabilities) {
-                    Some(SessionRequest::Quit) => return Ok(()),
-                    Some(SessionRequest::Submit) => root.submit(terminal, capabilities)?,
-                    Some(SessionRequest::EditPolicy) => root.edit_policy(terminal, capabilities)?,
-                    Some(SessionRequest::Copy(text)) => clipboard.copy(&text)?,
+                    Some(SessionEffect::Quit) => return Ok(()),
+                    Some(SessionEffect::SubmitCommit) => root.submit(terminal, capabilities)?,
+                    Some(SessionEffect::EditPolicy) => root.edit_policy(terminal, capabilities)?,
+                    Some(SessionEffect::Copy(text)) => clipboard.copy(&text)?,
                     None => {}
                 }
             }

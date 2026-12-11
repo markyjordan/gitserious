@@ -172,7 +172,7 @@ fn e_hands_a_broken_policy_to_the_editor_only_where_it_is_offered()
     );
     assert_eq!(
         broken.session_event(key(KeyCode::Char('e')), of(&BrokenPolicy)),
-        Some(SessionRequest::EditPolicy)
+        Some(SessionEffect::EditPolicy)
     );
 
     let mut valid = on_commit_page(&Services);

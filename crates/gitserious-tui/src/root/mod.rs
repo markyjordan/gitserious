@@ -42,9 +42,9 @@ pub struct Capabilities<'a> {
 
 /// What only the session loop can do after an event.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum SessionRequest {
+pub(crate) enum SessionEffect {
     /// Hand the approved commit to Git, which may need the terminal.
-    Submit,
+    SubmitCommit,
     /// Open `gitserious.toml` in Git's editor, which takes the terminal.
     EditPolicy,
     /// Put the text on the clipboard.
