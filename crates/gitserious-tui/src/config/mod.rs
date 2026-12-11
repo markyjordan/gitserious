@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, ConfirmationDialog, REMOVE,
 };
+use crate::shared::paths::home_directory;
 use gitserious_app::{
     ConfigurationWorkspace, DraftEdit, LibraryDraft, NodeId, NodeRef, ProjectSnapshot,
     RepositoryRoot,
@@ -303,9 +304,7 @@ impl State {
             project_area: Rect::default(),
             tab_areas: [Rect::default(); 2],
             library_path: workspace.library_path(),
-            home: std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .filter(|home| home.is_absolute()),
+            home: home_directory(),
         }
     }
 

@@ -410,9 +410,9 @@ fn executable_commit_entry_opens_the_type_picker_over_the_page_navigation_shows(
         active_page(screen, "Commit") && screen.contents().contains("[enter] start commit")
     })?;
     for contract in [
-        "Staged (1)",
+        "Staged  1",
         "staged-file",
-        "Unstaged (0)",
+        "Unstaged  0",
         "[enter] start commit",
     ] {
         assert!(expected.contains(contract), "direct entry lacks {contract}");
@@ -459,7 +459,7 @@ fn commit_rereads_git_when_the_terminal_regains_focus() -> Result<(), Box<dyn Er
     let mut session = Session::spawn(&home.command(repository.path()), Streams::Terminal)?;
     session.wait_for(|screen| active_page(screen, "Home"))?;
     session.send(b"\t")?;
-    session.wait_for(|screen| screen.contents().contains("Staged (1)"))?;
+    session.wait_for(|screen| screen.contents().contains("Staged  1"))?;
     assert!(
         String::from_utf8_lossy(session.transcript()).contains("\x1b[?1004h"),
         "the runtime asks the terminal for focus reports"
@@ -470,7 +470,7 @@ fn commit_rereads_git_when_the_terminal_regains_focus() -> Result<(), Box<dyn Er
     // The terminal's focus-in report, as it sends one when the user switches back.
     session.send(b"\x1b[I")?;
 
-    session.wait_for(|screen| screen.contents().contains("Staged (2)"))?;
+    session.wait_for(|screen| screen.contents().contains("Staged  2"))?;
     record(&session, "commit-focus-refresh")?;
     quit(&mut session)?;
     assert!(

@@ -13,15 +13,15 @@ use gitserious_app::{
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind,
 };
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::Style;
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::shared::paths::path_lines;
+use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
-use crate::theme::{FooterBadge, command_hints};
+use crate::theme::{FooterBadge, ROOT_HINTS, command_hints, theme};
 
 /// The project policy file at the repository root.
 const POLICY_FILE: &str = "gitserious.toml";
@@ -29,7 +29,7 @@ const POLICY_FILE: &str = "gitserious.toml";
 #[cfg(test)]
 pub(crate) use author::built_in_context;
 use author::{AuthoringOutcome, AuthoringSession, Stage};
-use status_tree::StatusTree;
+use status_tree::{PanelHeader, StatusTree};
 
 /// What Commit asks the root to do.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -125,6 +125,7 @@ pub(crate) struct CommitView {
     /// What to do instead when the directory has no usable work tree or no project.
     guidance: Option<String>,
     drafts: Drafts,
+    home: Option<PathBuf>,
 }
 
 /// The draft kept across sessions: the one offered at Commit's start, and what the open
@@ -145,6 +146,13 @@ struct Drafts {
 }
 
 impl CommitView {
+    pub(crate) fn new(home: Option<PathBuf>) -> Self {
+        Self {
+            home,
+            ..Self::default()
+        }
+    }
+
     /// Turns `key` into a request, after moving through the tree itself.
     pub(crate) fn key(&mut self, key: KeyEvent) -> Option<CommitRequest> {
         match key.code {
@@ -194,13 +202,21 @@ impl CommitView {
     }
 
     pub(crate) fn footer_badge(&self) -> Option<FooterBadge> {
-        let Some(Authoring::Editing(session)) = &self.authoring else {
-            return None;
-        };
-        Some(match session.stage {
-            Stage::SelectType => FooterBadge::Select,
-            Stage::Compose | Stage::Review | Stage::Confirm => FooterBadge::Edit,
+        Some(match self.authoring.as_ref()? {
+            Authoring::Staging(_) => FooterBadge::Stage,
+            Authoring::Editing(session) => match session.stage {
+                Stage::SelectType => FooterBadge::Select,
+                Stage::Compose | Stage::Review | Stage::Confirm => FooterBadge::Edit,
+            },
         })
+    }
+
+    pub(crate) fn root_hints(&self) -> &'static [(&'static str, &'static str)] {
+        if self.editing() {
+            &ROOT_HINTS[..1]
+        } else {
+            &ROOT_HINTS
+        }
     }
 
     /// Hands `event` to the open editor, or a click to the tree.
@@ -464,23 +480,36 @@ impl CommitView {
     }
 
     pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        let Some(Authoring::Editing(session)) = &self.authoring else {
-            let mut hints = vec![("↑/↓", "move"), ("←/→", "tree")];
-            match self.toggled_file() {
-                Some(file) if file.staged => hints.push(("space", "unstage")),
-                Some(_) => hints.push(("space", "stage")),
-                None => {}
-            }
-            if self.stages_tracked() {
-                hints.push(("a", "stage tracked"));
-            }
-            if self.can_edit_policy {
-                hints.push(("e", "edit gitserious.toml"));
-            }
-            hints.push(("r", "refresh"));
-            return hints;
+        if let Some(Authoring::Editing(session)) = &self.authoring {
+            return author::hints(session);
+        }
+        let movement = vec![("↑/↓", "move"), ("←/→", "tree")];
+        let mut staging = Vec::new();
+        match self.toggled_file() {
+            Some(file) if file.staged => staging.push(("space", "unstage")),
+            Some(_) => staging.push(("space", "stage")),
+            None => {}
+        }
+        if self.stages_tracked() {
+            staging.push(("a", "stage tracked"));
+        }
+        let kept = self.kept().is_some();
+        let mut hints = if kept {
+            [staging, movement].concat()
+        } else {
+            [movement, staging].concat()
         };
-        author::hints(session)
+        if self.can_edit_policy {
+            hints.push(("e", "edit gitserious.toml"));
+        }
+        hints.push(("r", "refresh"));
+        if kept {
+            if !self.notice.is_empty() {
+                hints.push(("o", "result"));
+            }
+            hints.push(("ctrl+g", "back"));
+        }
+        hints
     }
 
     #[cfg(test)]
@@ -727,21 +756,54 @@ impl CommitView {
             );
             return;
         }
-        let summary_lines = self.summary(usize::from(area.width));
-        let [summary, tree, status] = Layout::vertical([
-            Constraint::Length(u16::try_from(summary_lines.len()).unwrap_or(u16::MAX)),
-            Constraint::Min(1),
-            Constraint::Length(4),
+        let kept = self.kept().is_some();
+        let summary_lines = if kept {
+            vec![String::new()]
+        } else {
+            self.summary(usize::from(area.width))
+        };
+        let top = u16::try_from(summary_lines.len()).unwrap_or(u16::MAX);
+        let status_height = if kept { 1 } else { 4 };
+        let room = area
+            .height
+            .saturating_sub(top.saturating_add(status_height));
+        let [summary, panel, _, status] = Layout::vertical([
+            Constraint::Length(top),
+            Constraint::Length(self.tree.panel_height().min(room)),
+            Constraint::Min(0),
+            Constraint::Length(status_height),
         ])
         .areas(area);
         frame.render_widget(Paragraph::new(summary_lines.join("\n")), summary);
-        self.tree.render(frame, tree);
-        let back = self
-            .kept()
-            .map(|session| format!("[ctrl+g] back to {}", visible(&session.subject_line())));
-        let action = if let Some(back) = &back {
-            back.as_str()
-        } else if self.has_pending_review() && self.blocker.is_none() {
+        let header = self.snapshot.as_ref().map(|snapshot| PanelHeader {
+            worktree: visible(&home_relative(
+                snapshot.root.as_path(),
+                self.home.as_deref(),
+            )),
+            branch: branch_label(&snapshot.branch),
+        });
+        self.tree.render(frame, panel, header);
+        let detail = if self.notice.is_empty() {
+            self.blocker.as_ref().map_or_else(
+                || {
+                    self.drafts.offered.as_ref().filter(|_| !kept).map_or_else(
+                        || self.tree.detail().map_or_else(String::new, str::to_owned),
+                        saved_draft_line,
+                    )
+                },
+                |blocker| self.guidance.clone().unwrap_or_else(|| blocker.clone()),
+            )
+        } else {
+            self.notice.clone()
+        };
+        if kept {
+            frame.render_widget(
+                Paragraph::new(detail).style(Style::new().fg(theme().dim)),
+                status.inner(Margin::new(1, 0)),
+            );
+            return;
+        }
+        let action = if self.has_pending_review() && self.blocker.is_none() {
             "[c] start new commit  [enter] resume review"
         } else if self.has_pending_review() {
             "[enter] resume review"
@@ -762,23 +824,6 @@ impl CommitView {
             "[a] stage all tracked changes  [enter] start commit"
         } else {
             "[enter] start commit"
-        };
-        let detail = if self.notice.is_empty() {
-            self.blocker.as_ref().map_or_else(
-                || {
-                    self.drafts
-                        .offered
-                        .as_ref()
-                        .filter(|_| back.is_none())
-                        .map_or_else(
-                            || self.tree.detail().map_or_else(String::new, str::to_owned),
-                            saved_draft_line,
-                        )
-                },
-                |blocker| self.guidance.clone().unwrap_or_else(|| blocker.clone()),
-            )
-        } else {
-            self.notice.clone()
         };
         frame.render_widget(
             Paragraph::new(format!(
@@ -856,6 +901,16 @@ fn commit_target(snapshot: Option<&RepositoryStatus>) -> String {
     }
 }
 
+fn branch_label(branch: &BranchState) -> String {
+    match branch {
+        BranchState::Named(name) => visible(name),
+        BranchState::Unborn(name) => format!("{} (no commits yet)", visible(name)),
+        BranchState::Detached(oid) => {
+            format!("detached at {}", oid.chars().take(7).collect::<String>())
+        }
+    }
+}
+
 /// `text` cut to `width` columns, ending in an ellipsis when cut.
 fn truncate(text: &str, width: usize) -> String {
     if text.width() <= width {
@@ -879,9 +934,9 @@ fn truncate(text: &str, width: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::navigation_key_style;
+    use crate::theme::{ACCENT, popup_selected_style};
     use gitserious_app::{GitOperation, RepositoryRoot, StatusEntry};
-    use ratatui::style::Modifier;
+    use ratatui::style::{Color, Modifier};
     use ratatui::{Terminal, backend::TestBackend};
     use std::path::Path;
 
@@ -982,13 +1037,12 @@ mod tests {
             .to_owned()
     }
 
-    /// The rows drawn with the tree's highlight, read inside its border.
     fn highlighted(buffer: &ratatui::buffer::Buffer) -> Vec<String> {
-        let style = navigation_key_style();
+        let style = popup_selected_style();
         (0..buffer.area.height)
             .filter(|y| {
-                let cell = &buffer[(1, *y)];
-                Some(cell.fg) == style.fg && cell.modifier.contains(Modifier::BOLD)
+                let cell = &buffer[(0, *y)];
+                Some(cell.bg) == style.bg && Some(cell.fg) == style.fg
             })
             .map(|y| row_text(buffer, y))
             .collect()
@@ -1021,9 +1075,9 @@ mod tests {
             ("README.md", '.', 'M', false),
             ("notes.txt", '?', '?', true),
         ])?;
-        assert_eq!(highlighted(&drawn(&mut view, 80, 24)?), ["Staged (2)"]);
+        assert_eq!(highlighted(&drawn(&mut view, 80, 24)?), ["Staged  2"]);
         press(&mut view, KeyCode::Up);
-        assert_eq!(highlighted(&drawn(&mut view, 80, 24)?), ["Staged (2)"]);
+        assert_eq!(highlighted(&drawn(&mut view, 80, 24)?), ["Staged  2"]);
         press(&mut view, KeyCode::Down);
         assert_eq!(highlighted(&drawn(&mut view, 80, 24)?), ["▾ src/"]);
         press(&mut view, KeyCode::Left);
@@ -1086,7 +1140,7 @@ mod tests {
         }
         let scrolled = drawn(&mut view, 80, 24)?;
         assert_eq!(
-            row_at(&scrolled, "Staged (30)"),
+            row_at(&scrolled, "Staged  30"),
             None,
             "the list has scrolled"
         );
@@ -1100,21 +1154,183 @@ mod tests {
             "a click outside the list does nothing"
         );
 
-        drawn(&mut view, 80, 24)?;
         let tall = drawn(&mut view, 100, 40)?;
         assert_eq!(
-            row_text(&tall, 4),
-            "M file13.rs",
-            "a taller list keeps its scroll and leaves blank rows below"
+            row_text(&tall, 6),
+            "M file05.rs",
+            "a taller panel scrolls back up rather than leave blank rows below the last"
         );
-        let row = row_at(&tall, "Untracked (0)").ok_or("missing untracked heading")?;
+        let row = row_at(&tall, "Unstaged  0").ok_or("missing unstaged heading")?;
+        click(&mut view, 10, row - 1);
+        assert_eq!(
+            highlighted(&drawn(&mut view, 100, 40)?),
+            ["M file20.rs"],
+            "a click on the blank line between groups does nothing"
+        );
+        let row = row_at(&tall, "Untracked  0").ok_or("missing untracked heading")?;
         assert!(row > 19, "the row lies below the shorter list's last row");
         click(&mut view, 10, row);
         assert_eq!(
             highlighted(&drawn(&mut view, 100, 40)?),
-            ["Untracked (0)"],
+            ["Untracked  0"],
             "a click after a resize uses the rows just drawn"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn the_tree_draws_on_the_panel_in_bone_with_a_blank_row_between_groups()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut view = tree_view(&[
+            ("src/a.rs", 'M', '.', false),
+            ("README.md", '.', 'M', false),
+            ("notes.txt", '?', '?', true),
+        ])?;
+        let buffer = drawn(&mut view, 100, 30)?;
+        for y in 0..30 {
+            for x in 0..100 {
+                let cell = &buffer[(x, y)];
+                for color in [cell.fg, cell.bg] {
+                    assert!(color != ACCENT && color != Color::DarkGray, "({x}, {y})");
+                }
+            }
+        }
+        let header = row_text(&buffer, 4);
+        assert!(
+            header.starts_with("worktree ") && header.ends_with("  branch main"),
+            "{header}"
+        );
+        assert_eq!(
+            (0..16)
+                .filter(|y| *y != 4)
+                .map(|y| row_text(&buffer, y))
+                .collect::<Vec<_>>(),
+            [
+                format!(
+                    "Repository: {}",
+                    visible(&std::env::temp_dir().to_string_lossy())
+                ),
+                "Branch: main".to_owned(),
+                "Git commits the staged index. Use `git add -p` to stage part of a file."
+                    .to_owned(),
+                String::new(),
+                "─".repeat(96),
+                "Staged  1".to_owned(),
+                "▾ src/".to_owned(),
+                "M a.rs".to_owned(),
+                String::new(),
+                "Unstaged  1".to_owned(),
+                "M README.md".to_owned(),
+                String::new(),
+                "Untracked  1".to_owned(),
+                "? notes.txt".to_owned(),
+                String::new(),
+            ]
+        );
+        assert_eq!(highlighted(&buffer), ["Staged  1"]);
+        for y in (3..16).filter(|y| *y != 6) {
+            assert_eq!(buffer[(0, y)].bg, theme().band, "panel row {y}");
+        }
+        assert_ne!(buffer[(0, 16)].bg, theme().band, "the panel fits its rows");
+        let style = |x: u16, y: u16| (buffer[(x, y)].fg, buffer[(x, y)].modifier);
+        let (text, dim) = (theme().text, theme().dim);
+        assert_eq!(style(2, 10), (text, Modifier::BOLD), "heading");
+        assert_eq!(style(12, 10), (dim, Modifier::empty()), "heading count");
+        assert_eq!(style(4, 7), (dim, Modifier::empty()), "directory mark");
+        assert_eq!(style(6, 7), (text, Modifier::empty()), "directory name");
+        assert_eq!(style(6, 8), (theme().done, Modifier::empty()), "staged");
+        assert_eq!(style(8, 8), (text, Modifier::empty()), "staged name");
+        for (x, y) in [(4, 11), (6, 11), (4, 14), (6, 14)] {
+            assert_eq!(style(x, y), (dim, Modifier::empty()), "({x}, {y})");
+        }
+        assert_eq!(
+            row_text(&buffer, 26),
+            "[enter] start commit",
+            "the plain page keeps its status line"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn the_panel_header_shows_the_worktree_from_home_and_ends_the_branch_at_the_rule()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let home = std::env::temp_dir();
+        let mut view = tree_view(&[("a.rs", 'M', '.', false)])?;
+        view.home = Some(home.clone());
+        view.snapshot.as_mut().ok_or("no snapshot")?.root =
+            RepositoryRoot::new(home.join("code").join("gitserious"))?;
+        let worktree = Path::new("~").join("code").join("gitserious");
+        let worktree = worktree.to_string_lossy();
+        for width in [100, 66] {
+            let buffer = drawn(&mut view, width, 30)?;
+            let row = (0..width)
+                .map(|x| buffer[(x, 4)].symbol())
+                .collect::<String>();
+            let gap = usize::from(width) - 4 - "worktree ".len() - worktree.len() - 11;
+            assert_eq!(
+                row,
+                format!("  worktree {worktree}{}branch main  ", " ".repeat(gap)),
+                "{width}"
+            );
+            let branch = width - 13;
+            for (x, fg) in [
+                (2, theme().dim),
+                (11, theme().text),
+                (branch, theme().dim),
+                (branch + 7, theme().text),
+            ] {
+                assert_eq!(buffer[(x, 4)].fg, fg, "{width}: column {x}");
+            }
+            assert_eq!(buffer[(width - 3, 5)].symbol(), "─", "{width}: rule edge");
+            assert_eq!(buffer[(width - 2, 5)].symbol(), " ", "{width}: rule edge");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_narrow_header_cuts_the_worktree_from_its_start_and_never_the_branch()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut view = tree_view(&[("a.rs", 'M', '.', false)])?;
+        let snapshot = view.snapshot.as_mut().ok_or("no snapshot")?;
+        snapshot.root = RepositoryRoot::new(
+            std::env::temp_dir()
+                .join("a-directory-name-long-enough-to-crowd-the-header")
+                .join("project"),
+        )?;
+        snapshot.branch = BranchState::Named("marky/a-branch-that-is-never-cut".into());
+        let buffer = drawn(&mut view, 66, 30)?;
+        let row = row_text(&buffer, 4);
+        assert!(row.starts_with("worktree …"), "{row}");
+        assert!(
+            row.ends_with("project  branch marky/a-branch-that-is-never-cut"),
+            "{row}"
+        );
+        assert_eq!(
+            buffer[(63, 4)].symbol(),
+            "t",
+            "the branch ends at the rule's edge"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn the_header_names_an_unborn_branch_and_a_detached_head()
+    -> Result<(), Box<dyn std::error::Error>> {
+        for (branch, shown) in [
+            (
+                BranchState::Unborn("trunk".into()),
+                "branch trunk (no commits yet)",
+            ),
+            (
+                BranchState::Detached("0123456789abcdef".into()),
+                "branch detached at 0123456",
+            ),
+        ] {
+            let mut view = tree_view(&[])?;
+            view.snapshot.as_mut().ok_or("no snapshot")?.branch = branch;
+            let row = row_text(&drawn(&mut view, 100, 30)?, 4);
+            assert!(row.ends_with(shown), "{row}");
+        }
         Ok(())
     }
 }

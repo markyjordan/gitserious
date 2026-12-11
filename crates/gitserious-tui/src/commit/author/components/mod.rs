@@ -1,3 +1,3 @@
-//! Components the type picker and the citation picker share.
+//! Components the type picker, the citation picker, and the Commit page's status tree share.
 
-pub(super) mod selection_panel;
+pub(in crate::commit) mod selection_panel;

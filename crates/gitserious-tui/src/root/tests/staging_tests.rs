@@ -246,14 +246,6 @@ fn a_page_that_cannot_write_the_index_offers_no_staging_keys() {
     assert!(workspace.writes().is_empty());
 }
 
-fn offers_only_back_to(root: &mut Root, subject: &str) -> Result<bool, Box<dyn std::error::Error>> {
-    let terminal = draw(root)?;
-    let page = rendered(&terminal);
-    Ok(shows_row(&terminal, &format!("[ctrl+g] back to {subject}"))
-        && !page.contains("[enter]")
-        && !page.contains("[c]"))
-}
-
 #[test]
 fn a_kept_message_offers_only_ctrl_g_and_survives_esc_and_tab()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -269,8 +261,8 @@ fn a_kept_message_offers_only_ctrl_g_and_survives_esc_and_tab()
     ] {
         assert_eq!(root.handle_event(event, of(&workspace)), None);
     }
-    assert!(offers_only_back_to(&mut root, "feat: keep me")?);
-    assert_eq!(hinted(&root), ["↑/↓", "←/→", "a", "r"]);
+    assert!(shows_staging(&draw(&mut root)?));
+    assert_eq!(hinted(&root), ["a", "↑/↓", "←/→", "r", "ctrl+g"]);
     assert_eq!(
         palette(&root),
         listing(&["Refresh repository", "Stage all tracked changes"])
@@ -284,7 +276,7 @@ fn a_kept_message_offers_only_ctrl_g_and_survives_esc_and_tab()
     assert_eq!(root.section, Section::Home);
     press(&mut root, &workspace, KeyCode::Tab);
     assert_eq!(root.section, Section::Commit);
-    assert!(offers_only_back_to(&mut root, "feat: keep me")?);
+    assert!(shows_staging(&draw(&mut root)?));
 
     assert_eq!(root.handle_event(control_g(), of(&workspace)), None);
     assert!(root.commit.editing());
@@ -298,6 +290,78 @@ fn a_kept_message_offers_only_ctrl_g_and_survives_esc_and_tab()
             ("esc", "back"),
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
+-> Result<(), Box<dyn std::error::Error>> {
+    let workspace = Staging::new(vec![entry("a.rs", 'M', '.'), entry("b.rs", '.', 'M')]);
+    let mut root = on_commit_page(&workspace);
+    for event in [
+        key(KeyCode::Enter),
+        key(KeyCode::Enter),
+        Event::Paste(": keep me".into()),
+        control_g(),
+    ] {
+        root.handle_event(event, of(&workspace));
+    }
+    let footer_rows = |terminal: &Terminal<TestBackend>| -> Vec<String> {
+        rendered(terminal)
+            .lines()
+            .skip(28)
+            .map(|row| row.trim_end().to_owned())
+            .collect()
+    };
+    let right = "tab nav bar  / commands  q quit";
+    let terminal = draw(&mut root)?;
+    let page = rendered(&terminal);
+    let rows: Vec<_> = page.lines().collect();
+    assert_eq!(rows[1].trim(), "", "{page}");
+    assert!(rows[3].starts_with("  worktree "), "{page}");
+    assert!(
+        rows[3].ends_with("branch main (no commits yet)  "),
+        "{page}"
+    );
+    assert_eq!(rows[4].trim(), "─".repeat(96), "{page}");
+    assert_eq!(rows[5].trim(), "Staged  1", "{page}");
+    assert_eq!(
+        footer_rows(&terminal),
+        [
+            format!(
+                "  STAGE  a stage tracked  ↑/↓ move  ←/→ tree  r refresh{}{right}",
+                " ".repeat(13)
+            ),
+            "         ctrl+g back".to_owned(),
+        ],
+        "q and / work here, so the footer keeps them and wraps"
+    );
+
+    for (downs, space, path) in [(1, "space unstage", "a.rs"), (2, "space stage", "b.rs")] {
+        for _ in 0..downs {
+            press(&mut root, &workspace, KeyCode::Down);
+        }
+        let terminal = draw(&mut root)?;
+        let footer = footer_rows(&terminal);
+        assert!(
+            footer[0].starts_with(&format!("  STAGE  {space}  a stage tracked  ")),
+            "{footer:?}"
+        );
+        assert!(footer[0].ends_with(right), "{footer:?}");
+        assert_eq!(footer[1], "         r refresh  ctrl+g back");
+        let status = 27;
+        assert!(
+            shows_row(&terminal, &format!(" {path}")),
+            "{}",
+            rendered(&terminal)
+        );
+        let cell = &terminal.backend().buffer()[(1, status)];
+        assert_eq!(
+            (cell.symbol(), cell.fg),
+            (&path[..1], crate::theme::theme().dim),
+            "the status row shows the cursor's path in dim"
+        );
+    }
     Ok(())
 }
 

@@ -15,6 +15,7 @@ use crate::config::ConfigView;
 use crate::help::HelpView;
 use crate::home::{HomeRequest, HomeView};
 use crate::shared::components::confirmation_dialog::ConfirmationDialog;
+use crate::shared::paths::home_directory;
 use navigation::{Section, Tabs};
 use overlay::Overlay;
 
@@ -87,7 +88,7 @@ impl Root {
         let mut root = Self {
             section,
             config: ConfigView::new(capabilities.config),
-            commit: CommitView::default(),
+            commit: CommitView::new(home_directory()),
             home: HomeView::new(capabilities.project),
             overlay: None,
             quit_dialog: ConfirmationDialog::default(),

@@ -65,8 +65,14 @@ saves the item or Esc discards the edit. Tab, root-row clicks, and quit cannot l
 keeps its discard confirmation.
 
 The Commit overview shows repository/branch identity and directory trees for
-Staged, Unstaged, and Untracked changes. Partially staged files appear in both
-applicable groups. Up/Down selects rows; Left/Right collapses or expands folders.
+Staged, Unstaged, and Untracked changes on a panel like the type picker's. Its
+header names the worktree on the left, with the home directory as `~` and the
+path cut from its start when the row is short, and the branch at the right edge,
+never cut: an unborn branch reads `main (no commits yet)` and a detached HEAD
+`detached at` and its short id. Each group reads as its name and a dim count, a
+blank row between groups. Staged status letters are green; unstaged and
+untracked rows are dim, since they stay out of the commit. Partially staged
+files appear in both applicable groups. Up/Down selects rows; Left/Right collapses or expands folders.
 Commit and Home reread Git when the terminal regains focus, so a `git add` in
 another pane shows on return; tmux reports focus only with `focus-events on`,
 so `r` refreshes by hand too. Enter starts authoring when the repository and its persisted
@@ -102,9 +108,12 @@ acts. Use `git add -p` to stage part of a file.
 Authoring happens inside the Commit page, one blank row under the nav bar,
 and reuses the existing picker, composer, and review.
 Ctrl+G, which the picker, composer, and Review footers list as `ctrl+g stage`,
-leaves the editor for the page's tree with the message kept. The status line
-then offers only `[ctrl+g] back to` and the subject line, or the type alone
-before there is a subject, and Enter and `c` start nothing beside it. Ctrl+G
+leaves the editor for the page's tree with the message kept. This staging view
+drops the repository lines for one blank row, its status row shows only the
+selected path, and Enter and `c` start nothing beside the kept message. Its
+footer leads with a STAGE badge, lists the staging keys, `↑/↓ move`, `←/→ tree`,
+`r refresh` and `ctrl+g back`, and ends with `tab nav bar  / commands  q quit`,
+wrapping to a second row when it does not fit. Ctrl+G
 returns to the same stage, field, and cursor and reads the index again, so a
 file staged in the tree shows in Review. Esc goes to Home and Tab moves on with
 the message still kept.

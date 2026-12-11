@@ -65,8 +65,8 @@ fn root_wrap_palette_is_modal_and_help_scrolls_with_resize()
     root.handle_event(key(KeyCode::Enter), of(&services));
     assert_eq!(root.section, Section::Commit);
     terminal.draw(|frame| root.render(frame))?;
-    assert!(rendered(&terminal).contains("Staged (0)"));
-    assert!(rendered(&terminal).contains("┌ Changes ─"));
+    assert!(rendered(&terminal).contains("Staged  0"));
+    assert!(rendered(&terminal).contains("worktree "));
     terminal.backend_mut().resize(40, 10);
     terminal.resize(Rect::new(0, 0, 40, 10))?;
     terminal.draw(|frame| root.render(frame))?;

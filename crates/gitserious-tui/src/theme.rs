@@ -198,10 +198,6 @@ const BADGE_GAP: usize = 1;
 pub(crate) enum FooterBadge {
     Select,
     Edit,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the staging view passes it next")
-    )]
     Stage,
 }
 
@@ -227,8 +223,14 @@ impl FooterBadge {
 }
 
 /// The editor keeps every contextual key visible, wrapping between hints.
-pub(crate) fn edit_footer_height(width: u16, badge: FooterBadge, hints: &[(&str, &str)]) -> u16 {
-    let available = width.saturating_sub(2 + badge.width() + 11 + 2);
+pub(crate) fn edit_footer_height(
+    width: u16,
+    badge: FooterBadge,
+    hints: &[(&str, &str)],
+    root: &[(&str, &str)],
+) -> u16 {
+    let root_width = u16::try_from(footer_hints(root).width()).unwrap_or(u16::MAX);
+    let available = width.saturating_sub(2 + badge.width() + root_width + 2);
     u16::try_from(edit_hint_rows(hints, available).len()).unwrap_or(u16::MAX)
 }
 
@@ -250,13 +252,14 @@ pub(crate) fn render_edit_footer(
     area: Rect,
     badge: FooterBadge,
     hints: &[(&str, &str)],
+    root: &[(&str, &str)],
 ) {
     let badge_width = badge.width().min(area.width);
     frame.render_widget(
         Paragraph::new(Span::styled(badge.label(), badge.style())),
         Rect::new(area.x, area.y, badge_width, 1),
     );
-    let navigation = footer_hints(&ROOT_HINTS[..1]);
+    let navigation = footer_hints(root);
     let navigation_width = u16::try_from(navigation.width())
         .unwrap_or(u16::MAX)
         .min(area.width);
@@ -416,7 +419,13 @@ mod tests {
         ] {
             let mut terminal = Terminal::new(TestBackend::new(60, 1))?;
             terminal.draw(|frame| {
-                render_edit_footer(frame, frame.area(), badge, &[("enter", "choose")]);
+                render_edit_footer(
+                    frame,
+                    frame.area(),
+                    badge,
+                    &[("enter", "choose")],
+                    &ROOT_HINTS[..1],
+                );
             })?;
             let buffer = terminal.backend().buffer();
             let row = (0..60).map(|x| buffer[(x, 0)].symbol()).collect::<String>();
@@ -442,11 +451,18 @@ mod tests {
             ("alt+n", "doesn't apply"),
             ("esc", "back"),
         ];
-        assert_eq!(edit_footer_height(100, FooterBadge::Edit, &hints), 2);
-        assert_eq!(edit_footer_height(103, FooterBadge::Edit, &hints), 2);
-        assert_eq!(edit_footer_height(104, FooterBadge::Edit, &hints), 1);
-        assert_eq!(edit_footer_height(105, FooterBadge::Select, &hints), 2);
-        assert_eq!(edit_footer_height(106, FooterBadge::Select, &hints), 1);
+        let root = &ROOT_HINTS[..1];
+        assert_eq!(edit_footer_height(100, FooterBadge::Edit, &hints, root), 2);
+        assert_eq!(edit_footer_height(103, FooterBadge::Edit, &hints, root), 2);
+        assert_eq!(edit_footer_height(104, FooterBadge::Edit, &hints, root), 1);
+        assert_eq!(
+            edit_footer_height(105, FooterBadge::Select, &hints, root),
+            2
+        );
+        assert_eq!(
+            edit_footer_height(106, FooterBadge::Select, &hints, root),
+            1
+        );
     }
 
     #[test]

@@ -40,12 +40,17 @@ impl Root {
                 }
             } else {
                 let commit_hints = self.commit.hints();
+                let root_hints = match self.section {
+                    Section::Help => self.help.root_hints(),
+                    Section::Commit => self.commit.root_hints().to_vec(),
+                    Section::Home | Section::Config => ROOT_HINTS.to_vec(),
+                };
                 let editor_badge = self
                     .commit
                     .footer_badge()
                     .filter(|_| self.section == Section::Commit);
                 let footer_height = editor_badge.map_or(FOOTER_HEIGHT, |badge| {
-                    edit_footer_height(body.width, badge, &commit_hints)
+                    edit_footer_height(body.width, badge, &commit_hints, &root_hints)
                 });
                 let [content, footer] =
                     Layout::vertical([Constraint::Min(1), Constraint::Length(footer_height)])
@@ -66,13 +71,8 @@ impl Root {
                     Section::Config => &[],
                 };
                 if let Some(badge) = editor_badge {
-                    render_edit_footer(frame, footer, badge, hints);
+                    render_edit_footer(frame, footer, badge, hints, &root_hints);
                 } else {
-                    let root_hints = if self.section == Section::Help {
-                        self.help.root_hints()
-                    } else {
-                        ROOT_HINTS.to_vec()
-                    };
                     render_footer(frame, footer, hints, &root_hints);
                 }
             }

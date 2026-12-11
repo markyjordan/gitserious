@@ -209,7 +209,7 @@ fn enter_leaves_a_saved_draft_alone_while_a_new_message_is_kept()
     );
     let terminal = draw(&mut next)?;
     let page = rendered(&terminal);
-    assert!(shows_row(&terminal, "[ctrl+g] back to fix"), "{page}");
+    assert!(shows_staging(&terminal), "{page}");
     assert!(!page.contains("Saved draft"), "{page}");
 
     send(&mut next, &drafts, [key(KeyCode::Enter)]);
