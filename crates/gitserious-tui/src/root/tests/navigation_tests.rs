@@ -13,7 +13,7 @@ fn every_root_footer_is_one_row_with_the_nav_bar_hint() -> Result<(), Box<dyn st
             }
             terminal.draw(|frame| root.render(frame))?;
             let buffer = terminal.backend().buffer();
-            let (row, ground) = if section == Section::Home {
+            let (row, ground) = if matches!(section, Section::Home | Section::Help) {
                 (height - 2, theme().ground)
             } else {
                 (height - 1, theme().band)
@@ -572,14 +572,19 @@ fn control_c() -> Event {
     modified(KeyCode::Char('c'), KeyModifiers::CONTROL)
 }
 
-fn tab_click(section: Section) -> Event {
+/// A click on `section`'s tab in the header of the page `on`.
+fn tab_click(on: Section, section: Section) -> Event {
     let x = match section {
         Section::Home => 1,
         Section::Commit => 7,
         Section::Config => 15,
         Section::Help => 23,
     };
-    click(Rect::new(x, 0, 4, 1))
+    if matches!(on, Section::Home | Section::Help) {
+        click(Rect::new(x + 2, 1, 4, 1))
+    } else {
+        click(Rect::new(x, 0, 4, 1))
+    }
 }
 
 #[test]
@@ -708,7 +713,7 @@ fn help_keeps_slash_while_reading_esc_while_searching_and_every_key_while_typing
     }
     assert_eq!(press(&typing, control_c())?, quit);
     assert_eq!(
-        press(&typing, tab_click(Section::Config))?,
+        press(&typing, tab_click(Section::Help, Section::Config))?,
         (None, Section::Config, false)
     );
     assert_eq!(
@@ -792,7 +797,7 @@ fn commit_leaves_its_editor_every_key_but_tab_and_its_popup_every_event()
             key(KeyCode::Char('q')),
             key(KeyCode::Char('/')),
             control_c(),
-            tab_click(Section::Help),
+            tab_click(Section::Commit, Section::Help),
         ] {
             let shown = format!("{event:?} too small {too_small}");
             assert_eq!(
@@ -945,7 +950,7 @@ fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_edi
         (Some(Action::Quit), Section::Config, false)
     );
     assert_eq!(
-        press(&confirming, tab_click(Section::Help))?,
+        press(&confirming, tab_click(Section::Config, Section::Help))?,
         (None, Section::Help, false)
     );
     assert_eq!(
@@ -958,7 +963,7 @@ fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_edi
         key(KeyCode::Char('q')),
         key(KeyCode::Char('/')),
         control_c(),
-        tab_click(Section::Help),
+        tab_click(Section::Config, Section::Help),
     ] {
         let shown = format!("{event:?}");
         assert_eq!(outcome(&editing, &Services, false, event)?, stay, "{shown}");

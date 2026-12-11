@@ -48,7 +48,7 @@ fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
         vec![overview("Author a commit")],
     );
     root.handle_event(key(KeyCode::BackTab), of(&services));
-    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH + 20, 18))?;
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH + 20, 24))?;
     terminal.draw(|frame| root.render(frame))?;
 
     let text = rendered(&terminal);
@@ -56,8 +56,8 @@ fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
     assert!(!text.contains("gitserious help"), "{text}");
     let (x, y) = position(&terminal, "GITSERIOUS(1)").ok_or("missing header")?;
     assert_eq!(
-        y, 2,
-        "the page starts one blank row under the shell's header"
+        y, 4,
+        "the page starts one row into the body, under the shell's header"
     );
     let buffer = terminal.backend().buffer();
     assert_eq!(
@@ -139,7 +139,7 @@ fn help_keeps_a_wrapped_description_indented_under_its_term()
         vec![overview(DESCRIPTION)],
     );
     root.handle_event(key(KeyCode::BackTab), of(&services));
-    let mut terminal = Terminal::new(TestBackend::new(66, 18))?;
+    let mut terminal = Terminal::new(TestBackend::new(66, 24))?;
     terminal.draw(|frame| root.render(frame))?;
 
     let text = rendered(&terminal);
@@ -221,14 +221,14 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         .into_iter()
         .enumerate()
     {
-        let y = 2 + u16::try_from(index)?;
-        assert_eq!(position(&terminal, label), Some((1, y)), "{text}");
+        let y = 4 + u16::try_from(index)?;
+        assert_eq!(position(&terminal, label), Some((3, y)), "{text}");
     }
-    // The widest label and one column on each side.
-    let rule = 1 + 11 + 1;
+    // The margin, then the widest label and one column on each side.
+    let rule = 2 + 1 + 11 + 1;
     let fifth: String = text
         .lines()
-        .nth(6)
+        .nth(8)
         .unwrap_or_default()
         .chars()
         .take(rule)
@@ -236,14 +236,14 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
     assert_eq!(fifth.trim(), "", "no fifth page: {text}");
     let rule = u16::try_from(rule)?;
     let buffer = terminal.backend().buffer();
-    for y in 1..MINIMUM_HEIGHT - FOOTER_HEIGHT {
+    for y in 3..=last_body_row(MINIMUM_HEIGHT) {
         assert_eq!(buffer[(rule, y)].symbol(), "│", "row {y}");
         assert_eq!(buffer[(rule, y)].fg, theme().dim, "row {y}");
     }
-    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 2, 2)));
+    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 2, 4)));
 
-    for x in 0..rule {
-        let cell = &buffer[(x, 2)];
+    for x in 2..rule {
+        let cell = &buffer[(x, 4)];
         assert_eq!((cell.fg, cell.bg), (theme().ground, theme().text), "{x}");
         assert!(cell.modifier.contains(Modifier::BOLD), "{x}");
     }
@@ -253,7 +253,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         (theme().dim, theme().ground)
     );
     assert!(
-        footer(&terminal).starts_with(" → read  ↑↓ pages  1-4 jump "),
+        footer(&terminal).starts_with("  → read  ↑↓ pages  1-4 jump "),
         "{}",
         footer(&terminal)
     );
@@ -335,24 +335,24 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
 
     assert_eq!(press(KeyCode::Right)?, Some(0), "reading starts at the top");
     assert_eq!(press(KeyCode::Down)?, Some(1));
-    // 30 rows less the header, the row under it, and the footer.
-    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 27));
+    // The body's 24 rows at 30 less the blank row the page starts with.
+    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 23));
     assert_eq!(press(KeyCode::PageUp)?, Some(1));
     assert_eq!(press(KeyCode::Up)?, Some(0));
     assert_eq!(press(KeyCode::Up)?, Some(0), "the top stops scrolling");
     assert_eq!(press(KeyCode::Char('j'))?, Some(1));
     assert_eq!(press(KeyCode::Char('k'))?, Some(0));
-    assert_eq!(press(KeyCode::Char(' '))?, Some(27));
+    assert_eq!(press(KeyCode::Char(' '))?, Some(23));
     assert_eq!(press(KeyCode::Char('b'))?, Some(0));
-    // 105 page lines, from the header to the footer, less the 27 on screen.
-    assert_eq!(press(KeyCode::Char('G'))?, Some(78));
+    // 105 page lines, from the header to the footer, less the 23 on screen.
+    assert_eq!(press(KeyCode::Char('G'))?, Some(82));
     assert_eq!(
         press(KeyCode::Char('j'))?,
-        Some(78),
+        Some(82),
         "the last line stops scrolling"
     );
     assert_eq!(press(KeyCode::Char('g'))?, Some(0));
-    assert_eq!(press(KeyCode::End)?, Some(78));
+    assert_eq!(press(KeyCode::End)?, Some(82));
     assert_eq!(press(KeyCode::Home)?, Some(0));
 
     let buffer = terminal.backend().buffer();
@@ -370,7 +370,7 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
     let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
     assert_eq!(buffer[(x, y)].fg, theme().dim);
     assert!(
-        footer(&terminal).starts_with(" ↑↓/jk scroll  b/space screen  g/G top/end  ← pages "),
+        footer(&terminal).starts_with("  ↑↓/jk scroll  b/space screen  g/G top/end  ← pages "),
         "{}",
         footer(&terminal)
     );
@@ -400,11 +400,11 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
     assert!(footer(&terminal).contains("→ read  ↑↓ pages  1-4 jump"));
 
     root.handle_event(key(KeyCode::Right), of(&services));
-    for _ in 0..2 {
+    for _ in 0..4 {
         root.handle_event(key(KeyCode::PageDown), of(&services));
         terminal.draw(|frame| root.render(frame))?;
     }
-    let last = MINIMUM_HEIGHT - FOOTER_HEIGHT - 1;
+    let last = last_body_row(MINIMUM_HEIGHT);
     assert_eq!(position(&terminal, "line 40"), Some((left, last - 2)));
     assert_eq!(
         position(&terminal, "2026-12-03").map(|(_, y)| y),
@@ -414,7 +414,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
     let hints = footer(&terminal);
     assert!(hints.contains("↑↓/jk scroll  ← pages"), "{hints}");
     assert!(
-        hints.ends_with("tab nav bar  q quit "),
+        hints.ends_with("tab nav bar  q quit  "),
         "/ searches: {hints}"
     );
 
@@ -446,7 +446,7 @@ fn a_help_entry_opens_help_in_the_sidebar_on_its_command_page()
         let (x, y) = position(&terminal, label).ok_or(label)?;
         assert_eq!(terminal.backend().buffer()[(x, y)].bg, theme().text);
         assert!(
-            footer(&terminal).starts_with(" → read  ↑↓ pages  1-4 jump "),
+            footer(&terminal).starts_with("  → read  ↑↓ pages  1-4 jump "),
             "{}",
             footer(&terminal)
         );
@@ -554,7 +554,7 @@ fn dragging_across_the_page_selects_its_text_but_not_the_rail()
 
     assert_eq!(highlighted(&terminal), ["ne 1", "    line 2", "    line"]);
     assert!(
-        footer(&terminal).starts_with(" ↑↓/jk scroll "),
+        footer(&terminal).starts_with("  ↑↓/jk scroll "),
         "pressing the page reads it: {}",
         footer(&terminal)
     );
@@ -647,7 +647,7 @@ fn dragging_past_the_bottom_scrolls_and_keeps_selecting() -> Result<(), Box<dyn 
     assert!(
         rendered(&terminal)
             .lines()
-            .nth(usize::from(MINIMUM_HEIGHT - FOOTER_HEIGHT - 1))
+            .nth(usize::from(last_body_row(MINIMUM_HEIGHT)))
             .is_some_and(|row| row.contains(last.as_str())),
         "the selection reaches the last row of text: {rows:?}"
     );
@@ -802,7 +802,7 @@ fn a_search_highlights_every_match_and_n_and_shift_n_move_the_current_one_around
         hints.contains(" n/N match  esc close  ← pages  / search "),
         "{hints}"
     );
-    assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
+    assert!(hints.ends_with("tab nav bar  q quit  "), "{hints}");
 
     let mut current = |code| -> Result<Option<String>, Box<dyn std::error::Error>> {
         root.handle_event(key(code), of(&services));
@@ -911,14 +911,14 @@ fn slash_opens_the_palette_from_the_pages_and_a_search_while_reading()
     let (x, _) = position(&terminal, "LINES").ok_or("missing page")?;
     assert_eq!(
         position(&terminal, "/ "),
-        Some((x, 30 - FOOTER_HEIGHT - 1)),
+        Some((x, last_body_row(30))),
         "the query sits on the page's bottom row"
     );
 
     root.handle_event(key(KeyCode::Esc), of(&services));
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(root.section, Section::Help, "esc cancels the query");
-    assert!(footer(&terminal).starts_with(" ↑↓/jk scroll "));
+    assert!(footer(&terminal).starts_with("  ↑↓/jk scroll "));
     Ok(())
 }
 
@@ -972,9 +972,9 @@ fn an_open_search_keeps_the_way_back_at_the_minimum_size() -> Result<(), Box<dyn
     terminal.draw(|frame| root.render(frame))?;
     let hints = footer(&terminal);
     assert!(
-        hints.contains("↑↓/jk scroll  n/N match  esc close  ← pages"),
+        hints.contains("↑↓/jk scroll  n/N match  esc close"),
         "{hints}"
     );
-    assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
+    assert!(hints.ends_with("tab nav bar  q quit  "), "{hints}");
     Ok(())
 }

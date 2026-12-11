@@ -325,7 +325,7 @@ pub(super) fn title(topic: Option<&str>) -> String {
 pub(super) fn page_scroll(terminal: &Terminal<TestBackend>) -> Option<usize> {
     rendered(terminal)
         .lines()
-        .skip(2)
+        .skip(4)
         .enumerate()
         .find_map(|(row, content)| {
             let line = content.split('│').nth(1)?.trim().strip_prefix("line ")?;
@@ -338,10 +338,16 @@ pub(super) fn page_scroll(terminal: &Terminal<TestBackend>) -> Option<usize> {
 pub(super) fn top(terminal: &Terminal<TestBackend>) -> Option<String> {
     rendered(terminal)
         .lines()
-        .nth(2)
+        .nth(4)
         .and_then(|row| row.split('│').nth(1))
         .and_then(|content| content.split_whitespace().next())
         .map(str::to_owned)
+}
+
+/// The last row of the body the shell frame gives a page on a terminal `height` rows tall,
+/// above the blank row, the footer, and the margin.
+pub(super) const fn last_body_row(height: u16) -> u16 {
+    height - 4
 }
 
 /// The last row that shows anything, which is the footer.
