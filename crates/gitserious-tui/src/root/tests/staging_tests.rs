@@ -316,19 +316,19 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
     let terminal = draw(&mut root)?;
     let page = rendered(&terminal);
     let rows: Vec<_> = page.lines().collect();
-    assert_eq!(rows[1].trim(), "", "{page}");
-    assert!(rows[3].starts_with("  worktree "), "{page}");
+    assert_eq!(rows[3].trim(), "", "{page}");
+    assert!(rows[5].starts_with("    worktree "), "{page}");
     assert!(
-        rows[3].ends_with("branch main (no commits yet)  "),
+        rows[5].ends_with("branch main (no commits yet)    "),
         "{page}"
     );
-    assert_eq!(rows[4].trim(), "─".repeat(96), "{page}");
-    assert_eq!(rows[5].trim(), "Staged  1", "{page}");
+    assert_eq!(rows[6].trim(), "─".repeat(92), "{page}");
+    assert_eq!(rows[7].trim(), "Staged  1", "{page}");
     assert_eq!(
         footer(&terminal).trim_end(),
         format!(
-            "  STAGE  a stage tracked  ←/→ tree  r refresh  ctrl+g back{}{right}",
-            " ".repeat(10)
+            "   STAGE  a stage tracked  ←/→ tree  r refresh  ctrl+g back{}{right}",
+            " ".repeat(8)
         ),
         "q and / work here, so the one-row footer keeps them and drops the arrows first"
     );
@@ -341,18 +341,18 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
         let footer = footer(&terminal);
         assert!(
             footer.starts_with(&format!(
-                "  STAGE  {space}  a stage tracked  r refresh  ctrl+g back  "
+                "   STAGE  {space}  a stage tracked  r refresh  ctrl+g back  "
             )),
             "{footer:?}"
         );
         assert!(footer.trim_end().ends_with(right), "{footer:?}");
-        let status = 28;
+        let status = last_body_row(30);
         assert!(
             shows_row(&terminal, &format!(" {path}")),
             "{}",
             rendered(&terminal)
         );
-        let cell = &terminal.backend().buffer()[(1, status)];
+        let cell = &terminal.backend().buffer()[(3, status)];
         assert_eq!(
             (cell.symbol(), cell.fg),
             (&path[..1], crate::theme::theme().dim),

@@ -66,7 +66,7 @@ impl Root {
         self.quit_dialog.invalidate();
         if let Some(state) = self.quit_footer() {
             self.quit_dialog.render(frame, &quit_question());
-            if matches!(self.section, Section::Commit | Section::Config) {
+            if self.section == Section::Config {
                 let footer = Rect::new(
                     area.x,
                     area.bottom().saturating_sub(FOOTER_HEIGHT),

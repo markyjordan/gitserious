@@ -5,10 +5,8 @@ use ratatui::widgets::{Block, Paragraph};
 
 use super::Root;
 use super::navigation::{Section, Tabs};
-use crate::theme::{
-    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, normalize_background, render_footer_block, theme,
-};
-use crate::ui::chrome::frame::{self, render_footer, render_header};
+use crate::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, normalize_background, theme};
+use crate::ui::chrome::frame::{self, render_header};
 use crate::ui::layout::centered_rect;
 
 impl Root {
@@ -30,25 +28,7 @@ impl Root {
                 Paragraph::new(message).centered(),
                 centered_rect(54, 3, area),
             );
-        } else if matches!(self.section, Section::Home | Section::Help) {
-            let quit = self.quit_footer();
-            let section = self.section;
-            self.tabs = Tabs(frame::draw(
-                frame,
-                Section::ALL.map(Section::label),
-                section.index(),
-                |frame, body| {
-                    let page = if section == Section::Home {
-                        self.home.render(frame, body);
-                        self.home.footer_state()
-                    } else {
-                        self.help.render(frame, body);
-                        self.help.footer_state()
-                    };
-                    quit.unwrap_or(page)
-                },
-            ));
-        } else {
+        } else if self.section == Section::Config {
             let [header, body] =
                 Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
             frame.render_widget(
@@ -61,19 +41,35 @@ impl Root {
                 Section::ALL.map(Section::label),
                 self.section.index(),
             ));
-            if self.section == Section::Config {
-                self.config.render(frame, body);
-                if self.config.modal() {
-                    crate::theme::dim_region(frame, header);
-                }
-            } else {
-                let [content, footer] =
-                    Layout::vertical([Constraint::Min(1), Constraint::Length(FOOTER_HEIGHT)])
-                        .areas(body);
-                let footer = render_footer_block(frame, footer);
-                self.commit.render(frame, content);
-                render_footer(frame, footer, &self.commit.footer_state());
+            self.config.render(frame, body);
+            if self.config.modal() {
+                crate::theme::dim_region(frame, header);
             }
+        } else {
+            let quit = self.quit_footer();
+            let section = self.section;
+            self.tabs = Tabs(frame::draw(
+                frame,
+                Section::ALL.map(Section::label),
+                section.index(),
+                |frame, body| {
+                    let page = match section {
+                        Section::Home => {
+                            self.home.render(frame, body);
+                            self.home.footer_state()
+                        }
+                        Section::Commit => {
+                            self.commit.render(frame, body);
+                            self.commit.footer_state()
+                        }
+                        Section::Help | Section::Config => {
+                            self.help.render(frame, body);
+                            self.help.footer_state()
+                        }
+                    };
+                    quit.unwrap_or(page)
+                },
+            ));
         }
         self.render_overlay(frame, area);
         normalize_background(frame, area);

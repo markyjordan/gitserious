@@ -471,13 +471,16 @@ pub(super) fn control_g() -> Event {
     modified(KeyCode::Char('g'), KeyModifiers::CONTROL)
 }
 
+/// Whether a row of the body, past the frame's two-column margin, reads `text`.
 pub(super) fn shows_row(terminal: &Terminal<TestBackend>, text: &str) -> bool {
-    rendered(terminal).lines().any(|row| row.trim_end() == text)
+    rendered(terminal)
+        .lines()
+        .any(|row| row.trim_end().strip_prefix("  ") == Some(text))
 }
 
 pub(super) fn shows_staging(terminal: &Terminal<TestBackend>) -> bool {
     let page = rendered(terminal);
-    page.lines().any(|row| row.starts_with("  STAGE  "))
+    page.lines().any(|row| row.starts_with("   STAGE  "))
         && page.contains("  ctrl+g back")
         && !page.contains("Repository:")
         && !page.contains('[')
