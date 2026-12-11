@@ -1,17 +1,11 @@
 //! Paths as screens show them: whole, wrapped after a separator rather than inside a name, or
 //! shortened to `~` and cut from the start.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ratatui::text::Span;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
-
-pub(crate) fn home_directory() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .filter(|home| home.is_absolute())
-}
 
 pub(crate) fn home_relative(path: &Path, home: Option<&Path>) -> String {
     // A HOME of `/` would turn every absolute path into `~/...`.
