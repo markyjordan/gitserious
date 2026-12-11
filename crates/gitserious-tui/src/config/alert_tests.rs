@@ -130,21 +130,3 @@ fn the_delete_dialog_is_centered_on_the_terminal() -> TestResult {
     );
     assert_centered("delete dialog", &drawn)
 }
-
-#[test]
-fn the_command_palette_is_centered_on_the_terminal() -> TestResult {
-    let workspace = team()?;
-    let mut state = State::new(&workspace);
-    press(
-        &mut state,
-        &workspace,
-        &[KeyCode::Char('2'), KeyCode::Char('/')],
-    );
-    assert!(state.home_overlay.is_some());
-    let drawn = rows(&mut state, 41)?;
-    assert!(
-        drawn.join("\n").contains("Commands"),
-        "command palette missing"
-    );
-    assert_centered("command palette", &drawn)
-}

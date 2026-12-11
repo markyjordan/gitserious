@@ -10,7 +10,9 @@ use ratatui::backend::TestBackend;
 use ratatui::layout::Position;
 
 use super::naming::problem_sentence;
-use super::test_support::{Workspace, create_taxonomy, footer_row, key};
+use super::test_support::{
+    Workspace, create_taxonomy, footer_row, key, palette_labels, run_palette,
+};
 use super::*;
 use crate::theme::ACCENT;
 
@@ -1206,8 +1208,8 @@ fn arrows_switch_rail_focus_without_changing_any_tree_row() -> Result<(), Box<dy
 }
 
 #[test]
-fn home_palette_filters_commands_and_routes_through_existing_actions()
--> Result<(), Box<dyn std::error::Error>> {
+fn the_palette_lists_a_built_in_rows_offers_and_runs_them() -> Result<(), Box<dyn std::error::Error>>
+{
     let workspace = Workspace::new();
     let mut state = State::new(&workspace);
     state.category = Category::Taxonomies;
@@ -1215,130 +1217,39 @@ fn home_palette_filters_commands_and_routes_through_existing_actions()
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| state.render(frame))?;
     assert!(row_text(&terminal, 0, 28, 100).contains("enter open  f fork"));
-    state.handle_event(key(KeyCode::Char('/')), &workspace);
-    terminal.draw(|frame| state.render(frame))?;
-    assert!(text(&terminal).contains("Commands"));
-    assert!(text(&terminal).contains("╔"));
-    let Some(palette) = &state.home_overlay else {
-        return Err("palette missing".into());
-    };
-    let palette_list = palette.list_area;
-    let search_top = palette_list.y - 3;
+    // A built-in offers open and fork, and a new taxonomy has no key on this row.
     assert_eq!(
-        terminal.backend().buffer()[(palette_list.x - 1, search_top)].symbol(),
-        "┌"
-    );
-    assert_eq!(
-        terminal.backend().buffer()[(palette_list.right(), search_top)].symbol(),
-        "┐"
-    );
-    assert_eq!(
-        terminal.backend().buffer()[(palette_list.x, search_top + 1)].symbol(),
-        "/"
-    );
-    // A built-in offers only fork among the row commands, and create taxonomy has no key.
-    assert_eq!(
-        palette.visible(state.category),
+        palette_labels(&state),
         [
-            HomeCommand::New,
-            HomeCommand::Fork,
-            HomeCommand::SwitchTab,
-            HomeCommand::Quit
+            "New taxonomy",
+            "Open taxonomy [enter]",
+            "Fork taxonomy [f]",
+            "Switch to Project"
         ]
     );
-    assert_eq!(
-        terminal.backend().buffer()[(palette_list.right() - 1, palette_list.y)].symbol(),
-        " "
-    );
-    assert_eq!(
-        terminal.backend().buffer()[(palette_list.right() - 1, palette_list.y + 1)].symbol(),
-        "f"
-    );
-    state.handle_event(Event::Paste("fork".into()), &workspace);
-    terminal.draw(|frame| state.render(frame))?;
-    let Some(palette) = &state.home_overlay else {
-        return Err("palette missing".into());
-    };
-    assert_eq!(palette.visible(state.category), vec![HomeCommand::Fork]);
-    assert_eq!(
-        terminal.backend().buffer()[(palette.list_area.right() - 1, palette.list_area.y)].symbol(),
-        "f"
-    );
-    state.handle_event(key(KeyCode::Enter), &workspace);
+    assert!(!run_palette(&mut state, &workspace, "Fork taxonomy"));
     assert!(state.taxonomies.editing());
     assert_eq!(cursor(&state), ["conventional-fork"]);
-    assert!(state.home_overlay.is_none());
     assert_eq!(workspace.saves.get(), 0);
     Ok(())
 }
 
 #[test]
-fn library_and_creation_commands_are_lowercase_and_switch_has_no_shortcut()
--> Result<(), Box<dyn std::error::Error>> {
-    let (workspace, _) = custom_workspace()?;
-    for (width, height) in [(MINIMUM_WIDTH, MINIMUM_HEIGHT), (120, 30)] {
-        let mut state = State::new(&workspace);
-        state.category = Category::Taxonomies;
-        state.home_focus = HomeFocus::Content;
-        select_taxonomy(&mut state, 3);
-        state.handle_event(key(KeyCode::Char('/')), &workspace);
-        let mut terminal = Terminal::new(TestBackend::new(width, height))?;
-        terminal.draw(|frame| state.render(frame))?;
-        assert!(text(&terminal).contains("create taxonomy"));
-        let Some(palette) = &state.home_overlay else {
-            return Err("missing palette".into());
-        };
-        assert_eq!(
-            row_text(
-                &terminal,
-                palette.list_area.x,
-                palette.list_area.y + 4,
-                palette.list_area.width
-            )
-            .trim_end(),
-            "switch to project"
-        );
-        for scroll in [false, true] {
-            if scroll {
-                for _ in 0..7 {
-                    state.handle_event(key(KeyCode::Down), &workspace);
-                }
-                terminal.draw(|frame| state.render(frame))?;
-            }
-            let Some(palette) = &state.home_overlay else {
-                return Err("missing palette".into());
-            };
-            for y in palette.list_area.y..palette.list_area.bottom() {
-                assert!(
-                    row_text(&terminal, palette.list_area.x, y, palette.list_area.width)
-                        .chars()
-                        .filter(|character| character.is_alphabetic())
-                        .all(char::is_lowercase)
-                );
-            }
-        }
-        state.handle_event(key(KeyCode::Esc), &workspace);
-        state.category = Category::Project;
-        state.handle_event(key(KeyCode::Char('/')), &workspace);
-        state.handle_event(Event::Paste("switch".into()), &workspace);
-        terminal.draw(|frame| state.render(frame))?;
-        let Some(palette) = &state.home_overlay else {
-            return Err("missing palette".into());
-        };
-        assert_eq!(
-            row_text(
-                &terminal,
-                palette.list_area.x,
-                palette.list_area.y,
-                palette.list_area.width
-            )
-            .trim_end(),
-            "Switch to Library"
-        );
-        state.handle_event(key(KeyCode::Enter), &workspace);
-        assert_eq!(state.category, Category::Taxonomies);
-    }
-    Ok(())
+fn the_project_palette_initializes_an_empty_project_and_switches_to_the_library() {
+    let workspace = Workspace::new();
+    let mut state = State::new(&workspace);
+    assert_eq!(
+        palette_labels(&state),
+        ["Initialize project [enter]", "Switch to Library"]
+    );
+    assert!(!run_palette(&mut state, &workspace, "Initialize project"));
+    assert!(matches!(
+        state.root_request,
+        Some(ConfigRequest::Initialize)
+    ));
+    assert!(!run_palette(&mut state, &workspace, "Switch to Library"));
+    assert_eq!(state.category, Category::Taxonomies);
+    assert!(palette_labels(&state).contains(&"Switch to Project".to_owned()));
 }
 
 #[test]
@@ -1358,7 +1269,6 @@ fn home_arrows_switch_tabs_and_m_does_nothing_at_compact_and_wide_widths()
         assert_eq!(state.category, Category::Project);
         state.handle_event(key(KeyCode::Down), &workspace);
         assert_eq!(state.category, Category::Taxonomies);
-        assert!(state.home_overlay.is_none());
         terminal.draw(|frame| state.render(frame))?;
         let footer = row_text(&terminal, 0, height - 2, width);
         assert!(
@@ -1371,8 +1281,6 @@ fn home_arrows_switch_tabs_and_m_does_nothing_at_compact_and_wide_widths()
         }
         assert!(!footer.contains('…'));
         state.handle_event(key(KeyCode::Char('/')), &workspace);
-        assert!(state.home_overlay.is_some());
-        state.handle_event(key(KeyCode::Esc), &workspace);
         assert_eq!(state.category, Category::Taxonomies);
         let project_tab = state.tab_areas[Category::Project.index()];
         state.handle_event(
@@ -1390,34 +1298,6 @@ fn home_arrows_switch_tabs_and_m_does_nothing_at_compact_and_wide_widths()
 }
 
 #[test]
-fn palette_blocks_underlying_keys_and_omits_actions_the_row_lacks()
--> Result<(), Box<dyn std::error::Error>> {
-    let workspace = Workspace::new();
-    let mut state = State::new(&workspace);
-    state.category = Category::Taxonomies;
-    state.home_focus = HomeFocus::Content;
-    state.handle_event(key(KeyCode::Char('/')), &workspace);
-    state.handle_event(Event::Paste("edit".into()), &workspace);
-    state.handle_event(key(KeyCode::Char('n')), &workspace);
-    let Some(palette) = &state.home_overlay else {
-        return Err("palette missing".into());
-    };
-    assert_eq!(palette.query, "editn");
-    assert!(matches!(state.screen, Screen::Home));
-    state.handle_event(key(KeyCode::Backspace), &workspace);
-    let Some(palette) = &state.home_overlay else {
-        return Err("palette missing".into());
-    };
-    assert!(palette.visible(state.category).is_empty());
-    state.handle_event(key(KeyCode::Enter), &workspace);
-    assert!(matches!(state.screen, Screen::Home));
-    assert!(!state.taxonomies.editing());
-    assert!(state.status.is_none());
-    assert_eq!(workspace.saves.get(), 0);
-    Ok(())
-}
-
-#[test]
 fn question_mark_has_no_navigation_action_or_footer_hint() -> Result<(), Box<dyn std::error::Error>>
 {
     let workspace = Workspace::new();
@@ -1429,99 +1309,17 @@ fn question_mark_has_no_navigation_action_or_footer_hint() -> Result<(), Box<dyn
                 Event::Key(KeyEvent::new(KeyCode::Char('?'), modifiers)),
                 &workspace,
             );
-            assert!(state.home_overlay.is_none());
             assert_eq!(state.category, category);
         }
         let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
         terminal.draw(|frame| state.render(frame))?;
         assert!(!row_text(&terminal, 0, 27, 100).contains("help"));
-        state.handle_event(key(KeyCode::Char('/')), &workspace);
-        state.handle_event(Event::Paste("help".into()), &workspace);
         assert!(
-            state
-                .home_overlay
-                .as_ref()
-                .ok_or("palette")?
-                .visible(category)
-                .is_empty()
+            !palette_labels(&state)
+                .iter()
+                .any(|label| label.to_lowercase().contains("help"))
         );
     }
-    Ok(())
-}
-
-#[test]
-fn command_popup_fits_the_minimum_and_blocks_underlying_mouse_targets()
--> Result<(), Box<dyn std::error::Error>> {
-    let (workspace, _) = custom_workspace()?;
-    let mut state = State::new(&workspace);
-    state.category = Category::Taxonomies;
-    state.home_focus = HomeFocus::Content;
-    select_taxonomy(&mut state, 3);
-    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
-    terminal.draw(|frame| state.render(frame))?;
-    assert!(!row_text(&terminal, 0, MINIMUM_HEIGHT - 2, MINIMUM_WIDTH).contains("? help"));
-    let project_tab = state.tab_areas[Category::Project.index()];
-    state.handle_event(key(KeyCode::Char('/')), &workspace);
-    terminal.draw(|frame| state.render(frame))?;
-    assert!(text(&terminal).contains("Commands"));
-    assert!(text(&terminal).contains("╔"));
-    assert!(text(&terminal).contains("┌ Search ─"));
-    assert!(text(&terminal).contains("▌"));
-    let Some(palette) = &state.home_overlay else {
-        return Err("palette missing".into());
-    };
-    assert_eq!(palette.list_area.height, 6);
-    assert_eq!(
-        terminal.backend().buffer()[(palette.list_area.x - 1, palette.list_area.y - 3)].symbol(),
-        "┌"
-    );
-    assert_eq!(
-        terminal.backend().buffer()[(palette.list_area.right(), palette.list_area.y - 3)].symbol(),
-        "┐"
-    );
-    for _ in 0..7 {
-        state.handle_event(key(KeyCode::Down), &workspace);
-    }
-    terminal.draw(|frame| state.render(frame))?;
-    let Some(palette) = &state.home_overlay else {
-        return Err("palette missing".into());
-    };
-    assert_eq!(palette.selected, 5);
-    assert_eq!(palette.list_offset, 0);
-    assert!(
-        row_text(
-            &terminal,
-            palette.list_area.x,
-            palette.list_area.bottom() - 1,
-            palette.list_area.width
-        )
-        .contains("quit")
-    );
-    let list = palette.list_area;
-    state.handle_event(
-        Event::Mouse(ratatui::crossterm::event::MouseEvent {
-            kind: MouseEventKind::Down(MouseButton::Left),
-            column: list.x,
-            row: list.y,
-            modifiers: KeyModifiers::NONE,
-        }),
-        &workspace,
-    );
-    let Some(palette) = &state.home_overlay else {
-        return Err("palette missing".into());
-    };
-    assert_eq!(palette.selected, 0);
-    state.handle_event(
-        Event::Mouse(ratatui::crossterm::event::MouseEvent {
-            kind: MouseEventKind::Down(MouseButton::Left),
-            column: project_tab.x,
-            row: project_tab.y,
-            modifiers: KeyModifiers::NONE,
-        }),
-        &workspace,
-    );
-    assert!(state.home_overlay.is_none());
-    assert_eq!(state.category, Category::Taxonomies);
     Ok(())
 }
 
@@ -2026,7 +1824,6 @@ fn a_custom_property_edits_in_place_and_each_field_holds_at_most_its_limit()
             &workspace,
             &[KeyCode::Char('q'), KeyCode::Char('1'), KeyCode::Char('/')],
         );
-        assert!(state.home_overlay.is_none());
         let name = ["original", "existing", "notesq1/"];
         assert_eq!(text_of(&state, &name, DraftField::Name)?, "notesq1/");
         state.handle_event(Event::Paste("x".repeat(100)), &workspace);

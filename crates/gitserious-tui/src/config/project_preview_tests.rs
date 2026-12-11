@@ -231,12 +231,17 @@ fn project_browsing_expands_real_nodes_and_never_offers_or_performs_mutations() 
     for absent in ["edit", "copy", "delete", "fork", "new", "reorder", "save"] {
         assert!(!footer.contains(absent), "{footer}");
     }
-    press(&mut view, &workspace, KeyCode::Char('/'));
-    let text = rendered(&mut view, &mut terminal)?;
-    for absent in ["Configure project", "Initialize project", "Review changes"] {
-        assert!(!text.contains(absent), "{text}");
-    }
-    press(&mut view, &workspace, KeyCode::Esc);
+    let labels = view
+        .palette_items()
+        .into_iter()
+        .map(|item| item.label)
+        .collect::<Vec<_>>();
+    assert!(
+        labels.iter().all(|label| ["Open ", "Close ", "Switch to "]
+            .iter()
+            .any(|browse| label.starts_with(browse))),
+        "{labels:?}"
+    );
     press(&mut view, &workspace, KeyCode::Left);
     assert_eq!(view.state.home_focus, HomeFocus::Menu);
     press(&mut view, &workspace, KeyCode::Down);

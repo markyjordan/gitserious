@@ -244,7 +244,7 @@ fn config_edit_locks_tabs_and_gives_esc_and_q_to_the_field() {
         root.config.input_mode(),
         InputMode::Browse {
             keeps_esc: false,
-            keeps_slash: true
+            keeps_slash: false
         }
     );
     root.handle_event(key(KeyCode::Tab), of(&services));
@@ -269,7 +269,7 @@ fn config_palette_quit_uses_one_root_discard_confirmation() {
         root.config.input_mode(),
         InputMode::Browse {
             keeps_esc: false,
-            keeps_slash: true
+            keeps_slash: false
         }
     );
     assert_eq!(

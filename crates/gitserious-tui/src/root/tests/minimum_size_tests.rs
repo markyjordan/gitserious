@@ -125,7 +125,13 @@ fn every_page_and_its_editors_and_modals_fit_the_minimum_terminal()
     fits(
         "Config's palette",
         &mut pressed(config(), fresh, typed("/")),
-        &["Commands", "Switch to Library", "esc close"],
+        &[
+            "Initialize project",
+            "enter",
+            "Switch to Library",
+            "Quit",
+            "[esc] close",
+        ],
     )?;
     let library = || {
         pressed(

@@ -19,8 +19,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use unicode_segmentation::UnicodeSegmentation;
 
-use super::contains;
 use super::naming::{problem_sentence, refusal_sentence, single_line};
+use super::{ConfigCommand, contains};
+use crate::root::PaletteItem;
 use crate::theme::{MUTED, theme};
 use crate::ui::chrome::frame::{Count, FooterBadge, FooterState, Hint, ROOT_HINTS};
 use offers::Offer;
@@ -243,6 +244,25 @@ impl TaxonomiesView {
         let rows = outline::rows(library, &self.expanded, self.read_only);
         let index = outline::resolve(&rows, self.cursor.as_ref(), library);
         rows.get(index).copied()
+    }
+
+    /// The palette's commands on the selected row: a new taxonomy in the Library, then one per
+    /// offer in footer order.
+    pub(super) fn palette_items(
+        &self,
+        library: Option<&LibraryDraft>,
+    ) -> Vec<PaletteItem<ConfigCommand>> {
+        let offers = self.offers(library);
+        let new = (!self.read_only && !offers.contains(&Offer::NewTaxonomy))
+            .then(|| PaletteItem::new("New taxonomy", ConfigCommand::new_taxonomy()));
+        let row = library.and_then(|library| self.selected_row(library));
+        new.into_iter()
+            .chain(row.into_iter().flat_map(|row| {
+                offers
+                    .iter()
+                    .flat_map(move |offer| offer.palette_items(row))
+            }))
+            .collect()
     }
 
     /// What a letter key does on the selected row; the footer hints every letter that acts.

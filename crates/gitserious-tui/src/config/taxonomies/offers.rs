@@ -1,6 +1,9 @@
 use gitserious_app::{NodeRef, TaxonomyOrigin};
+use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
 use super::outline::{self, Row};
+use crate::config::ConfigCommand;
+use crate::root::PaletteItem;
 use crate::ui::chrome::frame::Hint;
 
 /// What the selected NAV row lets the user do, in footer order. The footer hints each offer.
@@ -33,6 +36,46 @@ impl Offer {
             Self::Reorder => ("alt+↑/↓", "reorder"),
         };
         Hint::new(key, action)
+    }
+
+    /// The palette's commands for the offer on `row`, each beside the key its hint names and
+    /// pressing that key. Reorder lists a move each way.
+    pub(super) fn palette_items(self, row: Row<'_>) -> Vec<PaletteItem<ConfigCommand>> {
+        let kind = match row {
+            Row::Node(NodeRef::Taxonomy(_)) | Row::NewTaxonomy => "taxonomy",
+            Row::Node(NodeRef::Type { .. }) | Row::AddType(_) => "type",
+            Row::Node(NodeRef::Property { .. }) | Row::AddProperty(..) => "property",
+        };
+        let keyed = |label: String, code| {
+            PaletteItem::new(label, ConfigCommand::press(code, KeyModifiers::NONE))
+                .with_key(self.hint().key)
+        };
+        let item = match self {
+            Self::Open => keyed(format!("Open {kind}"), KeyCode::Enter),
+            Self::Close => keyed(format!("Close {kind}"), KeyCode::Enter),
+            Self::NewTaxonomy => keyed(format!("New {kind}"), KeyCode::Enter),
+            Self::Add => keyed(format!("Add {kind}"), KeyCode::Enter),
+            Self::Fork => keyed(format!("Fork {kind}"), KeyCode::Char('f')),
+            Self::Edit => keyed(format!("Edit {kind}"), KeyCode::Char('e')),
+            Self::Copy => keyed("Copy property to other types".into(), KeyCode::Char('c')),
+            Self::Delete => keyed(format!("Delete {kind}"), KeyCode::Char('d')),
+            Self::Reorder => {
+                return [
+                    ("up", "alt+↑", KeyCode::Up),
+                    ("down", "alt+↓", KeyCode::Down),
+                ]
+                .into_iter()
+                .map(|(way, key, code)| {
+                    PaletteItem::new(
+                        format!("Move {kind} {way}"),
+                        ConfigCommand::press(code, KeyModifiers::ALT),
+                    )
+                    .with_key(key)
+                })
+                .collect();
+            }
+        };
+        vec![item]
     }
 }
 

@@ -18,7 +18,6 @@ pub(super) struct Snapshot {
     pub(super) home_focus: HomeFocus,
     pub(super) project_section: ProjectSection,
     pub(super) taxonomies: Observation,
-    pub(super) overlay: Option<String>,
     pub(super) status: Option<String>,
     pub(super) global: Option<LibraryDraft>,
     pub(super) project: Option<ProjectSnapshot>,
@@ -47,10 +46,6 @@ impl Snapshot {
             home_focus: state.home_focus,
             project_section: state.project_section,
             taxonomies: state.taxonomies.observe(state.library()),
-            overlay: state
-                .home_overlay
-                .as_ref()
-                .map(|overlay| format!("{overlay:?}")),
             status: state.status.as_ref().map(|notice| match notice {
                 Notice::Error(message) => format!("error: {message}"),
             }),
@@ -102,9 +97,9 @@ impl Snapshot {
         self.saved.build().ok()
     }
 
-    /// Whether the Taxonomies outline takes `input` with no overlay in the way.
+    /// Whether the Taxonomies outline takes `input`.
     pub(super) fn outline_takes_keys(&self) -> bool {
-        at_outline(self) && self.overlay.is_none()
+        at_outline(self)
     }
 }
 
