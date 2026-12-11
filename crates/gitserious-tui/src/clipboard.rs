@@ -15,14 +15,23 @@ const CLIPBOARD_TOOLS: &[&[&str]] = &[
     &["xsel", "--clipboard", "--input"],
 ];
 
-/// Puts `text` on the system clipboard through the platform's tool, and on the terminal's
-/// through OSC 52. Terminals apply OSC 52 unevenly, but it is the only way a copy over SSH
-/// reaches the local clipboard.
-pub(crate) fn copy(text: &str) -> io::Result<()> {
-    CLIPBOARD_TOOLS.iter().any(|tool| copied_with(tool, text));
-    let mut stdout = io::stdout();
-    stdout.write_all(osc52(text).as_bytes())?;
-    stdout.flush()
+/// Where copied text goes for the user to paste.
+pub(crate) trait Clipboard {
+    fn copy(&mut self, text: &str) -> io::Result<()>;
+}
+
+/// The system clipboard through the platform's tool, and the terminal's through OSC 52.
+/// Terminals apply OSC 52 unevenly, but it is the only way a copy over SSH reaches the local
+/// clipboard.
+pub(crate) struct SystemClipboard;
+
+impl Clipboard for SystemClipboard {
+    fn copy(&mut self, text: &str) -> io::Result<()> {
+        CLIPBOARD_TOOLS.iter().any(|tool| copied_with(tool, text));
+        let mut stdout = io::stdout();
+        stdout.write_all(osc52(text).as_bytes())?;
+        stdout.flush()
+    }
 }
 
 fn copied_with(tool: &[&str], text: &str) -> bool {

@@ -2,6 +2,7 @@ use std::io::{self, IsTerminal};
 
 use gitserious_manpage::ManPage;
 
+use crate::clipboard::{Clipboard, SystemClipboard};
 use crate::host::HostContext;
 use crate::root::{Capabilities, InitialPage, Root, SessionRequest};
 
@@ -27,6 +28,7 @@ impl RatatuiInteractiveUi {
             return Err("interactive shell requires an interactive terminal".into());
         }
         let host = HostContext::system();
+        let mut clipboard = SystemClipboard;
         crate::runtime::run(|terminal| {
             let mut root = Root::new(self.start, capabilities, self.help, host);
             loop {
@@ -36,7 +38,7 @@ impl RatatuiInteractiveUi {
                     Some(SessionRequest::Quit) => return Ok(()),
                     Some(SessionRequest::Submit) => root.submit(terminal, capabilities)?,
                     Some(SessionRequest::EditPolicy) => root.edit_policy(terminal, capabilities)?,
-                    Some(SessionRequest::Copy(text)) => crate::clipboard::copy(&text)?,
+                    Some(SessionRequest::Copy(text)) => clipboard.copy(&text)?,
                     None => {}
                 }
             }
