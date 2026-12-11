@@ -13,6 +13,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 mod init_editor;
 
+use crate::root::InputMode;
 use crate::theme::theme;
 use init_editor::{EditorOutcome, InitEditor};
 
@@ -144,13 +145,11 @@ impl HomeView {
         self.action().is_some_and(HomeAction::initializes)
     }
 
-    /// Whether the open editor takes `key` before the root's keys. It leaves tab, q, and slash to the root.
-    pub(crate) fn captures(&self, key: &KeyEvent) -> bool {
-        self.editing()
-            && !matches!(
-                key.code,
-                KeyCode::Tab | KeyCode::BackTab | KeyCode::Char('q' | '/')
-            )
+    /// The root's keys come first, but the open editor keeps esc, which closes it.
+    pub(crate) fn input_mode(&self) -> InputMode {
+        InputMode::Browse {
+            keeps_esc: self.editing(),
+        }
     }
 
     /// Home's palette commands.

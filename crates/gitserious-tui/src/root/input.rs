@@ -7,7 +7,27 @@ use super::{Action, Capabilities, Root, SessionEffect};
 use crate::commit::CommitRequest;
 use crate::config::{ConfigRequest, ConfigView, RootKeys};
 
+/// How the open page shares the keyboard with the root, which asks before routing a key.
+/// The root's keys are tab and shift+tab, which switch pages, esc, which goes Home or quits
+/// from Home, q, which quits, and /, which opens the palette.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum InputMode {
+    /// The root's keys come first, except esc when the page keeps it to close what it has
+    /// open.
+    Browse { keeps_esc: bool },
+}
+
 impl Root {
+    /// How the open page shares the keyboard with the root.
+    fn input_mode(&self) -> InputMode {
+        match self.section {
+            Section::Home => self.home.input_mode(),
+            Section::Commit | Section::Config | Section::Help => {
+                InputMode::Browse { keeps_esc: false }
+            }
+        }
+    }
+
     /// Handles `event` and returns what only the session loop can do.
     pub(crate) fn session_event(
         &mut self,
@@ -109,10 +129,6 @@ impl Root {
                     _ => {}
                 }
             } else {
-                if self.section == Section::Home && self.home.captures(key) {
-                    let request = self.home.key(*key, capabilities.project)?;
-                    return self.execute(Action::Home(request), capabilities);
-                }
                 if self.section == Section::Help && self.help.captures(key) {
                     self.help.key(*key);
                     return None;
@@ -123,20 +139,23 @@ impl Root {
                 {
                     return self.commit_event(event, capabilities);
                 }
-                match key.code {
-                    KeyCode::Tab | KeyCode::BackTab => {
+                match (self.input_mode(), key.code) {
+                    (_, KeyCode::Tab | KeyCode::BackTab) => {
                         return self.execute(
                             Action::Select(self.section.next(key.code == KeyCode::BackTab)),
                             capabilities,
                         );
                     }
-                    KeyCode::Esc if self.section != Section::Home => {
+                    (InputMode::Browse { keeps_esc: false }, KeyCode::Esc)
+                        if self.section != Section::Home =>
+                    {
                         return self.execute(Action::Select(Section::Home), capabilities);
                     }
-                    KeyCode::Char('q') | KeyCode::Esc => {
+                    (InputMode::Browse { keeps_esc: false }, KeyCode::Esc)
+                    | (_, KeyCode::Char('q')) => {
                         return self.execute(Action::Quit, capabilities);
                     }
-                    KeyCode::Char('/') => {
+                    (_, KeyCode::Char('/')) => {
                         self.open_palette();
                         return None;
                     }
