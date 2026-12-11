@@ -19,6 +19,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
+use crate::clock::Clock;
 use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
 use crate::theme::{FooterBadge, ROOT_HINTS, command_hints, theme};
@@ -102,7 +103,6 @@ impl Authoring {
     }
 }
 
-#[derive(Default)]
 pub(crate) struct CommitView {
     snapshot: Option<RepositoryStatus>,
     blocker: Option<String>,
@@ -126,6 +126,7 @@ pub(crate) struct CommitView {
     guidance: Option<String>,
     drafts: Drafts,
     home: Option<PathBuf>,
+    clock: Box<dyn Clock>,
 }
 
 /// The draft kept across sessions: the one offered at Commit's start, and what the open
@@ -146,10 +147,24 @@ struct Drafts {
 }
 
 impl CommitView {
-    pub(crate) fn new(home: Option<PathBuf>) -> Self {
+    pub(crate) fn new(home: Option<PathBuf>, clock: Box<dyn Clock>) -> Self {
         Self {
+            snapshot: None,
+            blocker: None,
+            notice: String::new(),
+            authoring: None,
+            approved: None,
+            pending: None,
+            tree: StatusTree::default(),
+            result_scroll: None,
+            can_stage: false,
+            can_edit_policy: false,
+            directory: None,
+            setup: None,
+            guidance: None,
+            drafts: Drafts::default(),
             home,
-            ..Self::default()
+            clock,
         }
     }
 
@@ -293,7 +308,7 @@ impl CommitView {
                         session.set_citation_paths(commit.cite_paths());
                         session.set_citation_commits(commit.cite_commits());
                         self.authoring = Some(Authoring::Editing(session));
-                        self.drafts.written = Some((saved, Instant::now()));
+                        self.drafts.written = Some((saved, self.clock.now()));
                         self.drafts.owned = true;
                     }
                     Err(error) => {
@@ -404,12 +419,15 @@ impl CommitView {
         };
         let written = self.drafts.written.as_ref();
         if written.is_some_and(|(saved, _)| *saved == draft)
-            || !now && written.is_some_and(|(_, at)| at.elapsed() < DRAFT_SAVE_INTERVAL)
+            || !now
+                && written.is_some_and(|(_, at)| {
+                    self.clock.now().duration_since(*at) < DRAFT_SAVE_INTERVAL
+                })
         {
             return;
         }
         if commit.save_draft(&draft).is_ok() {
-            self.drafts.written = Some((draft, Instant::now()));
+            self.drafts.written = Some((draft, self.clock.now()));
             self.drafts.owned = true;
             self.drafts.offered = None;
         }
@@ -934,6 +952,7 @@ fn truncate(text: &str, width: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::clock::FakeClock;
     use crate::theme::{ACCENT, popup_selected_style};
     use gitserious_app::{GitOperation, RepositoryRoot, StatusEntry};
     use ratatui::style::{Color, Modifier};
@@ -1013,7 +1032,7 @@ mod tests {
                     .collect(),
                 operation: None,
             }),
-            ..CommitView::default()
+            ..CommitView::new(None, Box::new(FakeClock::default()))
         };
         view.tree.rebuild(view.snapshot.as_ref());
         Ok(view)

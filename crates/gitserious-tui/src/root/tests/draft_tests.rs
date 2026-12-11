@@ -1,5 +1,7 @@
 use super::*;
+use crate::clock::FakeClock;
 use gitserious_app::SavedDraft;
+use std::time::Duration;
 
 /// A workspace with staged changes whose draft store is one slot, recording each write.
 #[derive(Default)]
@@ -220,4 +222,48 @@ fn enter_leaves_a_saved_draft_alone_while_a_new_message_is_kept()
         "the kept picker chose fix"
     );
     Ok(())
+}
+
+#[test]
+fn a_changing_draft_is_written_at_most_once_every_500ms() {
+    let drafts = Drafts::default();
+    let clock = FakeClock::default();
+    let host = HostContext {
+        clock: Box::new(clock.clone()),
+        ..HostContext::default()
+    };
+    let mut root = Root::new(InitialPage::Commit, of(&drafts), Vec::new(), host);
+    let subject = || {
+        drafts
+            .slot
+            .borrow()
+            .as_ref()
+            .map(|saved| saved.subject.clone())
+    };
+    send(
+        &mut root,
+        &drafts,
+        [key(KeyCode::Enter), Event::Paste("a".into())],
+    );
+    assert_eq!(*drafts.writes.borrow(), ["save"]);
+    assert_eq!(subject().as_deref(), Some("a"));
+
+    clock.advance(Duration::from_millis(499));
+    send(&mut root, &drafts, [Event::Paste("b".into())]);
+    assert_eq!(
+        *drafts.writes.borrow(),
+        ["save"],
+        "499ms after the last write"
+    );
+
+    clock.advance(Duration::from_millis(1));
+    send(&mut root, &drafts, [Event::Paste("c".into())]);
+    assert_eq!(*drafts.writes.borrow(), ["save", "save"], "500ms after it");
+    assert_eq!(subject().as_deref(), Some("abc"));
+
+    send(&mut root, &drafts, [Event::Paste("d".into())]);
+    assert_eq!(drafts.writes.borrow().len(), 2, "the wait starts again");
+    send(&mut root, &drafts, [Event::FocusLost]);
+    assert_eq!(drafts.writes.borrow().len(), 3, "leaving writes at once");
+    assert_eq!(subject().as_deref(), Some("abcd"));
 }

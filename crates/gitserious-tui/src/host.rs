@@ -2,10 +2,12 @@
 
 use std::path::PathBuf;
 
-#[derive(Default)]
+use crate::clock::{Clock, SystemClock};
+
 pub(crate) struct HostContext {
     /// The user's home directory, which screens shorten to `~`.
     pub(crate) home: Option<PathBuf>,
+    pub(crate) clock: Box<dyn Clock>,
 }
 
 impl HostContext {
@@ -14,6 +16,18 @@ impl HostContext {
             home: std::env::var_os("HOME")
                 .map(PathBuf::from)
                 .filter(|home| home.is_absolute()),
+            clock: Box::new(SystemClock),
+        }
+    }
+}
+
+/// A host with no home directory, whose clock stands still.
+#[cfg(test)]
+impl Default for HostContext {
+    fn default() -> Self {
+        Self {
+            home: None,
+            clock: Box::new(crate::clock::FakeClock::default()),
         }
     }
 }
