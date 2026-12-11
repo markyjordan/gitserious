@@ -12,6 +12,8 @@
 )]
 
 mod adapter;
+#[cfg(test)]
+mod boundary_tests;
 mod clipboard;
 mod clock;
 mod commit;
