@@ -1,3 +1,4 @@
 //! Layout and chrome that every page draws with.
 
+pub(crate) mod chrome;
 pub(crate) mod layout;

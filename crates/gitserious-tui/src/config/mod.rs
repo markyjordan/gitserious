@@ -23,9 +23,9 @@ use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragra
 use crate::root::InputMode;
 use crate::theme::{
     FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, block_title, focus_frame_style,
-    frame_style, render_footer, render_footer_block, render_navigation_row, section_heading_style,
-    selected_style, theme,
+    frame_style, render_footer_block, section_heading_style, selected_style, theme,
 };
+use crate::ui::chrome::frame::{FooterState, Hint, render_footer};
 use crate::ui::layout::centered_rect;
 
 #[cfg(test)]
@@ -940,7 +940,11 @@ impl State {
                     } else {
                         [("←/→", "focus"), ("↑/↓", "move")]
                     };
-                    render_footer(frame, footer, &hints, &ROOT_HINTS);
+                    let state = FooterState {
+                        page_hints: hints.map(Hint::from).to_vec(),
+                        global_hints: ROOT_HINTS.map(Hint::from).to_vec(),
+                    };
+                    render_footer(frame, footer, &state);
                     Vec::new()
                 }
                 Screen::ConfirmRemove(_) => Vec::new(),
@@ -948,7 +952,11 @@ impl State {
         };
         // Screens that draw their own footer leave no hints.
         if !hints.is_empty() {
-            render_navigation_row(frame, footer, &hints);
+            let state = FooterState {
+                page_hints: hints.into_iter().map(Hint::from).collect(),
+                global_hints: Vec::new(),
+            };
+            render_footer(frame, footer, &state);
         }
         if let Some(overlay) = &mut self.home_overlay {
             overlay.render(frame, self.category);

@@ -7,8 +7,9 @@ use super::Root;
 use super::navigation::{Section, Tabs};
 use crate::theme::{
     FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, edit_footer_height,
-    normalize_background, render_edit_footer, render_footer, render_footer_block, theme,
+    normalize_background, render_edit_footer, render_footer_block, theme,
 };
+use crate::ui::chrome::frame::{FooterState, Hint, render_footer};
 use crate::ui::layout::centered_rect;
 
 impl Root {
@@ -40,12 +41,12 @@ impl Root {
                     crate::theme::dim_region(frame, header);
                 }
             } else {
-                let commit_hints = self.commit.hints();
-                let root_hints = match self.section {
+                let commit_hints = hints(&self.commit.hints());
+                let root_hints = hints(&match self.section {
                     Section::Help => self.help.root_hints(),
                     Section::Commit => self.commit.root_hints().to_vec(),
                     Section::Home | Section::Config => ROOT_HINTS.to_vec(),
-                };
+                });
                 let editor_badge = self
                     .commit
                     .footer_badge()
@@ -63,18 +64,20 @@ impl Root {
                     Section::Help => self.help.render(frame, content),
                     Section::Config => {}
                 }
-                let home_hints = self.home.hints();
-                let help_hints = self.help.hints();
-                let hints: &[(&str, &str)] = match self.section {
-                    Section::Commit => &commit_hints,
-                    Section::Help => &help_hints,
-                    Section::Home => &home_hints,
-                    Section::Config => &[],
+                let page_hints = match self.section {
+                    Section::Commit => commit_hints,
+                    Section::Help => hints(&self.help.hints()),
+                    Section::Home => hints(&self.home.hints()),
+                    Section::Config => Vec::new(),
                 };
                 if let Some(badge) = editor_badge {
-                    render_edit_footer(frame, footer, badge, hints, &root_hints);
+                    render_edit_footer(frame, footer, badge, &page_hints, &root_hints);
                 } else {
-                    render_footer(frame, footer, hints, &root_hints);
+                    let state = FooterState {
+                        page_hints,
+                        global_hints: root_hints,
+                    };
+                    render_footer(frame, footer, &state);
                 }
             }
         }
@@ -89,4 +92,8 @@ impl Root {
         frame.render_widget(Paragraph::new(version).style(band).right_aligned(), area);
         self.tabs.render(frame, area, self.section);
     }
+}
+
+fn hints(pairs: &[(&'static str, &'static str)]) -> Vec<Hint> {
+    pairs.iter().copied().map(Hint::from).collect()
 }

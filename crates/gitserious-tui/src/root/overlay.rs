@@ -9,7 +9,8 @@ use super::{Action, Capabilities, Root};
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, DISCARD_AND_QUIT,
 };
-use crate::theme::{FOOTER_HEIGHT, JET_BLACK, frame_style, render_footer, render_footer_block};
+use crate::theme::{FOOTER_HEIGHT, JET_BLACK, frame_style, render_footer_block};
+use crate::ui::chrome::frame::{FooterState, Hint, render_footer};
 use crate::ui::layout::centered_rect;
 
 fn quit_question() -> Confirmation<'static> {
@@ -63,12 +64,14 @@ impl Root {
                 FOOTER_HEIGHT,
             );
             let footer = render_footer_block(frame, footer);
-            render_footer(
-                frame,
-                footer,
-                &confirmation_dialog::hints(DISCARD_AND_QUIT),
-                &[],
-            );
+            let state = FooterState {
+                page_hints: confirmation_dialog::hints(DISCARD_AND_QUIT)
+                    .into_iter()
+                    .map(Hint::from)
+                    .collect(),
+                global_hints: Vec::new(),
+            };
+            render_footer(frame, footer, &state);
             return;
         }
         let commands = self.commands();
