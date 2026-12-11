@@ -3,6 +3,8 @@ use ratatui::crossterm::event::{
 };
 use ratatui::layout::Rect;
 
+use crate::ui::chrome::frame::Hint;
+
 mod render;
 mod search;
 mod selection;
@@ -189,30 +191,27 @@ impl Pager {
 
     /// The reading keys with `back`, the holder's way out, after the moves and before `/`, which
     /// a crowded footer drops first. Typing a query offers only searching and cancelling.
-    pub(crate) fn hints(
-        &self,
-        back: (&'static str, &'static str),
-    ) -> Vec<(&'static str, &'static str)> {
+    pub(crate) fn hints(&self, back: Hint) -> Vec<Hint> {
         if self.search.typing() {
-            return vec![("enter", "search"), ("esc", "cancel")];
+            return vec![Hint::new("enter", "search"), Hint::new("esc", "cancel")];
         }
         let mut hints = vec![
-            ("↑↓/jk", "scroll"),
-            ("b/space", "screen"),
-            ("g/G", "top/end"),
+            Hint::new("↑↓/jk", "scroll"),
+            Hint::new("b/space", "screen"),
+            Hint::new("g/G", "top/end"),
         ];
         if matches!(self.search, Search::Open { .. }) {
-            hints.extend([("n/N", "match"), ("esc", "close")]);
+            hints.extend([Hint::new("n/N", "match"), Hint::new("esc", "close")]);
         }
-        hints.extend([back, ("/", "search")]);
+        hints.extend([back, Hint::new("/", "search")]);
         hints
     }
 
     /// Copying, while something is selected.
-    pub(crate) fn copy_hint(&self) -> Option<(&'static str, &'static str)> {
+    pub(crate) fn copy_hint(&self) -> Option<Hint> {
         match self.selection {
-            Selection::Spans { copied: false, .. } => Some(("ctrl+c", "copy")),
-            Selection::Spans { copied: true, .. } => Some(("ctrl+c", "copied")),
+            Selection::Spans { copied: false, .. } => Some(Hint::new("ctrl+c", "copy")),
+            Selection::Spans { copied: true, .. } => Some(Hint::new("ctrl+c", "copied")),
             Selection::None | Selection::Pressed(_) => None,
         }
     }
