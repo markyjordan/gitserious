@@ -46,7 +46,7 @@ fn root_wrap_palette_is_modal_and_help_scrolls_with_resize()
     root.handle_event(key(KeyCode::BackTab), of(&services));
     assert_eq!(root.section, Section::Help);
     root.handle_event(key(KeyCode::Down), of(&services));
-    let mut terminal = Terminal::new(TestBackend::new(66, 18))?;
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-CONFIG(1)"));
     root.handle_event(key(KeyCode::Tab), of(&services));
@@ -307,8 +307,8 @@ fn tab_and_shift_tab_switch_sections_in_one_press_and_arrows_never_do()
         assert_eq!(root.section, Section::Home, "arrows never switch sections");
     }
 
-    terminal.backend_mut().resize(66, 18);
-    terminal.resize(Rect::new(0, 0, 66, 18))?;
+    terminal.backend_mut().resize(MINIMUM_WIDTH, MINIMUM_HEIGHT);
+    terminal.resize(Rect::new(0, 0, MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(root.tabs, original, "tabs stay left-aligned");
     let help = root.tabs.area(Section::Help);

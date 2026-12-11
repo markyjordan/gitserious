@@ -320,15 +320,14 @@ fn every_authoring_stage_starts_on_row_4_under_a_ground_row()
 }
 
 #[test]
-fn the_editor_is_too_small_under_23_rows_at_100_columns() -> Result<(), Box<dyn std::error::Error>>
-{
+fn the_editor_fits_the_minimum_height_at_100_columns() -> Result<(), Box<dyn std::error::Error>> {
     let mut root = on_commit_page(&Ready);
     assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
-    for (height, too_small) in [(23, false), (22, true)] {
+    for (height, too_small) in [(MINIMUM_HEIGHT, false), (MINIMUM_HEIGHT - 1, true)] {
         let mut terminal = Terminal::new(TestBackend::new(100, height))?;
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
-        assert_eq!(text.contains("esc/q to cancel"), too_small, "{text}");
+        assert_eq!(text.contains("Terminal too small"), too_small, "{text}");
         assert_eq!(text.contains("feat"), !too_small, "{text}");
         assert_ground_gap(&terminal);
     }
