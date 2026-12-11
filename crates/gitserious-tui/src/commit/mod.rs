@@ -1,8 +1,6 @@
 mod author;
 mod status_tree;
 
-use std::io;
-
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -10,13 +8,13 @@ use gitserious_app::{
     AuthoredCommit, BranchState, CommitOutput, CommitWorkspace, MissingWorkTree, ProjectOverview,
     RepositoryStatus, SavedDraft, SubmitError,
 };
+use ratatui::Frame;
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind,
 };
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::Style;
 use ratatui::widgets::{Paragraph, Wrap};
-use ratatui::{DefaultTerminal, Frame};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::clock::Clock;
@@ -682,16 +680,14 @@ impl CommitView {
                     .is_some_and(|authoring| authoring.session().composer.dirty()))
     }
 
-    /// Opens `gitserious.toml` in Git's editor with the terminal restored, then checks it again.
-    pub(crate) fn edit_policy(
+    /// Shows why Git's editor failed on `gitserious.toml`, if it did, and checks the file again.
+    pub(crate) fn conclude_policy_edit(
         &mut self,
-        terminal: &mut DefaultTerminal,
         commit: &dyn CommitWorkspace,
-    ) -> io::Result<()> {
-        let edited = crate::runtime::suspended(terminal, || commit.edit_policy())?;
+        edited: Result<(), String>,
+    ) {
         self.notice = edited.err().unwrap_or_default();
         self.refresh(commit);
-        Ok(())
     }
 
     /// The approved commit for the session to hand to Git.
