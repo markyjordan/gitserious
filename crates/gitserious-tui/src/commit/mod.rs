@@ -22,7 +22,7 @@ use crate::root::InputMode;
 use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
 use crate::theme::{command_hints, theme};
-use crate::ui::chrome::frame::{FooterBadge, Hint, ROOT_HINTS};
+use crate::ui::chrome::frame::{FooterBadge, FooterState, Hint, ROOT_HINTS};
 
 /// The project policy file at the repository root.
 const POLICY_FILE: &str = "gitserious.toml";
@@ -228,24 +228,6 @@ impl CommitView {
         match &self.authoring {
             Some(Authoring::Staging(session)) => Some(session),
             Some(Authoring::Editing(_)) | None => None,
-        }
-    }
-
-    pub(crate) fn footer_badge(&self) -> Option<FooterBadge> {
-        Some(match self.authoring.as_ref()? {
-            Authoring::Staging(_) => FooterBadge::Stage,
-            Authoring::Editing(session) => match session.stage {
-                Stage::SelectType => FooterBadge::Select,
-                Stage::Compose | Stage::Review | Stage::Confirm => FooterBadge::Edit,
-            },
-        })
-    }
-
-    pub(crate) fn root_hints(&self) -> &'static [Hint] {
-        if self.editing() {
-            &ROOT_HINTS[..1]
-        } else {
-            &ROOT_HINTS
         }
     }
 
@@ -512,19 +494,39 @@ impl CommitView {
         commands
     }
 
-    pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
+    /// The open editor's keys behind its chip, or the tree's keys, behind STAGE while a message
+    /// is kept. The editor leaves the root only tab, which the footer keeps.
+    pub(crate) fn footer_state(&self) -> FooterState {
+        FooterState {
+            chip: self.authoring.as_ref().map(|authoring| match authoring {
+                Authoring::Staging(_) => FooterBadge::Stage,
+                Authoring::Editing(session) => match session.stage {
+                    Stage::SelectType => FooterBadge::Select,
+                    Stage::Compose | Stage::Review | Stage::Confirm => FooterBadge::Edit,
+                },
+            }),
+            page_hints: self.page_hints(),
+            global_hints: if self.editing() {
+                ROOT_HINTS[..1].to_vec()
+            } else {
+                ROOT_HINTS.to_vec()
+            },
+        }
+    }
+
+    fn page_hints(&self) -> Vec<Hint> {
         if let Some(Authoring::Editing(session)) = &self.authoring {
             return author::hints(session);
         }
-        let movement = vec![("↑/↓", "move"), ("←/→", "tree")];
+        let movement = vec![Hint::new("↑/↓", "move"), Hint::new("←/→", "tree")];
         let mut staging = Vec::new();
         match self.toggled_file() {
-            Some(file) if file.staged => staging.push(("space", "unstage")),
-            Some(_) => staging.push(("space", "stage")),
+            Some(file) if file.staged => staging.push(Hint::new("space", "unstage")),
+            Some(_) => staging.push(Hint::new("space", "stage")),
             None => {}
         }
         if self.stages_tracked() {
-            staging.push(("a", "stage tracked"));
+            staging.push(Hint::new("a", "stage tracked"));
         }
         let kept = self.kept().is_some();
         let mut hints = if kept {
@@ -533,14 +535,14 @@ impl CommitView {
             [movement, staging].concat()
         };
         if self.can_edit_policy {
-            hints.push(("e", "edit gitserious.toml"));
+            hints.push(Hint::new("e", "edit gitserious.toml"));
         }
-        hints.push(("r", "refresh"));
+        hints.push(Hint::new("r", "refresh"));
         if kept {
             if !self.notice.is_empty() {
-                hints.push(("o", "result"));
+                hints.push(Hint::new("o", "result"));
             }
-            hints.push(("ctrl+g", "back"));
+            hints.push(Hint::new("ctrl+g", "back"));
         }
         hints
     }

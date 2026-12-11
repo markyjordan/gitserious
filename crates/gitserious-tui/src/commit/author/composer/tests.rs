@@ -276,7 +276,10 @@ fn a_conditional_needs_no_decision_and_an_empty_one_is_left_out_of_the_message()
     assert!(session.composer.to_go().is_empty());
     press(&mut session, KeyCode::Down);
     assert_eq!(
-        crate::commit::author::render::hints(&session),
+        crate::commit::author::render::hints(&session)
+            .iter()
+            .map(|hint| (hint.key, hint.action))
+            .collect::<Vec<_>>(),
         [
             ("ctrl+s", "review"),
             ("ctrl+t", "type"),

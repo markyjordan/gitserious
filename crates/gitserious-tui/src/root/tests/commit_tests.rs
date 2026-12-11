@@ -600,7 +600,13 @@ fn ctrl_g_leaves_for_the_tree_and_returns_to_the_same_field_and_cursor()
     assert!(text.contains("feat: retry sooner "), "{text}");
 
     root.handle_event(key(KeyCode::Char('@')), of(&Ready));
-    assert!(!root.commit.hints().contains(&("ctrl+g", "stage")));
+    assert!(
+        !root
+            .commit
+            .footer_state()
+            .page_hints
+            .contains(&Hint::new("ctrl+g", "stage"))
+    );
     root.handle_event(control_g(), of(&Ready));
     assert!(
         root.commit.editing(),

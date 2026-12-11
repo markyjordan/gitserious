@@ -18,8 +18,16 @@ use ratatui::{Frame, Terminal};
 use crate::theme::{ACCENT, JET_BLACK, theme};
 
 use super::composer::MessageFieldId;
-use super::render::{hints, render};
+use super::render::render;
 use super::state::{AuthoringOutcome, AuthoringSession, ConfirmationAction, Stage};
+
+/// The footer keys of the stage on screen, as key and action pairs.
+fn hints(session: &AuthoringSession) -> Vec<(&'static str, &'static str)> {
+    super::render::hints(session)
+        .into_iter()
+        .map(|hint| (hint.key, hint.action))
+        .collect()
+}
 
 pub(super) fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))

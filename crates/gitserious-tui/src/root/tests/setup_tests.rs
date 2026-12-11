@@ -167,8 +167,9 @@ fn e_hands_a_broken_policy_to_the_editor_only_where_it_is_offered()
     assert!(
         broken
             .commit
-            .hints()
-            .contains(&("e", "edit gitserious.toml"))
+            .footer_state()
+            .page_hints
+            .contains(&Hint::new("e", "edit gitserious.toml"))
     );
     assert_eq!(
         broken.session_event(key(KeyCode::Char('e')), of(&BrokenPolicy)),
@@ -176,7 +177,14 @@ fn e_hands_a_broken_policy_to_the_editor_only_where_it_is_offered()
     );
 
     let mut valid = on_commit_page(&Services);
-    assert!(!valid.commit.hints().iter().any(|(key, _)| *key == "e"));
+    assert!(
+        !valid
+            .commit
+            .footer_state()
+            .page_hints
+            .iter()
+            .any(|hint| hint.key == "e")
+    );
     assert_eq!(
         valid.session_event(key(KeyCode::Char('e')), of(&Services)),
         None
