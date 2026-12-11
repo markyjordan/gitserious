@@ -57,11 +57,7 @@ impl Root {
                 }
                 let state = match self.section {
                     Section::Home => self.home.footer_state(),
-                    Section::Help => FooterState {
-                        page_hints: hints(&self.help.hints()),
-                        global_hints: self.help.root_hints(),
-                        ..FooterState::default()
-                    },
+                    Section::Help => self.help.footer_state(),
                     Section::Commit => FooterState {
                         chip: self.commit.footer_badge(),
                         page_hints: hints(&self.commit.hints()),

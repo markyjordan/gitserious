@@ -7,7 +7,7 @@ use ratatui::widgets::{Block, Borders, Paragraph};
 
 use crate::root::InputMode;
 use crate::theme::theme;
-use crate::ui::chrome::frame::{Hint, ROOT_HINTS};
+use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
 use gitserious_manpage::ManPage;
 
 mod page;
@@ -156,34 +156,35 @@ impl HelpView {
         self.pager.copy()
     }
 
-    pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        let mut hints: Vec<_> = match self.focus {
-            HelpFocus::Pages => [("→", "read"), ("↑↓", "pages")]
+    /// The focused pane's keys, then the root keys that still work: none while a query is
+    /// typed, and all but `/` while reading, where `/` searches.
+    pub(crate) fn footer_state(&self) -> FooterState {
+        let mut page_hints: Vec<_> = match self.focus {
+            HelpFocus::Pages => [Hint::new("→", "read"), Hint::new("↑↓", "pages")]
                 .into_iter()
                 .chain(
                     self.pages
                         .len()
                         .min(JUMP.len())
                         .checked_sub(1)
-                        .map(|last| (JUMP[last], "jump")),
+                        .map(|last| Hint::new(JUMP[last], "jump")),
                 )
                 .collect(),
-            HelpFocus::Reading => self.pager.hints(("←", "pages")),
+            HelpFocus::Reading => self.pager.hints(Hint::new("←", "pages")),
         };
-        hints.extend(self.pager.copy_hint());
-        hints
-    }
-
-    /// The root keys that still work: none while a query is typed, and all but `/` while
-    /// reading, where `/` searches.
-    pub(crate) fn root_hints(&self) -> Vec<Hint> {
-        match self.focus {
+        page_hints.extend(self.pager.copy_hint());
+        let global_hints = match self.focus {
             HelpFocus::Pages => ROOT_HINTS.to_vec(),
             HelpFocus::Reading if self.pager.typing() => Vec::new(),
             HelpFocus::Reading => ROOT_HINTS
                 .into_iter()
                 .filter(|hint| hint.key != "/")
                 .collect(),
+        };
+        FooterState {
+            page_hints,
+            global_hints,
+            ..FooterState::default()
         }
     }
 
