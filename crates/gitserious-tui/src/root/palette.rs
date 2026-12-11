@@ -6,35 +6,53 @@ use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph};
 use super::{Action, Root, Section};
 use crate::theme::{block_title, command_hints, navigation_key_style};
 
-impl Root {
-    /// The palette's commands on the current page, in the order it lists them.
-    pub(super) fn commands(&self) -> Vec<(String, Action)> {
-        let mut commands: Vec<_> = Section::ALL
-            .into_iter()
-            .map(|section| (format!("Open {}", section.label()), Action::Select(section)))
-            .collect();
-        if self.section == Section::Home {
-            commands.extend(
-                self.home
-                    .commands()
-                    .into_iter()
-                    .map(|(label, request)| (label.into(), Action::Home(request))),
-            );
+/// One command the palette lists: what it reads and what choosing it does.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct PaletteItem<A> {
+    pub(crate) label: String,
+    pub(crate) action: A,
+}
+
+impl<A> PaletteItem<A> {
+    pub(crate) fn new(label: impl Into<String>, action: A) -> Self {
+        Self {
+            label: label.into(),
+            action,
         }
-        if self.section == Section::Commit {
-            commands.extend(
-                self.commit
-                    .commands()
-                    .into_iter()
-                    .map(|(label, request)| (label.into(), Action::Commit(request))),
-            );
-        }
-        commands.push(("Quit".into(), Action::Quit));
-        commands
     }
 }
 
-/// The root command palette's search and selection.
+impl Root {
+    /// The palette's commands on the current page, in the order it lists them.
+    pub(super) fn palette_items(&self) -> Vec<PaletteItem<Action>> {
+        let mut items: Vec<_> = Section::ALL
+            .into_iter()
+            .map(|section| {
+                PaletteItem::new(format!("Open {}", section.label()), Action::Select(section))
+            })
+            .collect();
+        if self.section == Section::Home {
+            items.extend(
+                self.home
+                    .commands()
+                    .into_iter()
+                    .map(|(label, request)| PaletteItem::new(label, Action::Home(request))),
+            );
+        }
+        if self.section == Section::Commit {
+            items.extend(
+                self.commit
+                    .commands()
+                    .into_iter()
+                    .map(|(label, request)| PaletteItem::new(label, Action::Commit(request))),
+            );
+        }
+        items.push(PaletteItem::new("Quit", Action::Quit));
+        items
+    }
+}
+
+/// The command palette's search and selection.
 #[derive(Default)]
 pub(super) struct Palette {
     query: String,
@@ -50,27 +68,27 @@ pub(super) enum Step {
 }
 
 impl Palette {
-    /// The `commands` whose labels contain the query, in their order.
-    fn matching(&self, commands: Vec<(String, Action)>) -> Vec<(String, Action)> {
+    /// The `items` whose labels contain the query, in their order.
+    fn matching(&self, items: Vec<PaletteItem<Action>>) -> Vec<PaletteItem<Action>> {
         let query = self.query.to_lowercase();
-        commands
+        items
             .into_iter()
-            .filter(|(label, _)| label.to_lowercase().contains(&query))
+            .filter(|item| item.label.to_lowercase().contains(&query))
             .collect()
     }
 
-    pub(super) fn event(&mut self, event: Event, commands: Vec<(String, Action)>) -> Step {
+    pub(super) fn event(&mut self, event: Event, items: Vec<PaletteItem<Action>>) -> Step {
         if let Event::Key(key) = event {
-            let commands = self.matching(commands);
+            let items = self.matching(items);
             match key.code {
                 KeyCode::Esc => return Step::Close,
                 KeyCode::Up => self.selected = self.selected.saturating_sub(1),
                 KeyCode::Down => {
-                    self.selected = (self.selected + 1).min(commands.len().saturating_sub(1))
+                    self.selected = (self.selected + 1).min(items.len().saturating_sub(1))
                 }
                 KeyCode::Enter => {
-                    if let Some((_, action)) = commands.get(self.selected) {
-                        return Step::Run(action.clone());
+                    if let Some(item) = items.get(self.selected) {
+                        return Step::Run(item.action.clone());
                     }
                 }
                 KeyCode::Backspace => {
@@ -90,12 +108,12 @@ impl Palette {
         Step::Keep
     }
 
-    /// Draws the search, the matching `commands`, and the palette's keys in `inner`.
+    /// Draws the search, the matching `items`, and the palette's keys in `inner`.
     pub(super) fn render(
         &mut self,
         frame: &mut Frame<'_>,
         inner: Rect,
-        commands: Vec<(String, Action)>,
+        items: Vec<PaletteItem<Action>>,
     ) {
         let [search, list, footer] = Layout::vertical([
             Constraint::Length(3),
@@ -109,9 +127,9 @@ impl Palette {
             search,
         );
         let rows: Vec<_> = self
-            .matching(commands)
+            .matching(items)
             .into_iter()
-            .map(|(label, _)| ListItem::new(label))
+            .map(|item| ListItem::new(item.label))
             .collect();
         self.selected = self.selected.min(rows.len().saturating_sub(1));
         self.list

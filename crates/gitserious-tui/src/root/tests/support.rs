@@ -432,9 +432,9 @@ impl CommitWorkspace for Ready {
 pub(super) const OPEN: [&str; 4] = ["Open Home", "Open Commit", "Open Config", "Open Help"];
 
 pub(super) fn palette(root: &Root) -> Vec<String> {
-    root.commands()
+    root.palette_items()
         .into_iter()
-        .map(|(label, _)| label)
+        .map(|item| item.label)
         .collect()
 }
 

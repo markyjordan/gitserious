@@ -1,7 +1,7 @@
-mod commands;
 mod input;
 mod navigation;
 mod overlay;
+mod palette;
 mod render;
 
 use std::path::PathBuf;

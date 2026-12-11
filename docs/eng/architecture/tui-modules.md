@@ -33,8 +33,8 @@ crates/gitserious-tui/src/
 │   ├── mod.rs
 │   ├── navigation.rs
 │   ├── input.rs
-│   ├── commands.rs
 │   ├── overlay.rs
+│   ├── palette.rs
 │   ├── render.rs
 │   └── tests/
 ├── home/
@@ -86,8 +86,8 @@ crates/gitserious-tui/src/
 | [`root/mod.rs`](../../../crates/gitserious-tui/src/root/mod.rs) | `Root`'s state, `Capabilities`, `InitialPage`, page entry, and `execute`, which carries out every root action and page request | Page workflows |
 | [`root/navigation.rs`](../../../crates/gitserious-tui/src/root/navigation.rs) | `Section`, page order and wraparound, and which tab a click hits, from where the header last drew each tab | Entering a page |
 | [`root/input.rs`](../../../crates/gitserious-tui/src/root/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. Home's editor and Help's pager take the keys they capture before the root's keys. | Any page's keys |
-| [`root/commands.rs`](../../../crates/gitserious-tui/src/root/commands.rs) | The palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
 | [`root/overlay.rs`](../../../crates/gitserious-tui/src/root/overlay.rs) | The palette overlay, the quit confirmation, and the popup frame | Page modals |
+| [`root/palette.rs`](../../../crates/gitserious-tui/src/root/palette.rs) | `PaletteItem`, the palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
 | [`root/render.rs`](../../../crates/gitserious-tui/src/root/render.rs) | The background, the too-small message, every page drawn through `frame::draw` with the page's footer state (with the editor's SELECT or EDIT badge while Commit's editor is open, and STAGE while Commit's tree holds a kept message) or the quit prompt's choices, the header dimmed under a Config modal, and overlays on top | Any page's drawing |
 | [`home/`](../../../crates/gitserious-tui/src/home/mod.rs) | The project overview, the initialization editor, which keys the editor captures, Enter's step, and Home's palette command | Reloading Config |
 | [`commit/`](../../../crates/gitserious-tui/src/commit/mod.rs) | `CommitView`: the repository summary and status line, the page's keys and hints, the Git result view, palette commands, the in-page editor, the message kept while the tree stages, and failed-review retention | Suspending the terminal for submission, which the adapter starts. The tree's rows |
