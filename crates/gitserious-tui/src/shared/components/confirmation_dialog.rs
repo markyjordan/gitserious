@@ -1,13 +1,12 @@
 use ratatui::Frame;
 use ratatui::crossterm::event::{Event, KeyCode, KeyEventKind, MouseButton, MouseEventKind};
-use ratatui::layout::{Constraint, Flex, Layout, Rect};
+use ratatui::layout::{Constraint, Flex, Layout, Rect, Size};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 
-use crate::theme::{popup_block, popup_heading_style, theme};
+use crate::theme::{popup_heading_style, theme};
 use crate::ui::chrome::frame::Hint;
-use crate::ui::layout::centered_rect;
 
 /// What a confirmation's choice does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -82,6 +81,9 @@ pub(crate) struct ConfirmationDialog {
 }
 
 impl ConfirmationDialog {
+    /// The popup the shell frames for a dialog.
+    pub(crate) const SIZE: Size = Size::new(58, 9);
+
     pub(crate) fn invalidate(&mut self) {
         self.buttons = None;
     }
@@ -113,12 +115,14 @@ impl ConfirmationDialog {
         }
     }
 
-    pub(crate) fn render(&mut self, frame: &mut Frame<'_>, question: &Confirmation<'_>) {
+    /// Draws the question and its buttons in `inner`, the area inside the shell's frame.
+    pub(crate) fn render(
+        &mut self,
+        frame: &mut Frame<'_>,
+        inner: Rect,
+        question: &Confirmation<'_>,
+    ) {
         self.invalidate();
-        let viewport = frame.area();
-        let popup = centered_rect(58, 9.min(viewport.height), viewport);
-        frame.render_widget(Clear, popup);
-        frame.render_widget(popup_block(), popup);
         let labels = question
             .choices
             .iter()
@@ -130,8 +134,8 @@ impl ConfirmationDialog {
             .collect::<Vec<_>>();
         let gaps = u16::try_from(labels.len().saturating_sub(1)).unwrap_or(u16::MAX);
         let needed = widths.iter().sum::<u16>().saturating_add(gaps);
-        let content_width = popup.width.saturating_sub(4);
-        if popup.height < 8 || content_width < needed {
+        let content_width = inner.width.saturating_sub(2);
+        if inner.height < 6 || content_width < needed {
             let keys = question
                 .choices
                 .iter()
@@ -140,17 +144,12 @@ impl ConfirmationDialog {
                 .join(", ");
             frame.render_widget(
                 Paragraph::new(format!("Resize or press {keys}")).wrap(Wrap { trim: false }),
-                Rect::new(
-                    popup.x + 1,
-                    popup.y + 1,
-                    popup.width.saturating_sub(2),
-                    popup.height.saturating_sub(2),
-                ),
+                inner,
             );
             return;
         }
-        let content_x = popup.x + 2;
-        let content_y = popup.y + 2;
+        let content_x = inner.x + 1;
+        let content_y = inner.y + 1;
         frame.render_widget(
             Paragraph::new(question.title)
                 .centered()
@@ -211,7 +210,8 @@ fn button_width(label: &str) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::theme;
+    use crate::theme::{popup_block, theme};
+    use crate::ui::layout::popup;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
     use ratatui::crossterm::event::{KeyEvent, KeyModifiers, MouseEvent};
@@ -229,6 +229,12 @@ mod tests {
         Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
     }
 
+    /// Draws `dialog` in the shell's frame on the whole terminal.
+    fn framed(frame: &mut Frame<'_>, dialog: &mut ConfirmationDialog, question: &Confirmation<'_>) {
+        let inner = popup(frame, frame.area(), ConfirmationDialog::SIZE, popup_block());
+        dialog.render(frame, inner, question);
+    }
+
     fn question<'a>(title: &'a str, message: &str, choices: &'static [Choice]) -> Confirmation<'a> {
         Confirmation {
             title,
@@ -244,7 +250,7 @@ mod tests {
         for (width, height) in [(60, 18), (87, 40), (125, 51), (120, 30)] {
             let mut dialog = ConfirmationDialog::default();
             let mut terminal = Terminal::new(TestBackend::new(width, height))?;
-            terminal.draw(|frame| dialog.render(frame, &discard))?;
+            terminal.draw(|frame| framed(frame, &mut dialog, &discard))?;
             let buttons = dialog.buttons.ok_or("missing buttons")?;
             assert_eq!(buttons.alternate, None);
             for area in [buttons.confirm, buttons.keep] {
@@ -291,14 +297,14 @@ mod tests {
         let discard = question("Discard Type", "Discard type changes?", DISCARD);
         let mut dialog = ConfirmationDialog::default();
         let mut terminal = Terminal::new(TestBackend::new(60, 18))?;
-        terminal.draw(|frame| dialog.render(frame, &discard))?;
+        terminal.draw(|frame| framed(frame, &mut dialog, &discard))?;
         let old = dialog.buttons.ok_or("missing buttons")?;
         dialog.handle_event(DISCARD, &Event::Resize(30, 7));
         assert!(dialog.buttons.is_none());
         assert_eq!(dialog.handle_event(DISCARD, &click(old.confirm)), None);
         for (width, height) in [(30, 7), (1, 1)] {
             let mut tiny = Terminal::new(TestBackend::new(width, height))?;
-            tiny.draw(|frame| dialog.render(frame, &discard))?;
+            tiny.draw(|frame| framed(frame, &mut dialog, &discard))?;
             assert!(dialog.buttons.is_none());
             assert_eq!(dialog.handle_event(DISCARD, &click(old.keep)), None);
             assert_eq!(
@@ -306,7 +312,7 @@ mod tests {
                 Some(Answer::Keep)
             );
         }
-        terminal.draw(|frame| dialog.render(frame, &discard))?;
+        terminal.draw(|frame| framed(frame, &mut dialog, &discard))?;
         dialog.invalidate();
         assert_eq!(dialog.handle_event(DISCARD, &click(old.confirm)), None);
         Ok(())

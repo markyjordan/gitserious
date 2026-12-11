@@ -1,5 +1,5 @@
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Flex, Layout, Rect};
+use ratatui::layout::{Constraint, Flex, Layout, Rect, Size};
 use ratatui::widgets::{Block, Clear};
 
 /// A `width` by `height` rectangle in the middle of `area`, no wider than `area`.
@@ -13,16 +13,10 @@ pub(crate) fn centered_rect(width: u16, height: u16, area: Rect) -> Rect {
     rect
 }
 
-/// Clears a `width` by `height` popup in the middle of `area`, no taller or wider than it, draws
+/// Clears a popup of `size` in the middle of `area`, no taller or wider than it, draws
 /// `frame_block` around it, and returns the area inside the block.
-pub(crate) fn popup(
-    frame: &mut Frame<'_>,
-    area: Rect,
-    width: u16,
-    height: u16,
-    frame_block: Block<'_>,
-) -> Rect {
-    let popup = centered_rect(width, height.min(area.height), area);
+pub(crate) fn popup(frame: &mut Frame<'_>, area: Rect, size: Size, frame_block: Block<'_>) -> Rect {
+    let popup = centered_rect(size.width, size.height.min(area.height), area);
     frame.render_widget(Clear, popup);
     let inner = frame_block.inner(popup);
     frame.render_widget(frame_block, popup);

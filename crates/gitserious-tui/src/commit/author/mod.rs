@@ -8,7 +8,7 @@ mod state;
 mod tests;
 mod type_picker;
 
-pub(crate) use render::{STAGE, hints, render};
+pub(crate) use render::{STAGE, hints, render, render_confirmation};
 pub(crate) use state::{AuthoringOutcome, AuthoringSession, Stage};
 
 /// A project context over the built-in taxonomies, with no type chosen.

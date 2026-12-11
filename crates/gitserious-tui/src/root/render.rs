@@ -30,11 +30,12 @@ impl Root {
         } else {
             let quit = self.quit_footer();
             let section = self.section;
+            let modal = self.modal_open();
             self.tabs = Tabs(frame::draw(
                 frame,
                 Section::ALL.map(Section::label),
                 section.index(),
-                section == Section::Config && self.config.modal(),
+                modal,
                 |frame, body| {
                     let page = match section {
                         Section::Home => {

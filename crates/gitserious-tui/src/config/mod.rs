@@ -13,7 +13,7 @@ use ratatui::Frame;
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Rect, Size};
 #[cfg(test)]
 use ratatui::style::Color;
 use ratatui::style::{Modifier, Style};
@@ -118,6 +118,16 @@ impl ConfigView {
 
     pub(crate) fn modal(&self) -> bool {
         self.state.editor_view().editing()
+    }
+
+    /// The popup the shell frames over Config, if a confirmation or the copy picker is open.
+    pub(crate) fn modal_size(&self) -> Option<Size> {
+        self.state.modal_size()
+    }
+
+    /// Draws the open popup in `inner`, the area inside the shell's frame.
+    pub(crate) fn render_modal(&mut self, frame: &mut Frame<'_>, inner: Rect) {
+        self.state.render_modal(frame, inner);
     }
 
     /// Config's palette commands: the selected outline row's offers, each beside the key its
@@ -854,7 +864,7 @@ impl State {
             Block::default().style(Style::default().bg(theme().ground).fg(theme().text)),
             frame.area(),
         );
-        let modal = self.editor_view().editing();
+        let modal = self.editor_view().editing() || self.modal_size().is_some();
         crate::ui::chrome::frame::draw(
             frame,
             ["Home", "Commit", "Config", "Help"],
@@ -865,6 +875,30 @@ impl State {
                 self.footer_state(body.width)
             },
         );
+        if !self.too_small
+            && let Some(size) = self.modal_size()
+        {
+            let inner =
+                crate::ui::layout::popup(frame, frame.area(), size, crate::theme::popup_block());
+            self.render_modal(frame, inner);
+        }
+    }
+
+    /// The popup the shell frames over Config: the open confirmation or the copy picker.
+    fn modal_size(&self) -> Option<Size> {
+        if self.confirmation().is_some() {
+            return Some(ConfirmationDialog::SIZE);
+        }
+        self.editor_view().picker_size(self.editor_draft()?)
+    }
+
+    /// Draws the open confirmation or copy picker in `inner`, the area inside the shell's frame.
+    fn render_modal(&mut self, frame: &mut Frame<'_>, inner: Rect) {
+        if let Some(question) = self.confirmation() {
+            self.dialog.render(frame, inner, &question);
+        } else if let Some(library) = self.editor_draft() {
+            self.editor_view().render_picker(frame, inner, library);
+        }
     }
 
     fn render_at(&mut self, frame: &mut Frame<'_>, area: Rect) {
@@ -877,19 +911,15 @@ impl State {
         self.too_small = terminal.width < MINIMUM_WIDTH || terminal.height < MINIMUM_HEIGHT;
         if self.too_small {
             self.tab_areas = [Rect::default(); 2];
-            if let Some(question) = self.confirmation() {
-                self.dialog.render(frame, &question);
+            let message = if self.editor_view().editing() {
+                "Terminal too small\n\nResize to continue editing"
             } else {
-                let message = if self.editor_view().editing() {
-                    "Terminal too small\n\nResize to continue editing"
-                } else {
-                    "Terminal too small\n\nResize or press esc/q to cancel"
-                };
-                frame.render_widget(
-                    Paragraph::new(message).centered(),
-                    centered_rect(54, 3, area),
-                );
-            }
+                "Terminal too small\n\nResize or press esc/q to cancel"
+            };
+            frame.render_widget(
+                Paragraph::new(message).centered(),
+                centered_rect(54, 3, area),
+            );
             return;
         }
         let [rail, rule, content] = Layout::horizontal([
@@ -906,14 +936,7 @@ impl State {
             rule,
         );
         let body = content;
-        if let Some(question) = self.confirmation() {
-            if self.editor().is_some() {
-                self.render_taxonomies(frame, body);
-            } else {
-                self.render_project(frame, body);
-            }
-            self.dialog.render(frame, &question);
-        } else if matches!(self.screen, Screen::Home) {
+        if self.confirmation().is_some() || matches!(self.screen, Screen::Home) {
             if self.editor().is_some() {
                 self.render_taxonomies(frame, body);
             } else {

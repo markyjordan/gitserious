@@ -1,18 +1,26 @@
-use crate::theme::{popup_block, popup_heading_style, popup_hints, popup_selected_style};
-use crate::ui::layout::centered_rect;
+use crate::theme::{popup_heading_style, popup_hints, popup_selected_style};
 use std::collections::BTreeSet;
 
 use gitserious_app::{LibraryDraft, NodeId, NodeRef};
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Flex, Layout, Margin};
+use ratatui::layout::{Constraint, Flex, Layout, Margin, Rect, Size};
 use ratatui::text::Line;
-use ratatui::widgets::{Clear, Paragraph};
+use ratatui::widgets::Paragraph;
 
 pub(super) const CHOICES: [(&str, &str); 3] =
     [("space", "toggle"), ("enter", "copy"), ("esc", "cancel")];
 
+/// The popup the shell frames for copying `property`: a row per type it can go to, and room
+/// for the title, the question, and the buttons.
+pub(super) fn size(library: &LibraryDraft, property: &NodeId) -> Size {
+    let rows = u16::try_from(library.copy_targets(property).len()).unwrap_or(u16::MAX);
+    Size::new(58, rows.saturating_add(10))
+}
+
+/// Draws the picker in `inner`, the area inside the shell's frame.
 pub(super) fn render(
     frame: &mut Frame<'_>,
+    inner: Rect,
     library: &LibraryDraft,
     property: &NodeId,
     cursor: usize,
@@ -27,11 +35,6 @@ pub(super) fn render(
         return;
     };
     let targets = library.copy_targets(property);
-    let rows = u16::try_from(targets.len()).unwrap_or(u16::MAX);
-    let viewport = frame.area();
-    let popup = centered_rect(58, rows.saturating_add(10).min(viewport.height), viewport);
-    frame.render_widget(Clear, popup);
-    frame.render_widget(popup_block(), popup);
     let [title, _, message, _, list, _, buttons] = Layout::vertical([
         Constraint::Length(1),
         Constraint::Length(1),
@@ -41,7 +44,7 @@ pub(super) fn render(
         Constraint::Length(1),
         Constraint::Length(1),
     ])
-    .areas(popup.inner(Margin::new(2, 2)));
+    .areas(inner.inner(Margin::new(1, 1)));
     frame.render_widget(
         Paragraph::new("Copy Property")
             .centered()

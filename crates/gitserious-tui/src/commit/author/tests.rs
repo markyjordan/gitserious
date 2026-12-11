@@ -18,7 +18,7 @@ use ratatui::{Frame, Terminal};
 use crate::theme::{ACCENT, JET_BLACK, theme};
 
 use super::composer::MessageFieldId;
-use super::render::render;
+use super::render::render_framed;
 use super::state::{AuthoringOutcome, AuthoringSession, ConfirmationAction, Stage};
 
 /// The footer keys of the stage on screen, as key and action pairs.
@@ -127,7 +127,7 @@ pub(super) fn review_text(session: &AuthoringSession) -> Result<String, Box<dyn 
 /// the footer, which these tests leave as the first and last rows.
 fn draw(frame: &mut Frame<'_>, session: &mut AuthoringSession) {
     let area = frame.area();
-    render(
+    render_framed(
         frame,
         Rect::new(0, 1, area.width, area.height.saturating_sub(2)),
         session,
@@ -884,7 +884,7 @@ fn confirmation_uses_double_frame_clickable_buttons_and_preserves_keyboard()
         .buttons
         .ok_or("small dialog buttons")?;
     assert_bone_dialog(&buffer, 59, 24, &[buttons.confirm, buttons.keep])?;
-    assert!(find_ascii(&buffer, 59, 24, "Discard this draft?").is_some());
+    assert!(find_ascii(&buffer, 59, 24, "Discard this draft and cancel").is_some());
     assert!(find_ascii(&buffer, 59, 24, "y discard").is_some());
     assert!(find_ascii(&buffer, 59, 24, "enter/esc/n keep editing").is_some());
     assert!(find_symbol(&buffer, 59, 24, "╔").is_some());

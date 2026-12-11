@@ -7,7 +7,10 @@ Config, and Help on the left, with the active tab underlined, and the package
 version on the right. Home shows the static GITSERIOUS wordmark and its
 tagline. The footer is the bottom row, with contextual `key action` hints on
 the left and `tab nav bar  / commands  q quit` on the right; popups show
-`[key] action`. Crowded footers drop arrow hints first. Bare invocation
+`[key] action`. Every popup, from the palette and the quit prompt to a page's
+confirmation, shares one frame in the middle of the terminal: the Bone ground
+and text inside a double orange border. The nav bar dims while a popup is
+open. Crowded footers drop arrow hints first. Bare invocation
 without terminal streams, or with `GITSERIOUS_NO_TUI` set, prints help. Home, Library, and Help work outside a
 repository.
 
@@ -227,8 +230,8 @@ the palette every page shares. On Config it lists New taxonomy, each action
 the selected row offers beside the key its footer shows, and the switch to
 the other Menu entry. Each runs as its key does.
 
-Config pop-ups use the Bone ground and text, a double orange border, and
-plain orange key hints with dim labels. Clickable confirmation actions use
+Config pop-ups use the shared popup frame and plain orange key hints with dim
+labels. Clickable confirmation actions use
 orange chips with dark text and bold keys. Copy selections use a bone cursor
 bar.
 

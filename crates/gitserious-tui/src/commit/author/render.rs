@@ -31,24 +31,13 @@ pub(crate) fn render(
     session.type_rows.clear();
     session.too_small = area.width < MINIMUM_WIDTH || area.height < MINIMUM_HEIGHT;
     if session.too_small {
-        if session.stage == Stage::Confirm {
-            session.discard_dialog.render(
-                frame,
-                &Confirmation {
-                    title: "Discard Message",
-                    message: "Discard this draft?".into(),
-                    choices: DISCARD,
-                },
-            );
-        } else {
-            render_centered_notice(
-                frame,
-                area,
-                "Terminal too small",
-                "Resize or press esc/q to cancel",
-                None,
-            );
-        }
+        render_centered_notice(
+            frame,
+            area,
+            "Terminal too small",
+            "Resize or press esc/q to cancel",
+            None,
+        );
         return;
     }
 
@@ -68,8 +57,27 @@ pub(crate) fn render(
             &session.commits,
         );
     }
+}
+
+/// Draws `session` in `area` and its discard confirmation framed over the terminal, as the
+/// shell does.
+#[cfg(test)]
+pub(super) fn render_framed(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    session: &mut AuthoringSession,
+    target: &str,
+    refusal: Option<&str>,
+) {
+    render(frame, area, session, target, refusal);
     if session.stage == Stage::Confirm {
-        render_confirmation(frame, session);
+        let inner = crate::ui::layout::popup(
+            frame,
+            frame.area(),
+            crate::shared::components::confirmation_dialog::ConfirmationDialog::SIZE,
+            crate::theme::popup_block(),
+        );
+        render_confirmation(frame, inner, session);
     }
 }
 
@@ -110,13 +118,22 @@ pub(crate) fn hints(session: &AuthoringSession) -> Vec<Hint> {
     }
 }
 
-fn render_confirmation(frame: &mut Frame<'_>, session: &mut AuthoringSession) {
+/// Draws the open discard confirmation in `inner`, the area inside the shell's frame.
+pub(crate) fn render_confirmation(
+    frame: &mut Frame<'_>,
+    inner: Rect,
+    session: &mut AuthoringSession,
+) {
+    if session.stage != Stage::Confirm {
+        return;
+    }
     let message = match session.confirmation {
         ConfirmationAction::Cancel => "Discard this draft and cancel the commit?",
         ConfirmationAction::ChangeType => "Discard this draft and choose another type?",
     };
     session.discard_dialog.render(
         frame,
+        inner,
         &Confirmation {
             title: "Discard Message",
             message: message.into(),

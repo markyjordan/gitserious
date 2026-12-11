@@ -44,7 +44,7 @@ impl InputMode {
 
 impl Root {
     /// How the open page shares the keyboard with the root.
-    fn input_mode(&self) -> InputMode {
+    pub(super) fn input_mode(&self) -> InputMode {
         match self.section {
             Section::Home => self.home.input_mode(),
             Section::Help => self.help.input_mode(),

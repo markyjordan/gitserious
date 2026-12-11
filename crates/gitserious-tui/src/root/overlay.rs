@@ -1,15 +1,15 @@
 use ratatui::Frame;
 use ratatui::crossterm::event::Event;
-use ratatui::layout::Rect;
-use ratatui::style::{Color, Style};
-use ratatui::widgets::Block;
+use ratatui::layout::{Rect, Size};
 
+use super::InputMode;
+use super::navigation::Section;
 use super::palette::{Palette, Step};
 use super::{Action, Capabilities, Root};
 use crate::shared::components::confirmation_dialog::{
-    self, Answer, Confirmation, DISCARD_AND_QUIT,
+    self, Answer, Confirmation, ConfirmationDialog, DISCARD_AND_QUIT,
 };
-use crate::theme::{JET_BLACK, frame_style};
+use crate::theme::popup_block;
 use crate::ui::chrome::frame::FooterState;
 use crate::ui::layout::popup;
 
@@ -61,29 +61,50 @@ impl Root {
         })
     }
 
-    /// Draws the open overlay over the page: the quit prompt, the palette, or Commit's modal,
-    /// each framed in the middle of `area`.
+    /// The popup the open page asks the shell to frame. A too-small terminal hides the page,
+    /// so only a popup that still takes every event shows over its message.
+    fn page_modal(&self) -> Option<Size> {
+        if self.too_small && self.input_mode() != InputMode::Exclusive {
+            return None;
+        }
+        match self.section {
+            Section::Commit => self.commit.modal_size(),
+            Section::Config => self.config.modal_size(),
+            Section::Home | Section::Help => None,
+        }
+    }
+
+    /// Whether a popup holds the keyboard, which dims the header: a root overlay, a page's
+    /// popup, or a page that takes every event, as Config's edit form does.
+    pub(super) fn modal_open(&self) -> bool {
+        self.overlay.is_some()
+            || self.page_modal().is_some()
+            || self.input_mode() == InputMode::Exclusive
+    }
+
+    /// Draws the open popups in the middle of `area`, each in the same frame: the page's, then
+    /// the root's quit prompt or palette over it.
     pub(super) fn render_overlay(&mut self, frame: &mut Frame<'_>, area: Rect) {
         self.quit_dialog.invalidate();
+        if let Some(size) = self.page_modal() {
+            let inner = popup(frame, area, size, popup_block());
+            match self.section {
+                Section::Commit => self.commit.render_modal(frame, inner),
+                Section::Config => self.config.render_modal(frame, inner),
+                Section::Home | Section::Help => {}
+            }
+        }
         let items = self.palette_items();
         match &mut self.overlay {
-            Some(Overlay::QuitConfirm) => self.quit_dialog.render(frame, &quit_question()),
-            Some(Overlay::Palette(palette)) => {
-                let inner = popup(frame, area, 54, 13, overlay_block());
-                palette.render(frame, inner, items);
+            Some(Overlay::QuitConfirm) => {
+                let inner = popup(frame, area, ConfirmationDialog::SIZE, popup_block());
+                self.quit_dialog.render(frame, inner, &quit_question());
             }
-            None if self.commit.modal() => {
-                let inner = popup(frame, area, 54, 13, overlay_block());
-                self.commit.render_modal(frame, inner);
+            Some(Overlay::Palette(palette)) => {
+                let inner = popup(frame, area, Size::new(54, 13), popup_block());
+                palette.render(frame, inner, items);
             }
             None => {}
         }
     }
-}
-
-/// The frame around the palette and Commit's modal.
-fn overlay_block() -> Block<'static> {
-    Block::bordered()
-        .border_style(frame_style())
-        .style(Style::default().fg(Color::White).bg(JET_BLACK))
 }
