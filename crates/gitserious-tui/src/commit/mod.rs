@@ -694,19 +694,9 @@ impl CommitView {
         Ok(())
     }
 
-    /// Hands the approved commit to Git with the terminal restored, since hooks and
-    /// signing may prompt in it.
-    pub(crate) fn submit(
-        &mut self,
-        terminal: &mut DefaultTerminal,
-        commit: &dyn CommitWorkspace,
-    ) -> io::Result<()> {
-        let Some(authored) = &self.approved else {
-            return Ok(());
-        };
-        let result = crate::runtime::suspended(terminal, || commit.submit_commit(authored))?;
-        self.conclude_submission(commit, result);
-        Ok(())
+    /// The approved commit for the session to hand to Git.
+    pub(crate) fn submit(&self) -> Option<AuthoredCommit> {
+        self.approved.clone()
     }
 
     /// Closes the editor on Git's answer, keeping a rejected review to resume. An index
