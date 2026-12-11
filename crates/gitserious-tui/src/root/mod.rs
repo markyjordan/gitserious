@@ -4,12 +4,13 @@ mod navigation;
 mod overlay;
 mod render;
 
-use std::io;
 use std::path::PathBuf;
 
-use gitserious_app::{AuthoredCommit, CommitWorkspace, ConfigurationWorkspace, ProjectWorkspace};
+use gitserious_app::{
+    AuthoredCommit, CommitOutput, CommitWorkspace, ConfigurationWorkspace, ProjectWorkspace,
+    SubmitError,
+};
 use gitserious_manpage::ManPage;
-use ratatui::DefaultTerminal;
 
 use crate::commit::{CommitRequest, CommitView};
 use crate::config::ConfigView;
@@ -177,31 +178,25 @@ impl Root {
         None
     }
 
-    /// Hands `authored` to Git with `terminal` restored, since hooks and signing may prompt in
-    /// it, then shows Commit Git's answer.
-    pub(crate) fn submit(
+    /// Shows Commit Git's answer to the submitted commit.
+    pub(crate) fn conclude_submission(
         &mut self,
-        terminal: &mut DefaultTerminal,
-        authored: AuthoredCommit,
+        result: Result<CommitOutput, SubmitError>,
         capabilities: Capabilities<'_>,
-    ) -> io::Result<()> {
-        let result =
-            crate::runtime::suspended(terminal, || capabilities.commit.submit_commit(&authored))?;
+    ) {
         self.commit.conclude_submission(capabilities.commit, result);
-        Ok(())
     }
 
-    /// Runs Git's editor on `gitserious.toml`, then rereads what the project lacks.
-    pub(crate) fn edit_policy(
+    /// Shows Commit how Git's editor left `gitserious.toml`, then rereads what the project
+    /// lacks.
+    pub(crate) fn conclude_policy_edit(
         &mut self,
-        terminal: &mut DefaultTerminal,
+        edited: Result<(), String>,
         capabilities: Capabilities<'_>,
-    ) -> io::Result<()> {
-        let edited = crate::runtime::suspended(terminal, || capabilities.commit.edit_policy())?;
+    ) {
         self.commit
             .conclude_policy_edit(capabilities.commit, edited);
         self.commit.observe(&capabilities.project.overview());
-        Ok(())
     }
 }
 
