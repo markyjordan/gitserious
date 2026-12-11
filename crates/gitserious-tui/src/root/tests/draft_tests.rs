@@ -74,7 +74,7 @@ fn send(root: &mut Root, drafts: &Drafts, events: impl IntoIterator<Item = Event
 
 /// Launches Commit, which opens the picker on the staged changes, and writes a feat draft.
 fn written(drafts: &Drafts) -> Root {
-    let mut root = Root::new(InitialPage::Commit, of(drafts), Vec::new());
+    let mut root = new_root(InitialPage::Commit, of(drafts), Vec::new());
     send(
         &mut root,
         drafts,
@@ -105,7 +105,7 @@ fn quitting_mid_draft_keeps_it_and_the_next_commit_offers_it_back_intact()
         "Leaving should not lose a message."
     );
 
-    let mut next = Root::new(InitialPage::Commit, of(&drafts), Vec::new());
+    let mut next = new_root(InitialPage::Commit, of(&drafts), Vec::new());
     assert!(
         !next.commit.editing(),
         "the offer waits instead of the picker"
@@ -201,7 +201,7 @@ fn enter_leaves_a_saved_draft_alone_while_a_new_message_is_kept()
     let drafts = Drafts::default();
     let mut root = written(&drafts);
     root.session_event(Event::FocusLost, of(&drafts));
-    let mut next = Root::new(InitialPage::Commit, of(&drafts), Vec::new());
+    let mut next = new_root(InitialPage::Commit, of(&drafts), Vec::new());
     send(
         &mut next,
         &drafts,

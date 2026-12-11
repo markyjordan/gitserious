@@ -8,7 +8,7 @@ fn page(root: &mut Root) -> Result<String, Box<dyn std::error::Error>> {
 }
 
 fn commit_on(workspace: &HomeWorkspace) -> Root {
-    Root::new(InitialPage::Commit, of(workspace), Vec::new())
+    new_root(InitialPage::Commit, of(workspace), Vec::new())
 }
 
 #[test]
@@ -160,7 +160,7 @@ impl CommitWorkspace for BrokenPolicy {
 #[test]
 fn e_hands_a_broken_policy_to_the_editor_only_where_it_is_offered()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut broken = Root::new(InitialPage::Commit, of(&BrokenPolicy), Vec::new());
+    let mut broken = new_root(InitialPage::Commit, of(&BrokenPolicy), Vec::new());
     let text = page(&mut broken)?;
     assert!(text.contains("[e] edit gitserious.toml"), "{text}");
     assert!(text.contains("at line 3, column 1"), "{text}");

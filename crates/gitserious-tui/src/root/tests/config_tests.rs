@@ -4,7 +4,7 @@ use super::*;
 fn config_overview_tab_switches_sections_and_keeps_menu_selection()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Commit);
     assert!(root.commit.snapshot().is_some());
@@ -38,7 +38,7 @@ fn config_overview_tab_switches_sections_and_keeps_menu_selection()
 fn embedded_config_places_the_library_inspector_by_terminal_shape()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Char('2')), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     // Content starts right of the 13-column rail and its rule.
@@ -110,7 +110,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
 #[test]
 fn the_config_tab_has_no_library_change_badge() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
     assert!(!rendered(&terminal).contains('●'));
@@ -142,7 +142,7 @@ fn the_config_tab_has_no_library_change_badge() -> Result<(), Box<dyn std::error
 fn hidden_config_edit_pauses(event: Event) -> Result<(), Box<dyn std::error::Error>> {
     for (width, height) in [(MINIMUM_WIDTH - 1, 40), (87, MINIMUM_HEIGHT - 1)] {
         let services = Services;
-        let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+        let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
         for event in new_taxonomy_keys().into_iter().chain([
             Event::Paste("Paused taxonomy".into()),
             key(KeyCode::Enter),
@@ -225,7 +225,7 @@ fn hidden_config_edit_pauses_paste() -> Result<(), Box<dyn std::error::Error>> {
 #[test]
 fn config_edit_locks_tabs_and_gives_esc_and_q_to_the_field() {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     for event in new_taxonomy_keys() {
         root.handle_event(event, of(&services));
     }
@@ -269,7 +269,7 @@ fn config_palette_quit_uses_one_root_discard_confirmation() {
 #[test]
 fn config_palette_quit_without_a_pending_review_quits() {
     let services = Services;
-    let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Char('/')), of(&services));
     root.handle_event(Event::Paste("quit".into()), of(&services));
     assert_eq!(

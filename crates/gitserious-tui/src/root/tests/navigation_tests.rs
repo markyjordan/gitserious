@@ -5,7 +5,7 @@ fn every_root_footer_is_one_band_row_with_the_nav_bar_hint()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     for (width, height) in [(87, 40), (MINIMUM_WIDTH, MINIMUM_HEIGHT)] {
-        let mut root = Root::new(InitialPage::Config, of(&services), Vec::new());
+        let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         for section in Section::ALL {
             root.execute(Action::Select(section), of(&services));
@@ -43,7 +43,7 @@ fn every_root_footer_is_one_band_row_with_the_nav_bar_hint()
 fn root_wrap_palette_is_modal_and_help_scrolls_with_resize()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(
+    let mut root = new_root(
         InitialPage::Home,
         of(&services),
         vec![numbered(None, 100), numbered(Some("config"), 1)],
@@ -76,13 +76,13 @@ fn root_wrap_palette_is_modal_and_help_scrolls_with_resize()
 
 #[test]
 fn the_palette_lists_open_commands_then_the_pages_own_then_quit() {
-    let uninitialized = Root::new(InitialPage::Home, of(&Services), Vec::new());
+    let uninitialized = new_root(InitialPage::Home, of(&Services), Vec::new());
     assert_eq!(palette(&uninitialized), listing(&["Initialize gitserious"]));
 
     let workspace = HomeWorkspace::new(ProjectOverview::NoRepository {
         directory: fresh_root().as_path().to_path_buf(),
     });
-    let no_repository = Root::new(InitialPage::Home, of(&workspace), Vec::new());
+    let no_repository = new_root(InitialPage::Home, of(&workspace), Vec::new());
     assert_eq!(palette(&no_repository), listing(&["Initialize gitserious"]));
 
     let workspace = HomeWorkspace::new(ProjectOverview::Initialized {
@@ -91,10 +91,10 @@ fn the_palette_lists_open_commands_then_the_pages_own_then_quit() {
         version: Some(TaxonomyVersion::V1),
         policy_untracked: false,
     });
-    let initialized = Root::new(InitialPage::Home, of(&workspace), Vec::new());
+    let initialized = new_root(InitialPage::Home, of(&workspace), Vec::new());
     assert_eq!(palette(&initialized), listing(&[]));
 
-    let help = Root::new(
+    let help = new_root(
         InitialPage::Help { command: None },
         of(&Services),
         Vec::new(),
@@ -104,9 +104,9 @@ fn the_palette_lists_open_commands_then_the_pages_own_then_quit() {
 
 #[test]
 fn the_commit_palette_follows_the_blocker_the_last_result_and_the_pending_review() {
-    let missing = Root::new(InitialPage::Commit, of(&Unavailable), Vec::new());
+    let missing = new_root(InitialPage::Commit, of(&Unavailable), Vec::new());
     assert_eq!(palette(&missing), listing(&["Refresh repository"]));
-    let unstaged = Root::new(InitialPage::Commit, of(&Services), Vec::new());
+    let unstaged = new_root(InitialPage::Commit, of(&Services), Vec::new());
     assert_eq!(
         palette(&unstaged),
         listing(&["Refresh repository", "Start commit"])
@@ -188,7 +188,7 @@ fn each_palette_command_does_what_its_label_says() -> Result<(), Box<dyn std::er
         Some(Action::Quit)
     );
 
-    let mut home = Root::new(InitialPage::Home, of(&Services), Vec::new());
+    let mut home = new_root(InitialPage::Home, of(&Services), Vec::new());
     assert_eq!(run(&mut home, &Services, "Initialize gitserious"), None);
     assert_eq!(home.section, Section::Home);
     assert!(home.home.editing());
@@ -199,7 +199,7 @@ fn each_palette_command_does_what_its_label_says() -> Result<(), Box<dyn std::er
 fn ctrl_c_and_esc_reach_quit_from_every_page() {
     let control_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
     for section in Section::ALL {
-        let mut root = Root::new(InitialPage::Home, of(&Services), Vec::new());
+        let mut root = new_root(InitialPage::Home, of(&Services), Vec::new());
         root.execute(Action::Select(section), of(&Services));
         assert_eq!(
             root.handle_event(control_c.clone(), of(&Services)),
@@ -257,7 +257,7 @@ fn quit_confirmation_footer_shows_only_the_dialogs_choices()
 fn tab_and_shift_tab_switch_sections_in_one_press_and_arrows_never_do()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(&services), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
     let header: String = (0..100)
@@ -359,7 +359,7 @@ fn key_releases_change_nothing_on_any_page_or_overlay() -> Result<(), Box<dyn st
     ];
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     for section in Section::ALL {
-        let mut root = Root::new(InitialPage::Home, of(&Services), Vec::new());
+        let mut root = new_root(InitialPage::Home, of(&Services), Vec::new());
         root.execute(Action::Select(section), of(&Services));
         for open in [false, true] {
             if open {
@@ -380,7 +380,7 @@ fn key_releases_change_nothing_on_any_page_or_overlay() -> Result<(), Box<dyn st
         }
     }
 
-    let mut root = Root::new(InitialPage::Commit, of(&Services), Vec::new());
+    let mut root = new_root(InitialPage::Commit, of(&Services), Vec::new());
     root.commit.notice_mut().push_str("hook rejected");
     root.handle_event(key(KeyCode::Char('o')), of(&Services));
     for code in codes {
@@ -397,7 +397,7 @@ fn a_too_small_terminal_quits_on_q_esc_and_ctrl_c_and_ignores_other_input()
     for section in Section::ALL {
         for (width, height) in [(MINIMUM_WIDTH - 1, 40), (87, MINIMUM_HEIGHT - 1)] {
             let fresh = || {
-                let mut root = Root::new(InitialPage::Home, of(&Services), Vec::new());
+                let mut root = new_root(InitialPage::Home, of(&Services), Vec::new());
                 root.execute(Action::Select(section), of(&Services));
                 root
             };
@@ -451,7 +451,7 @@ fn a_too_small_terminal_quits_on_q_esc_and_ctrl_c_and_ignores_other_input()
 fn ctrl_c_waits_while_the_git_result_or_a_hidden_config_edit_is_open()
 -> Result<(), Box<dyn std::error::Error>> {
     let control_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
-    let mut root = Root::new(InitialPage::Commit, of(&Services), Vec::new());
+    let mut root = new_root(InitialPage::Commit, of(&Services), Vec::new());
     root.commit.notice_mut().push_str("hook rejected");
     root.handle_event(key(KeyCode::Char('o')), of(&Services));
     assert!(root.commit.modal());
@@ -464,7 +464,7 @@ fn ctrl_c_waits_while_the_git_result_or_a_hidden_config_edit_is_open()
         Some(Action::Quit)
     );
 
-    let mut config = Root::new(InitialPage::Config, of(&Services), Vec::new());
+    let mut config = new_root(InitialPage::Config, of(&Services), Vec::new());
     for event in new_taxonomy_keys() {
         config.handle_event(event, of(&Services));
     }
@@ -480,7 +480,7 @@ fn ctrl_c_waits_while_the_git_result_or_a_hidden_config_edit_is_open()
 fn an_open_palette_takes_every_key_and_ignores_clicks() -> Result<(), Box<dyn std::error::Error>> {
     let control_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
     for section in [Section::Home, Section::Commit, Section::Help] {
-        let mut root = Root::new(InitialPage::Home, of(&Services), Vec::new());
+        let mut root = new_root(InitialPage::Home, of(&Services), Vec::new());
         root.execute(Action::Select(section), of(&Services));
         let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
         terminal.draw(|frame| root.render(frame))?;
@@ -527,8 +527,8 @@ fn every_initial_page_draws_what_selecting_it_draws() -> Result<(), Box<dyn std:
         } else {
             InitialPage::Home
         };
-        let mut opened = Root::new(start, of(&Services), help.clone());
-        let mut visited = Root::new(from, of(&Services), help.clone());
+        let mut opened = new_root(start, of(&Services), help.clone());
+        let mut visited = new_root(from, of(&Services), help.clone());
         visited.execute(Action::Select(section), of(&Services));
         assert_eq!(opened.section, section);
         let mut terminal = Terminal::new(TestBackend::new(100, 30))?;

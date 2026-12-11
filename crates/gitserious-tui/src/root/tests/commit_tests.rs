@@ -5,7 +5,7 @@ fn full_git_result_scrolls_and_keeps_navigation_modal() -> Result<(), Box<dyn st
     use std::fmt::Write as _;
 
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(&services), Vec::new());
     root.execute(Action::Select(Section::Commit), of(&services));
     for index in 0..100 {
         writeln!(root.commit.notice_mut(), "Git diagnostic {index}")?;
@@ -24,7 +24,7 @@ fn full_git_result_scrolls_and_keeps_navigation_modal() -> Result<(), Box<dyn st
 #[test]
 fn opening_commit_with_nothing_staged_lands_on_the_page_ready_to_author() {
     let services = Services;
-    let mut opened = Root::new(InitialPage::Commit, of(&services), Vec::new());
+    let mut opened = new_root(InitialPage::Commit, of(&services), Vec::new());
     let visited = on_commit_page(&services);
 
     assert_eq!(opened.section, Section::Commit);
@@ -42,7 +42,7 @@ fn opening_commit_with_nothing_staged_lands_on_the_page_ready_to_author() {
 #[test]
 fn opening_commit_with_changes_staged_opens_the_type_picker()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut opened = Root::new(InitialPage::Commit, of(&Ready), Vec::new());
+    let mut opened = new_root(InitialPage::Commit, of(&Ready), Vec::new());
 
     assert_eq!(opened.section, Section::Commit);
     assert!(opened.commit.editing());
@@ -55,7 +55,7 @@ fn opening_commit_with_changes_staged_opens_the_type_picker()
 fn enter_on_a_blocked_commit_page_keeps_the_blocker_as_the_message()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = Unavailable;
-    let mut opened = Root::new(InitialPage::Commit, of(&workspace), Vec::new());
+    let mut opened = new_root(InitialPage::Commit, of(&workspace), Vec::new());
     let before = rendered(&draw(&mut opened)?);
     assert!(before.contains("Start commit unavailable"), "{before}");
 
@@ -107,8 +107,8 @@ fn a_submit_git_would_refuse_keeps_the_review_open_with_the_reason()
 #[test]
 fn a_missing_repository_blocks_the_commit_page_and_leaves_the_other_pages_open() {
     let workspace = Unavailable;
-    let mut opened = Root::new(InitialPage::Commit, of(&workspace), Vec::new());
-    let mut visited = Root::new(InitialPage::Home, of(&workspace), Vec::new());
+    let mut opened = new_root(InitialPage::Commit, of(&workspace), Vec::new());
+    let mut visited = new_root(InitialPage::Home, of(&workspace), Vec::new());
     visited.execute(Action::Select(Section::Commit), of(&workspace));
 
     assert_eq!(opened.commit.blocker(), Some("repository unavailable"));

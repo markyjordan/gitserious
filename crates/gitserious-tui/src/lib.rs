@@ -16,6 +16,7 @@ mod commit;
 mod config;
 mod help;
 mod home;
+mod host;
 mod root;
 mod runtime;
 mod shared;

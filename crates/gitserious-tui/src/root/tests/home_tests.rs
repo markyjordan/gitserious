@@ -299,7 +299,7 @@ fn a_failed_initialization_shows_why_and_keeps_the_offer() -> Result<(), Box<dyn
 #[test]
 fn home_draws_a_static_wordmark_and_tagline_in_bone() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(&services), Vec::new());
     for (width, height) in [(87, 40), (100, 30), (120, 30), (66, 18)] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         terminal.draw(|frame| root.render(frame))?;
@@ -405,7 +405,7 @@ fn the_open_home_editor_leaves_q_slash_and_ctrl_c_to_the_root()
 #[test]
 fn regaining_focus_on_home_rereads_the_project() {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
-    let mut root = Root::new(InitialPage::Home, of(&workspace), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(&workspace), Vec::new());
     assert_eq!(root.home.action(), Some(HomeAction::InitializeGitserious));
     *workspace.state.borrow_mut() = ProjectOverview::Initialized {
         root: fresh_root(),
