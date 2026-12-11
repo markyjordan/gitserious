@@ -99,9 +99,8 @@ unstages both of its paths. Untracked files are staged only one at a time, and
 conflicted files are left to Git. Each key is hinted only on a row where it
 acts. Use `git add -p` to stage part of a file.
 
-Authoring happens inside the Commit page, under the nav bar, and reuses the
-existing picker, composer, and review. Its first row reads `N staged` and the
-staged paths, cut to fit, with `ctrl+g change` on the right, above a rule.
+Authoring happens inside the Commit page, one blank row under the nav bar,
+and reuses the existing picker, composer, and review.
 Ctrl+G, which the picker, composer, and Review footers list as `ctrl+g stage`,
 leaves the editor for the page's tree with the message kept. The status line
 then offers only `[ctrl+g] back to` and the subject line, or the type alone
@@ -308,9 +307,9 @@ commits on HEAD.
 Generated messages contain `Gitserious-Taxonomy` and `Gitserious-Schema`
 provenance trailers, which the editor and review hide.
 
-Ctrl+S opens the review under the staged header: the message as written, without
-the provenance trailers, then a highlighted `commit to <branch>` row. An unborn
-branch reads `(first commit)` and a detached HEAD reads `commit on detached
-HEAD`. Enter commits, Esc returns to the composer with the text intact, and
-Up/Down scroll a message taller than the page. Recommendations the message
-leaves out appear dimmed under the commit row.
+Ctrl+S opens the review: the message as written, without the provenance
+trailers, then a highlighted `commit to <branch>` row. An unborn branch reads
+`(first commit)` and a detached HEAD reads `commit on detached HEAD`. Enter
+commits, Esc returns to the composer with the text intact, and Up/Down scroll a
+message taller than the page. Recommendations the message leaves out appear
+dimmed under the commit row.

@@ -154,7 +154,7 @@ fn group_rows(
     rows
 }
 
-pub(super) fn in_group(entry: &StatusEntry, group: usize) -> bool {
+fn in_group(entry: &StatusEntry, group: usize) -> bool {
     match group {
         0 => !entry.untracked && entry.index != '.',
         1 => !entry.untracked && entry.worktree != '.',

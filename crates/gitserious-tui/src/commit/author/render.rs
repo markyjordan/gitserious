@@ -15,7 +15,6 @@ use crate::theme::{JET_BLACK, centered_rect, section_heading_style};
 const MINIMUM_WIDTH: u16 = 60;
 const MINIMUM_HEIGHT: u16 = 16;
 
-/// Draws the editor in `area`, which the Commit page leaves it under the staged header.
 /// `target` names where Git puts the commit, as the review's commit row reads, and `refusal`
 /// why Git would refuse it, which Review shows under that row.
 pub(crate) fn render(
