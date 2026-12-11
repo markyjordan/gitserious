@@ -22,7 +22,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::shared::paths::path_lines;
 use crate::shared::work_tree::guidance;
-use crate::theme::{command_hints, frame_style, theme};
+use crate::theme::{FooterBadge, command_hints, frame_style, theme};
 
 /// The project policy file at the repository root.
 const POLICY_FILE: &str = "gitserious.toml";
@@ -169,6 +169,13 @@ impl CommitView {
     /// Whether the editor is open, taking every key but tab and shift+tab.
     pub(crate) fn editing(&self) -> bool {
         self.authoring.is_some()
+    }
+
+    pub(crate) fn footer_badge(&self) -> Option<FooterBadge> {
+        self.authoring.as_ref().map(|session| match session.stage {
+            Stage::SelectType => FooterBadge::Select,
+            Stage::Compose | Stage::Review | Stage::Confirm => FooterBadge::Edit,
+        })
     }
 
     /// Hands `event` to the open editor, or a click to the tree.

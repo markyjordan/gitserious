@@ -6,9 +6,8 @@ use ratatui::widgets::{Block, Paragraph};
 use super::Root;
 use super::navigation::{Section, Tabs};
 use crate::theme::{
-    FOOTER_HEIGHT, FooterBadge, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, centered_rect,
-    edit_footer_height, normalize_background, render_edit_footer, render_footer,
-    render_footer_block, theme,
+    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, centered_rect, edit_footer_height,
+    normalize_background, render_edit_footer, render_footer, render_footer_block, theme,
 };
 
 impl Root {
@@ -41,11 +40,13 @@ impl Root {
                 }
             } else {
                 let commit_hints = self.commit.hints();
-                let footer_height = if self.section == Section::Commit && self.commit.editing() {
-                    edit_footer_height(body.width, FooterBadge::Edit, &commit_hints)
-                } else {
-                    FOOTER_HEIGHT
-                };
+                let editor_badge = self
+                    .commit
+                    .footer_badge()
+                    .filter(|_| self.section == Section::Commit);
+                let footer_height = editor_badge.map_or(FOOTER_HEIGHT, |badge| {
+                    edit_footer_height(body.width, badge, &commit_hints)
+                });
                 let [content, footer] =
                     Layout::vertical([Constraint::Min(1), Constraint::Length(footer_height)])
                         .areas(body);
@@ -64,8 +65,8 @@ impl Root {
                     Section::Home => &home_hints,
                     Section::Config => &[],
                 };
-                if self.section == Section::Commit && self.commit.editing() {
-                    render_edit_footer(frame, footer, FooterBadge::Edit, hints);
+                if let Some(badge) = editor_badge {
+                    render_edit_footer(frame, footer, badge, hints);
                 } else {
                     let root_hints = if self.section == Section::Help {
                         self.help.root_hints()

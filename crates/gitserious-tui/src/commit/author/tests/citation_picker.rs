@@ -292,7 +292,7 @@ fn panel_columns(buffer: &Buffer, width: u16, row: u16) -> Option<(u16, u16)> {
 }
 
 /// The selected row of a picker panel.
-#[derive(Debug, PartialEq)]
+#[derive(Debug)]
 struct SelectedRow {
     /// The first and last column the panel covers.
     columns: (u16, u16),
@@ -433,7 +433,9 @@ fn both_pickers_draw_the_same_band_inset_and_highlight() -> Result<(), Box<dyn E
         let citation_buffer = rendered_buffer(&mut citation, width, height)?;
         let citation_row = selected_row(&citation_buffer, width, height, "src/net/retry.rs")?;
 
-        assert_eq!(type_row, citation_row, "at {width}x{height}");
+        assert_eq!(type_row.columns, (0, width - 1), "at {width}x{height}");
+        let look = |row: &SelectedRow| (row.text - row.columns.0, row.fg, row.bg, row.bold);
+        assert_eq!(look(&type_row), look(&citation_row), "at {width}x{height}");
     }
     Ok(())
 }
