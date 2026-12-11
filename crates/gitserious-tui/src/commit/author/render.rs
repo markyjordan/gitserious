@@ -11,6 +11,7 @@ use super::state::{AuthoringSession, ConfirmationAction, Stage};
 use super::type_picker;
 use crate::shared::components::confirmation_dialog::{Confirmation, DISCARD};
 use crate::theme::{JET_BLACK, section_heading_style};
+use crate::ui::chrome::frame::Hint;
 use crate::ui::layout::centered_rect;
 
 const MINIMUM_WIDTH: u16 = 60;
@@ -72,38 +73,38 @@ pub(crate) fn render(
     }
 }
 
-pub(crate) const STAGE: (&str, &str) = ("ctrl+g", "stage");
+pub(crate) const STAGE: Hint = Hint::new("ctrl+g", "stage");
 
 /// The footer keys of the stage on screen.
-pub(crate) fn hints(session: &AuthoringSession) -> Vec<(&'static str, &'static str)> {
+pub(crate) fn hints(session: &AuthoringSession) -> Vec<Hint> {
     if session.citation_picker.is_some() && session.stage == Stage::Compose {
         return vec![
-            ("enter", "cite"),
-            ("↑/↓", "move"),
-            ("←/→", "kind"),
-            ("esc", "cancel"),
+            Hint::new("enter", "cite"),
+            Hint::new("↑/↓", "move"),
+            Hint::new("←/→", "kind"),
+            Hint::new("esc", "cancel"),
         ];
     }
     match session.visible_stage() {
         Stage::SelectType => vec![
-            ("enter", "choose"),
-            ("↑/↓", "move"),
-            ("←/→", "taxonomy"),
+            Hint::new("enter", "choose"),
+            Hint::new("↑/↓", "move"),
+            Hint::new("←/→", "taxonomy"),
             STAGE,
-            ("esc", "back"),
+            Hint::new("esc", "back"),
         ],
         Stage::Compose => vec![
-            ("ctrl+s", "review"),
-            ("ctrl+t", "type"),
-            ("↑/↓", "move"),
+            Hint::new("ctrl+s", "review"),
+            Hint::new("ctrl+t", "type"),
+            Hint::new("↑/↓", "move"),
             STAGE,
-            ("esc", "back"),
+            Hint::new("esc", "back"),
         ],
         Stage::Review => vec![
-            ("enter", "commit"),
+            Hint::new("enter", "commit"),
             STAGE,
-            ("esc", "keep editing"),
-            ("↑/↓", "scroll"),
+            Hint::new("esc", "keep editing"),
+            Hint::new("↑/↓", "scroll"),
         ],
         Stage::Confirm => unreachable!("confirmation shows over the composer"),
     }

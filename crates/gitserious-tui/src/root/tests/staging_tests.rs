@@ -118,9 +118,10 @@ impl CommitWorkspace for Staging {
 /// The page's footer keys, as the root draws them.
 fn hinted(root: &Root) -> Vec<&'static str> {
     root.commit
-        .hints()
+        .footer_state()
+        .page_hints
         .into_iter()
-        .map(|(key, _)| key)
+        .map(|hint| hint.key)
         .collect()
 }
 
@@ -281,7 +282,12 @@ fn a_kept_message_offers_only_ctrl_g_and_survives_esc_and_tab()
     assert_eq!(root.handle_event(control_g(), of(&workspace)), None);
     assert!(root.commit.editing());
     assert_eq!(
-        root.commit.hints(),
+        root.commit
+            .footer_state()
+            .page_hints
+            .iter()
+            .map(|hint| (hint.key, hint.action))
+            .collect::<Vec<_>>(),
         [
             ("ctrl+s", "review"),
             ("ctrl+t", "type"),

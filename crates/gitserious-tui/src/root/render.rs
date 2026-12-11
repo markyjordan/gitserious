@@ -8,7 +8,7 @@ use super::navigation::{Section, Tabs};
 use crate::theme::{
     FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, normalize_background, render_footer_block, theme,
 };
-use crate::ui::chrome::frame::{FooterState, Hint, render_footer, render_header};
+use crate::ui::chrome::frame::{FooterState, render_footer, render_header};
 use crate::ui::layout::centered_rect;
 
 impl Root {
@@ -58,11 +58,7 @@ impl Root {
                 let state = match self.section {
                     Section::Home => self.home.footer_state(),
                     Section::Help => self.help.footer_state(),
-                    Section::Commit => FooterState {
-                        chip: self.commit.footer_badge(),
-                        page_hints: hints(&self.commit.hints()),
-                        global_hints: self.commit.root_hints().to_vec(),
-                    },
+                    Section::Commit => self.commit.footer_state(),
                     Section::Config => FooterState::default(),
                 };
                 render_footer(frame, footer, &state);
@@ -71,8 +67,4 @@ impl Root {
         self.render_overlay(frame, area);
         normalize_background(frame, area);
     }
-}
-
-fn hints(pairs: &[(&'static str, &'static str)]) -> Vec<Hint> {
-    pairs.iter().copied().map(Hint::from).collect()
 }
