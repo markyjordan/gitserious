@@ -268,9 +268,13 @@ fn assert_ground_gap(terminal: &Terminal<TestBackend>) {
     let text = rendered(terminal);
     let buffer = terminal.backend().buffer();
     for column in 0..buffer.area.width {
-        let cell = &buffer[(column, 1)];
-        assert_eq!(cell.symbol(), " ", "row 1 is blank\n{text}");
-        assert_eq!(cell.bg, theme().ground, "row 1 is ground\n{text}");
+        let cell = &buffer[(column, 3)];
+        assert_eq!(cell.symbol(), " ", "the body's first row is blank\n{text}");
+        assert_eq!(
+            cell.bg,
+            theme().ground,
+            "the body's first row is ground\n{text}"
+        );
     }
     assert!(
         !text
@@ -282,17 +286,17 @@ fn assert_ground_gap(terminal: &Terminal<TestBackend>) {
 }
 
 #[test]
-fn every_authoring_stage_starts_on_row_2_under_a_ground_row()
+fn every_authoring_stage_starts_on_row_4_under_a_ground_row()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     let terminal = draw(&mut root)?;
     assert_ground_gap(&terminal);
     let text = rendered(&terminal);
-    assert_eq!(row_of(&text, "feat: retry sooner"), Some(2), "{text}");
+    assert_eq!(row_of(&text, "feat: retry sooner"), Some(4), "{text}");
     assert_eq!(
         row_of(&text, "to go"),
-        Some(28),
-        "the composer's document spans rows 2 to 27\n{text}"
+        Some(26),
+        "the composer's document spans rows 4 to 25\n{text}"
     );
 
     assert_eq!(root.handle_event(key(KeyCode::Down), of(&Ready)), None);
@@ -316,11 +320,11 @@ fn every_authoring_stage_starts_on_row_2_under_a_ground_row()
 }
 
 #[test]
-fn the_editor_is_too_small_under_19_rows_at_100_columns() -> Result<(), Box<dyn std::error::Error>>
+fn the_editor_is_too_small_under_23_rows_at_100_columns() -> Result<(), Box<dyn std::error::Error>>
 {
     let mut root = on_commit_page(&Ready);
     assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
-    for (height, too_small) in [(19, false), (18, true)] {
+    for (height, too_small) in [(23, false), (22, true)] {
         let mut terminal = Terminal::new(TestBackend::new(100, height))?;
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
@@ -354,11 +358,11 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     let terminal = draw(&mut root)?;
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
-    assert!(rows[0].contains("Home  Commit  Config  Help"), "{text}");
+    assert!(rows[1].contains("Home  Commit  Config  Help"), "{text}");
     assert_ground_gap(&terminal);
-    assert!(rows[2].trim().is_empty(), "{text}");
-    assert_eq!(terminal.backend().buffer()[(0, 2)].bg, theme().band);
-    assert!(rows[3].trim_start().starts_with("conventional"), "{text}");
+    assert!(rows[4].trim().is_empty(), "{text}");
+    assert_eq!(terminal.backend().buffer()[(2, 4)].bg, theme().band);
+    assert!(rows[5].trim_start().starts_with("conventional"), "{text}");
     assert!(!text.contains("Commit / "), "no breadcrumb takeover");
     assert!(
         text.contains("feat"),
@@ -368,7 +372,7 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     let footer = footer(&terminal);
     assert!(
         footer.starts_with(
-            "  SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
+            "   SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
         ),
         "{footer}"
     );
@@ -386,7 +390,7 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     assert!(buffer[(x, y)].modifier.contains(Modifier::BOLD));
     assert_eq!(buffer[(x, y)].fg, theme().text);
     assert_eq!(buffer[(x + 6, y)].fg, theme().dim);
-    assert_eq!(buffer[(x + 6, y)].bg, theme().band);
+    assert_eq!(buffer[(x + 6, y)].bg, theme().ground);
     Ok(())
 }
 
@@ -396,9 +400,9 @@ fn the_picker_footer_says_select_and_the_composer_footer_says_edit()
     let mut root = on_commit_page(&Ready);
     let control_t = Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::CONTROL));
     for (event, badge) in [
-        (key(KeyCode::Enter), "  SELECT  enter choose  "),
-        (key(KeyCode::Enter), "  EDIT  ctrl+s review  ctrl+t type  "),
-        (control_t, "  SELECT  enter choose  "),
+        (key(KeyCode::Enter), "   SELECT  enter choose  "),
+        (key(KeyCode::Enter), "   EDIT  ctrl+s review  ctrl+t type  "),
+        (control_t, "   SELECT  enter choose  "),
     ] {
         assert_eq!(root.handle_event(event, of(&Ready)), None);
         let footer = footer(&draw(&mut root)?);
@@ -416,9 +420,9 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
         let rows: Vec<_> = text.lines().collect();
-        assert!(rows[2].trim_end().is_empty(), "{text}");
-        assert!(rows[3].trim_start().starts_with("conventional"), "{text}");
-        assert_eq!(terminal.backend().buffer()[(1, 2)].bg, theme().band);
+        assert!(rows[4].trim_end().is_empty(), "{text}");
+        assert!(rows[5].trim_start().starts_with("conventional"), "{text}");
+        assert_eq!(terminal.backend().buffer()[(3, 4)].bg, theme().band);
         assert!(!text.contains("(scope): description"), "{text}");
         for (offset, kind) in [
             "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
@@ -428,7 +432,7 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
         .enumerate()
         {
             assert!(
-                rows[5 + offset].trim_start().starts_with(kind),
+                rows[7 + offset].trim_start().starts_with(kind),
                 "{kind} at {width}x{height}\n{text}"
             );
         }
@@ -436,7 +440,7 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
             .iter()
             .position(|row| row.contains("An addition or expansion of capability."))
             .ok_or("missing description")?;
-        assert!(detail < usize::from(height) - 1, "{text}");
+        assert!(detail <= usize::from(last_body_row(height)), "{text}");
         assert!(!text.contains("Typing filters"), "{text}");
         assert!(!text.contains("tab taxonomy"), "{text}");
     }
@@ -457,8 +461,8 @@ fn a_conditional_card_fits_its_footer_on_one_row_at_80_columns_dropping_the_arro
     assert_eq!(
         footer.trim_end(),
         format!(
-            "  EDIT  ctrl+s review  ctrl+t type  ctrl+g stage  esc back{}tab nav bar",
-            " ".repeat(10)
+            "   EDIT  ctrl+s review  ctrl+t type  ctrl+g stage  esc back{}tab nav bar",
+            " ".repeat(8)
         ),
         "{text}"
     );
@@ -478,18 +482,21 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
     assert_ground_gap(&terminal);
-    assert!(rows[2].starts_with(" feat: open the commit page"), "{text}");
+    assert!(
+        rows[4].starts_with("   feat: open the commit page"),
+        "{text}"
+    );
     assert!(!text.contains("Gitserious-"), "{text}");
     let commit = rows
         .iter()
-        .position(|row| row.starts_with("  commit to main (first commit) "))
+        .position(|row| row.starts_with("    commit to main (first commit) "))
         .ok_or("missing commit row")?;
-    assert!(rows[commit].ends_with(" enter  "), "{text}");
+    assert!(rows[commit].ends_with(" enter    "), "{text}");
     assert!(rows[commit - 1].trim().is_empty(), "{text}");
     assert!(rows[commit - 2].contains("reviewed decision"), "{text}");
     let footer = footer(&terminal);
     assert!(
-        footer.starts_with("  EDIT  enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
+        footer.starts_with("   EDIT  enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
         "{footer}"
     );
     assert!(!footer.contains("cancel"), "{footer}");
@@ -626,7 +633,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     let terminal = draw(&mut root)?;
     assert!(shows_staging(&terminal), "{}", rendered(&terminal));
     root.handle_event(control_g(), of(&Ready));
-    assert!(footer(&draw(&mut root)?).starts_with("  SELECT  enter choose  "));
+    assert!(footer(&draw(&mut root)?).starts_with("   SELECT  enter choose  "));
     root.handle_event(key(KeyCode::Enter), of(&Ready));
     let text = rendered(&draw(&mut root)?);
     assert!(text.contains("fix(scope): description"), "{text}");
@@ -641,7 +648,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     );
     assert!(shows_staging(&draw(&mut root)?));
     root.handle_event(control_g(), of(&Ready));
-    assert!(footer(&draw(&mut root)?).starts_with("  EDIT  enter commit  "));
+    assert!(footer(&draw(&mut root)?).starts_with("   EDIT  enter commit  "));
     assert_eq!(
         root.handle_event(key(KeyCode::Enter), of(&Ready)),
         Some(Action::Commit(CommitRequest::Submit))

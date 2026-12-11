@@ -13,10 +13,10 @@ fn every_root_footer_is_one_row_with_the_nav_bar_hint() -> Result<(), Box<dyn st
             }
             terminal.draw(|frame| root.render(frame))?;
             let buffer = terminal.backend().buffer();
-            let (row, ground) = if matches!(section, Section::Home | Section::Help) {
-                (height - 2, theme().ground)
-            } else {
+            let (row, ground) = if section == Section::Config {
                 (height - 1, theme().band)
+            } else {
+                (height - 2, theme().ground)
             };
             for x in [0, width - 1] {
                 assert_eq!(buffer[(x, row)].symbol(), " ", "{section:?}");
@@ -580,10 +580,10 @@ fn tab_click(on: Section, section: Section) -> Event {
         Section::Config => 15,
         Section::Help => 23,
     };
-    if matches!(on, Section::Home | Section::Help) {
-        click(Rect::new(x + 2, 1, 4, 1))
-    } else {
+    if on == Section::Config {
         click(Rect::new(x, 0, 4, 1))
+    } else {
+        click(Rect::new(x + 2, 1, 4, 1))
     }
 }
 
