@@ -17,12 +17,10 @@ fn draft(subject: &str) -> SavedDraft {
             SavedProperty {
                 key: "intent".into(),
                 text: "first line\nsecond line".into(),
-                applies: None,
             },
             SavedProperty {
                 key: "constraints".into(),
                 text: String::new(),
-                applies: Some(false),
             },
         ],
         breaking_change: String::new(),
@@ -44,6 +42,41 @@ fn a_draft_round_trips_stays_out_of_status_and_discards() -> Result<(), Box<dyn 
     GitDraftStore.discard(&root)?;
     assert_eq!(GitDraftStore.load(&root)?, None);
     GitDraftStore.discard(&root)?;
+    Ok(())
+}
+
+#[test]
+fn a_draft_that_says_whether_conditionals_apply_loads_without_it() -> Result<(), Box<dyn Error>> {
+    let temp = repository()?;
+    let root = RepositoryRoot::new(temp.path().to_path_buf())?;
+    let path = git(
+        temp.path(),
+        &["rev-parse", "--git-path", "gitserious/draft.toml"],
+    )?;
+    let path = temp.path().join(String::from_utf8(path.stdout)?.trim_end());
+    std::fs::create_dir_all(path.parent().ok_or("the draft path has no directory")?)?;
+    std::fs::write(
+        &path,
+        r#"taxonomy = "conventional"
+fingerprint = "sha256:00"
+commit-type = "feat"
+subject = ": keep old drafts"
+breaking-change = ""
+
+[[properties]]
+key = "intent"
+text = "first line\nsecond line"
+
+[[properties]]
+key = "constraints"
+text = ""
+applies = false
+"#,
+    )?;
+
+    assert_eq!(GitDraftStore.load(&root)?, Some(draft(": keep old drafts")));
+    GitDraftStore.save(&root, &draft(": keep old drafts"))?;
+    assert!(!std::fs::read_to_string(&path)?.contains("applies"));
     Ok(())
 }
 

@@ -88,15 +88,13 @@ pub(super) fn write(session: &mut AuthoringSession, subject: &str, bodies: &[&st
 
 pub(super) const VALID_FEAT: &str = "feat: compose durable message\n\nintent:\nexplain intent 🦀\n\ndecision:\nfirst line\nsecond line\n";
 
-/// A feat whose constraints do not apply, written to be reviewed.
+/// A feat with its conditional constraints left empty, written to be reviewed.
 pub(super) fn write_valid_feat(session: &mut AuthoringSession) {
     write(
         session,
         ": compose durable message",
         &["explain intent 🦀", "first line\nsecond line"],
     );
-    press(session, KeyCode::Down);
-    alt(session, 'n');
 }
 
 /// The valid feat, on its review.
@@ -444,7 +442,6 @@ fn breaking_change_is_optional_multiline_and_normalizes_scope_only_in_output()
         &["reduce cost", "compose once"],
     );
     press(&mut session, KeyCode::Down);
-    alt(&mut session, 'n');
     press(&mut session, KeyCode::Down);
     paste(&mut session, "remove old fields\nuse fixed form");
     control(&mut session, 's');
@@ -518,7 +515,6 @@ fn long_review_scrolls_until_a_taller_viewport_locks_it() -> Result<(), Box<dyn 
         &["explain intent", &behavior],
     );
     press(&mut session, KeyCode::Down);
-    alt(&mut session, 'n');
     control(&mut session, 's');
 
     let _ = rendered_buffer(&mut session, 100, 24)?;
@@ -560,7 +556,6 @@ fn review_trims_trailing_whitespace_from_every_encoded_field() -> Result<(), Box
         &["\n  leading reason \t\n", "first  \nsecond\t"],
     );
     press(&mut session, KeyCode::Down);
-    alt(&mut session, 'n');
     control(&mut session, 's');
 
     assert_eq!(session.stage, Stage::Review);
@@ -588,7 +583,6 @@ fn compose_review_and_final_encoding_share_the_80_column_boundary() -> Result<()
         &[&intent, "first line\nsecond line"],
     );
     press(&mut session, KeyCode::Down);
-    alt(&mut session, 'n');
     press(&mut session, KeyCode::Up);
     press(&mut session, KeyCode::Up);
 
@@ -655,13 +649,6 @@ fn untouched_and_dirty_cancellation_follow_distinct_confirmation_paths() {
     press(&mut unpinned, KeyCode::Char('y'));
     assert_eq!(unpinned.stage, Stage::SelectType);
     assert!(!unpinned.composer.dirty());
-
-    let mut decided = AuthoringSession::new(definitions, Some(0));
-    for _ in 0..3 {
-        press(&mut decided, KeyCode::Down);
-    }
-    alt(&mut decided, 'n');
-    assert!(decided.composer.dirty(), "a decision is work to lose");
 
     let mut pinned = AuthoringSession::new(definitions, Some(0));
     assert_eq!(
@@ -963,8 +950,8 @@ fn ctrl_t_keeps_answers_the_new_type_asks_for_and_esc_restores_the_old_one()
     );
     assert_eq!(
         session.composer.properties[2].requirement.word(),
-        "applies",
-        "carried constraint text answers that the property applies"
+        "conditional",
+        "carried constraint text keeps the conditional label"
     );
     assert_eq!(
         session

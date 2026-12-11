@@ -72,8 +72,7 @@ pub(crate) fn render(
     }
 }
 
-/// The footer keys of the stage on screen. A conditional field adds the keys
-/// that answer whether it applies.
+/// The footer keys of the stage on screen.
 pub(crate) fn hints(session: &AuthoringSession) -> Vec<(&'static str, &'static str)> {
     if session.citation_picker.is_some() && session.stage == Stage::Compose {
         return vec![
@@ -90,14 +89,12 @@ pub(crate) fn hints(session: &AuthoringSession) -> Vec<(&'static str, &'static s
             ("←/→", "taxonomy"),
             ("esc", "back"),
         ],
-        Stage::Compose => {
-            let mut hints = vec![("ctrl+s", "review"), ("ctrl+t", "type"), ("↑/↓", "move")];
-            if session.composer.focused_conditional() {
-                hints.extend([("alt+a", "applies"), ("alt+n", "doesn't apply")]);
-            }
-            hints.push(("esc", "back"));
-            hints
-        }
+        Stage::Compose => vec![
+            ("ctrl+s", "review"),
+            ("ctrl+t", "type"),
+            ("↑/↓", "move"),
+            ("esc", "back"),
+        ],
         Stage::Review => vec![
             ("enter", "commit"),
             ("esc", "keep editing"),

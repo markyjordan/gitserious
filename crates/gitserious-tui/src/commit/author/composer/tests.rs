@@ -31,8 +31,6 @@ fn typing_a_scope_wraps_it_and_space_moves_to_the_description() -> Result<(), Bo
         "",
         &["Explain the intent", "Record the decision"],
     );
-    press(&mut session, KeyCode::Down);
-    alt(&mut session, 'n');
     control(&mut session, 's');
 
     assert_eq!(session.stage, Stage::Review);
@@ -267,57 +265,69 @@ fn enter_leaves_the_subject_and_inserts_newlines_in_bodies() {
 }
 
 #[test]
-fn conditional_answers_control_status_blockers_and_footer() {
+fn a_conditional_needs_no_decision_and_an_empty_one_is_left_out_of_the_message()
+-> Result<(), Box<dyn Error>> {
     let mut session = session();
     write(&mut session, ": a subject", &["intent", "decision"]);
     assert_eq!(
         session.composer.marker(MessageFieldId::Property(2)),
-        FieldMarker::Undecided
+        FieldMarker::Conditional
     );
-    assert_eq!(session.composer.to_go(), [MessageFieldId::Property(2)]);
-    press(&mut session, KeyCode::Down);
-    assert!(crate::commit::author::render::hints(&session).contains(&("alt+a", "applies")));
-    alt(&mut session, 'a');
-    assert_eq!(session.composer.to_go(), [MessageFieldId::Property(2)]);
-    paste(&mut session, "a constraint");
     assert!(session.composer.to_go().is_empty());
-    alt(&mut session, 'n');
+    press(&mut session, KeyCode::Down);
+    assert_eq!(
+        crate::commit::author::render::hints(&session),
+        [
+            ("ctrl+s", "review"),
+            ("ctrl+t", "type"),
+            ("↑/↓", "move"),
+            ("esc", "back"),
+        ]
+    );
+    alt(&mut session, 'a');
+    assert_eq!(session.composer.focus, MessageFieldId::Property(2));
     assert!(
         session
             .composer
             .text(MessageFieldId::Property(2))
             .is_empty()
     );
-    assert!(session.composer.to_go().is_empty());
     assert_eq!(
         session.composer.properties[2].requirement.word(),
-        "doesn't apply"
+        "conditional"
+    );
+    assert!(session.composer.to_go().is_empty());
+    control(&mut session, 's');
+    let review = session
+        .review
+        .as_ref()
+        .ok_or("an empty conditional blocked review")?;
+    assert_eq!(
+        review.message.as_str(),
+        "feat: a subject\n\nintent:\nintent\n\ndecision:\ndecision\n"
+    );
+
+    press(&mut session, KeyCode::Esc);
+    paste(&mut session, "a constraint");
+    assert_eq!(
+        session.composer.properties[2].requirement.word(),
+        "conditional"
     );
     press(&mut session, KeyCode::Down);
     assert_eq!(
         session.composer.marker(MessageFieldId::Property(2)),
         FieldMarker::Done
     );
-    assert!(
-        !crate::commit::author::render::hints(&session)
-            .iter()
-            .any(|(key, _)| *key == "alt+a")
-    );
-}
-
-#[test]
-fn writing_a_conditional_answer_marks_it_as_applicable() {
-    let mut session = session();
-    session.composer.focus = MessageFieldId::Property(2);
-    paste(&mut session, "a constraint");
-    assert_eq!(session.composer.properties[2].requirement.word(), "applies");
-    alt(&mut session, 'n');
-    control(&mut session, 'u');
+    control(&mut session, 's');
+    let review = session
+        .review
+        .as_ref()
+        .ok_or("a filled conditional blocked review")?;
     assert_eq!(
-        session.composer.text(MessageFieldId::Property(2)).lines(),
-        &["a constraint"]
+        review.message.as_str(),
+        "feat: a subject\n\nintent:\nintent\n\ndecision:\ndecision\n\nconstraints:\na constraint\n"
     );
-    assert_eq!(session.composer.properties[2].requirement.word(), "applies");
+    Ok(())
 }
 
 #[test]
@@ -372,7 +382,7 @@ fn fields_show_markers_requirements_guidance_counters_and_no_metadata() -> Resul
             "constraints:",
             "breaking-change:",
             "23/72",
-            "2 to go: decision, constraints",
+            "1 to go: decision",
             "col 1/80",
         ] {
             assert!(
@@ -416,7 +426,7 @@ fn long_body_scrolls_with_the_cursor_and_ready_status_survives() -> Result<(), B
 }
 
 #[test]
-fn every_requirement_word_is_visible_and_only_required_and_undecided_fields_block_review()
+fn every_requirement_word_is_visible_and_only_required_fields_block_review()
 -> Result<(), Box<dyn Error>> {
     let definition = crate::commit::author::tests::presentation_definition()?;
     let mut session = AuthoringSession::new(&[definition], Some(0));
@@ -425,10 +435,7 @@ fn every_requirement_word_is_visible_and_only_required_and_undecided_fields_bloc
     for word in ["required", "recommended", "optional", "conditional"] {
         assert!(text.contains(word));
     }
-    assert_eq!(
-        session.composer.to_go(),
-        [MessageFieldId::Property(0), MessageFieldId::Property(3)]
-    );
+    assert_eq!(session.composer.to_go(), [MessageFieldId::Property(0)]);
     Ok(())
 }
 

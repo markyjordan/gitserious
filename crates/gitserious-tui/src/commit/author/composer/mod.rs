@@ -16,9 +16,8 @@ pub(crate) use render::render;
 use gitserious_app::{CommitTaxonomy, SavedProperty};
 use gitserious_core::{
     CommitDraft, CommitMessage, CommitScope, CommitSubject, CommitSubjectError,
-    CommitTypeDefinition, CommitValidationError, ConditionalApplicability, PropertyKey,
-    PropertyRequirement, PropertyResponse, PropertyValidationIssueKind, PropertyValue,
-    ValidationSeverity, validate_commit_draft,
+    CommitTypeDefinition, CommitValidationError, PropertyKey, PropertyResponse,
+    PropertyValidationIssueKind, PropertyValue, ValidationSeverity, validate_commit_draft,
 };
 use tui_textarea::TextArea;
 
@@ -56,8 +55,7 @@ impl MessageComposer {
     }
 
     /// Keeps the subject, breaking change, and every property field whose key
-    /// `definition` also asks for. A carried body makes a conditional property
-    /// apply. A decision carries only when the new property is conditional too.
+    /// `definition` also asks for.
     pub(crate) fn retarget(&mut self, definition: CommitTypeDefinition) {
         let focus_key = match self.focus {
             MessageFieldId::Subject => None,
@@ -84,7 +82,10 @@ impl MessageComposer {
                     .position(|(key, _)| key == property.key().as_str())
                     .map_or_else(
                         || BodyFieldState::new(FieldRequirementState::new(property.requirement())),
-                        |index| adopt(previous.swap_remove(index).1, property.requirement()),
+                        |index| BodyFieldState {
+                            requirement: FieldRequirementState::new(property.requirement()),
+                            ..previous.swap_remove(index).1
+                        },
                     )
             })
             .collect();
@@ -128,14 +129,6 @@ impl MessageComposer {
         }
     }
 
-    fn field_mut(&mut self, id: MessageFieldId) -> Option<&mut BodyFieldState> {
-        match id {
-            MessageFieldId::Subject => None,
-            MessageFieldId::Property(index) => self.properties.get_mut(index),
-            MessageFieldId::BreakingChange => Some(&mut self.breaking_change),
-        }
-    }
-
     pub(crate) fn text(&self, id: MessageFieldId) -> &TextArea<'static> {
         self.field(id).map_or(&self.subject, |field| &field.body)
     }
@@ -168,9 +161,8 @@ impl MessageComposer {
         }
     }
 
-    /// Whether leaving now would drop anything the user wrote or decided.
-    /// The subject tail, each property's text and decision in the type's order, and the
-    /// breaking change, as a saved draft keeps them.
+    /// The subject tail, each property's text in the type's order, and the breaking change,
+    /// as a saved draft keeps them.
     pub(crate) fn saved_fields(&self) -> (String, Vec<SavedProperty>, String) {
         let properties = self
             .definition
@@ -180,10 +172,6 @@ impl MessageComposer {
             .map(|(property, field)| SavedProperty {
                 key: property.key().as_str().to_owned(),
                 text: field.body.lines().join("\n"),
-                applies: field
-                    .requirement
-                    .decision()
-                    .map(|decision| decision == ConditionalApplicability::Applies),
             })
             .collect();
         (
@@ -194,7 +182,7 @@ impl MessageComposer {
     }
 
     /// Fills the fields from a saved draft. A property this type no longer asks for is
-    /// dropped, and a decision returns only to a property that is still conditional.
+    /// dropped.
     pub(crate) fn fill(&mut self, subject: &str, properties: &[SavedProperty], breaking: &str) {
         let text = |text: &str| TextArea::new(text.split('\n').map(str::to_owned).collect());
         self.subject = text(subject);
@@ -211,26 +199,18 @@ impl MessageComposer {
                 continue;
             };
             field.body = text(&saved.text);
-            if let (FieldRequirementState::Conditional(answer), Some(applies)) =
-                (&mut field.requirement, saved.applies)
-            {
-                *answer = Some(if applies {
-                    ConditionalApplicability::Applies
-                } else {
-                    ConditionalApplicability::DoesNotApply
-                });
-            }
         }
         self.breaking_change.body = text(breaking);
     }
 
+    /// Whether leaving now would drop anything the user wrote.
     pub(crate) fn dirty(&self) -> bool {
         !self.subject.is_empty()
             || self
                 .properties
                 .iter()
                 .chain(std::iter::once(&self.breaking_change))
-                .any(|field| !field.body.is_empty() || field.requirement.decision().is_some())
+                .any(|field| !field.body.is_empty())
     }
 
     pub(crate) fn marker(&self, id: MessageFieldId) -> FieldMarker {
@@ -245,12 +225,8 @@ impl MessageComposer {
             };
         };
         match (field.requirement, value(&field.body).is_some()) {
-            (FieldRequirementState::Conditional(None), _) => FieldMarker::Undecided,
-            (
-                FieldRequirementState::Conditional(Some(ConditionalApplicability::DoesNotApply)),
-                _,
-            )
-            | (_, true) => FieldMarker::Done,
+            (_, true) => FieldMarker::Done,
+            (FieldRequirementState::Conditional, false) => FieldMarker::Conditional,
             (_, false) => FieldMarker::Open,
         }
     }
@@ -264,23 +240,7 @@ impl MessageComposer {
         let Some(field) = self.field(id) else {
             return self.subject_parts().is_err();
         };
-        let empty = value(&field.body).is_none();
-        match field.requirement {
-            FieldRequirementState::Required
-            | FieldRequirementState::Conditional(Some(ConditionalApplicability::Applies)) => empty,
-            FieldRequirementState::Conditional(None) => true,
-            FieldRequirementState::Recommended
-            | FieldRequirementState::Optional
-            | FieldRequirementState::Conditional(Some(ConditionalApplicability::DoesNotApply)) => {
-                false
-            }
-        }
-    }
-
-    /// Whether alt+a and alt+n answer the focused field.
-    pub(crate) fn focused_conditional(&self) -> bool {
-        self.field(self.focus)
-            .is_some_and(|field| matches!(field.requirement, FieldRequirementState::Conditional(_)))
+        field.requirement == FieldRequirementState::Required && value(&field.body).is_none()
     }
 
     /// The subject line's scope and description.
@@ -340,11 +300,7 @@ impl MessageComposer {
             .iter()
             .zip(&self.properties)
             .map(|(property, field)| {
-                PropertyResponse::new(
-                    property.key().clone(),
-                    value(&field.body),
-                    field.requirement.decision(),
-                )
+                PropertyResponse::new(property.key().clone(), value(&field.body))
             })
             .collect();
         let draft =
@@ -399,20 +355,6 @@ impl MessageComposer {
     }
 }
 
-fn adopt(mut field: BodyFieldState, requirement: &PropertyRequirement) -> BodyFieldState {
-    field.requirement = match (field.requirement, FieldRequirementState::new(requirement)) {
-        (
-            FieldRequirementState::Conditional(decision @ Some(_)),
-            FieldRequirementState::Conditional(_),
-        ) => FieldRequirementState::Conditional(decision),
-        (_, FieldRequirementState::Conditional(_)) if value(&field.body).is_some() => {
-            FieldRequirementState::Conditional(Some(ConditionalApplicability::Applies))
-        }
-        (_, requirement) => requirement,
-    };
-    field
-}
-
 /// Reads `(scope): description` or `: description`, the subject after its type.
 fn parse_subject(tail: &str) -> Result<(Option<CommitScope>, CommitSubject), String> {
     if tail.trim().is_empty() {
@@ -457,10 +399,6 @@ fn issue_key(kind: &PropertyValidationIssueKind) -> &PropertyKey {
         Kind::UnknownProperty(key)
         | Kind::DuplicateProperty(key)
         | Kind::MissingRequired(key)
-        | Kind::MissingRecommended(key)
-        | Kind::MissingConditionalDecision(key)
-        | Kind::MissingApplicableValue(key)
-        | Kind::ValueForNonApplicableProperty(key)
-        | Kind::UnexpectedConditionalDecision(key) => key,
+        | Kind::MissingRecommended(key) => key,
     }
 }

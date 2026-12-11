@@ -293,7 +293,7 @@ fn marker_span(marker: FieldMarker, failed: bool) -> Span<'static> {
     let (symbol, color) = match marker {
         FieldMarker::Done => ("✓", theme().done),
         FieldMarker::Focused => ("●", theme().pending),
-        FieldMarker::Undecided => ("◐", theme().text),
+        FieldMarker::Conditional => ("◐", theme().text),
         FieldMarker::Open => ("○", theme().dim),
     };
     Span::styled(

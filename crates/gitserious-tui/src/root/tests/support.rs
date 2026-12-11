@@ -456,8 +456,6 @@ pub(super) fn review_a_commit(root: &mut Root) {
         Event::Paste("reviewed intent".into()),
         key(KeyCode::Down),
         Event::Paste("reviewed decision".into()),
-        key(KeyCode::Down),
-        modified(KeyCode::Char('n'), KeyModifiers::ALT),
         modified(KeyCode::Char('s'), KeyModifiers::CONTROL),
     ];
     for event in events {

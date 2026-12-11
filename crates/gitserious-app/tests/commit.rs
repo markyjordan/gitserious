@@ -2,8 +2,8 @@ use std::error::Error;
 
 use gitserious_app::{CommitAuthoringContext, CommitTaxonomy, fingerprint_taxonomy};
 use gitserious_core::{
-    CommitDraft, CommitMessage, CommitSubject, CommitTypeId, ConditionalApplicability, Fingerprint,
-    PropertyKey, PropertyResponse, TaxonomyId, built_in_taxonomies,
+    CommitDraft, CommitMessage, CommitSubject, CommitTypeId, Fingerprint, PropertyKey,
+    PropertyResponse, TaxonomyId, built_in_taxonomies,
 };
 
 #[test]
@@ -41,11 +41,7 @@ fn taxonomy_render_binds_the_application_fingerprint_into_provenance() -> Result
         CommitTypeId::new("docs")?,
         None,
         CommitSubject::new("correct a typo")?,
-        vec![PropertyResponse::new(
-            PropertyKey::new("reason")?,
-            None,
-            Some(ConditionalApplicability::DoesNotApply),
-        )],
+        vec![PropertyResponse::new(PropertyKey::new("reason")?, None)],
     )?;
 
     let message: CommitMessage = CommitTaxonomy::new(conventional)

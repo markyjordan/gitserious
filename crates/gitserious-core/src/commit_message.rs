@@ -219,10 +219,8 @@ impl CommitValidationReport {
 
 /// Validates a draft against a selected commit-type schema, renders it when
 /// nothing blocks it, and retains nonblocking recommended-property warnings.
-///
-/// Drafts created with [`CommitDraft::from_responses`] require explicit
-/// applicability. Legacy drafts still permit omitted conditional properties;
-/// adapters opt into the stricter contract when they can capture decisions.
+/// A conditional property never blocks, and an empty one is left out of the
+/// message.
 #[must_use]
 pub fn validate_commit_draft(
     definition: &CommitTypeDefinition,
@@ -243,11 +241,7 @@ pub fn validate_commit_draft(
                 .properties()
                 .iter()
                 .map(|property| {
-                    PropertyResponse::new(
-                        property.key().clone(),
-                        Some(property.value().clone()),
-                        None,
-                    )
+                    PropertyResponse::new(property.key().clone(), Some(property.value().clone()))
                 })
                 .collect(),
         ),
@@ -257,14 +251,6 @@ pub fn validate_commit_draft(
         &responses,
     );
     for issue in properties.issues() {
-        if draft.responses().is_none()
-            && matches!(
-                issue.kind(),
-                PropertyValidationIssueKind::MissingConditionalDecision(_)
-            )
-        {
-            continue;
-        }
         match issue.severity() {
             ValidationSeverity::Warning => warnings.push(issue.clone()),
             ValidationSeverity::Error => errors.push(match issue.kind() {
@@ -296,7 +282,7 @@ pub enum CommitValidationError {
         /// Rejected header type.
         actual: CommitTypeId,
     },
-    /// An explicit response violates applicability or response structure.
+    /// An explicit response violates the response structure.
     PropertyResponse(PropertyValidationIssueKind),
     /// The draft identifies a different type than the selected schema.
     TypeMismatch {

@@ -280,8 +280,6 @@ fn s_keeps_a_review_with_nothing_staged_until_enter_resumes_it() {
         Event::Paste("reviewed intent".into()),
         key(KeyCode::Down),
         Event::Paste("reviewed decision".into()),
-        key(KeyCode::Down),
-        modified(KeyCode::Char('n'), KeyModifiers::ALT),
         modified(KeyCode::Char('s'), KeyModifiers::CONTROL),
     ] {
         root.handle_event(event, of(&workspace));

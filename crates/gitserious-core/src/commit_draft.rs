@@ -220,11 +220,10 @@ impl CommitDraft {
         })
     }
 
-    /// Creates a draft carrying explicit property applicability decisions.
+    /// Creates a draft from one response per property, empty or not.
     ///
     /// Responses without values remain in the draft for schema validation but
-    /// do not become rendered properties. Use this constructor in adapters that
-    /// support explicit applicability; [`Self::new`] retains legacy behavior.
+    /// do not become rendered properties.
     ///
     /// # Errors
     ///
@@ -256,8 +255,6 @@ impl CommitDraft {
     }
 
     /// Returns explicit responses, or `None` for a legacy authored draft.
-    ///
-    /// `Some(&[])` still opts into explicit applicability validation.
     #[must_use]
     pub fn responses(&self) -> Option<&[PropertyResponse]> {
         self.responses.as_deref()

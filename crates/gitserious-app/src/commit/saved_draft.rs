@@ -16,12 +16,11 @@ pub struct SavedDraft {
     pub breaking_change: String,
 }
 
-/// One property's text and, for a conditional property, whether the writer said it applies.
+/// One property's text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SavedProperty {
     pub key: String,
     pub text: String,
-    pub applies: Option<bool>,
 }
 
 /// Keeps one draft per work tree, outside anything Git commits.

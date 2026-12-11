@@ -385,7 +385,7 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
 }
 
 #[test]
-fn a_conditional_card_keeps_every_footer_key_at_80_columns()
+fn a_conditional_card_keeps_the_one_row_footer_at_80_columns()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     for _ in 0..3 {
@@ -395,13 +395,11 @@ fn a_conditional_card_keeps_every_footer_key_at_80_columns()
     terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
-    let footer = rows[rows.len() - 2..].join("\n");
+    let footer = rows[rows.len() - 1];
     for key in [
         "ctrl+s review",
         "ctrl+t type",
         "↑/↓ move",
-        "alt+a applies",
-        "alt+n doesn't apply",
         "esc back",
         "tab nav bar",
         " EDIT ",

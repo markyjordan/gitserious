@@ -2,23 +2,17 @@ use std::error::Error;
 
 use gitserious_core::{
     CommitDraft, CommitDraftError, CommitSubject, CommitTypeDefinition, CommitTypeId,
-    CommitValidationError, ConditionId, ConditionalApplicability, PropertyCondition,
-    PropertyDefinition, PropertyKey, PropertyRequirement, PropertyResponse,
-    PropertyValidationIssueKind, PropertyValue, SchemaVersion, ValidationSeverity,
-    built_in_commit_types, validate_commit_draft,
+    CommitValidationError, ConditionId, PropertyCondition, PropertyDefinition, PropertyKey,
+    PropertyRequirement, PropertyResponse, PropertyValidationIssueKind, PropertyValue,
+    SchemaVersion, ValidationSeverity, built_in_commit_types, validate_commit_draft,
 };
 
 type TestResult = Result<(), Box<dyn Error>>;
 
-fn response(
-    key: &str,
-    text: Option<&str>,
-    applicability: Option<ConditionalApplicability>,
-) -> Result<PropertyResponse, Box<dyn Error>> {
+fn response(key: &str, text: Option<&str>) -> Result<PropertyResponse, Box<dyn Error>> {
     Ok(PropertyResponse::new(
         PropertyKey::new(key)?,
         text.map(PropertyValue::new).transpose()?,
-        applicability,
     ))
 }
 
@@ -50,12 +44,8 @@ fn definition() -> Result<CommitTypeDefinition, Box<dyn Error>> {
 
 fn valid_responses() -> Result<Vec<PropertyResponse>, Box<dyn Error>> {
     Ok(vec![
-        response("intent", Some("preserve context"), None)?,
-        response(
-            "constraints",
-            None,
-            Some(ConditionalApplicability::DoesNotApply),
-        )?,
+        response("intent", Some("preserve context"))?,
+        response("constraints", None)?,
     ])
 }
 
@@ -69,7 +59,7 @@ fn draft(responses: Vec<PropertyResponse>) -> Result<CommitDraft, Box<dyn Error>
 }
 
 #[test]
-fn explicit_decisions_survive_cloning_and_nonblocking_warnings() -> TestResult {
+fn explicit_responses_survive_cloning_and_nonblocking_warnings() -> TestResult {
     let responses = valid_responses()?;
     let draft =
         draft(responses.clone())?.with_breaking_change(PropertyValue::new("Use the new API.")?);
@@ -91,63 +81,22 @@ fn explicit_decisions_survive_cloning_and_nonblocking_warnings() -> TestResult {
 }
 
 #[test]
-fn response_drafts_block_each_invalid_applicability_state() -> TestResult {
-    let key = PropertyKey::new("constraints")?;
+fn a_conditional_response_never_blocks_and_an_empty_one_is_left_out() -> TestResult {
+    let intent = || response("intent", Some("reason"));
+    let without = "change: retain decisions\n\nintent:\nreason\n";
     let cases = [
+        (vec![intent()?], without),
+        (vec![intent()?, response("constraints", None)?], without),
         (
-            None,
-            None,
-            PropertyValidationIssueKind::MissingConditionalDecision(key.clone()),
-        ),
-        (
-            Some("limit"),
-            None,
-            PropertyValidationIssueKind::MissingConditionalDecision(key.clone()),
-        ),
-        (
-            None,
-            Some(ConditionalApplicability::Applies),
-            PropertyValidationIssueKind::MissingApplicableValue(key.clone()),
-        ),
-        (
-            Some("limit"),
-            Some(ConditionalApplicability::DoesNotApply),
-            PropertyValidationIssueKind::ValueForNonApplicableProperty(key),
+            vec![intent()?, response("constraints", Some("limit"))?],
+            "change: retain decisions\n\nintent:\nreason\n\nconstraints:\nlimit\n",
         ),
     ];
-    for (value, applicability, expected) in cases {
-        let draft = draft(vec![
-            response("intent", Some("reason"), None)?,
-            response("constraints", value, applicability)?,
-        ])?;
-        let report = validate_commit_draft(&definition()?, &draft);
-        assert_eq!(
-            report.errors(),
-            &[CommitValidationError::PropertyResponse(expected)]
-        );
-        assert!(report.into_message().is_err());
+    for (responses, expected) in cases {
+        let report = validate_commit_draft(&definition()?, &draft(responses)?);
+        assert!(report.errors().is_empty(), "{:?}", report.errors());
+        assert_eq!(report.into_message()?.as_str(), expected);
     }
-    // Omitting a conditional response entirely is also an unanswered decision.
-    let omitted = draft(vec![response("intent", Some("reason"), None)?])?;
-    assert!(
-        !validate_commit_draft(&definition()?, &omitted)
-            .errors()
-            .is_empty()
-    );
-    let applicable = draft(vec![
-        response("intent", Some("reason"), None)?,
-        response(
-            "constraints",
-            Some("limit"),
-            Some(ConditionalApplicability::Applies),
-        )?,
-    ])?;
-    assert!(
-        validate_commit_draft(&definition()?, &applicable)
-            .into_message()?
-            .as_str()
-            .ends_with("constraints:\nlimit\n")
-    );
     Ok(())
 }
 
@@ -156,10 +105,11 @@ fn explicit_empty_responses_and_legacy_drafts_keep_distinct_contracts() -> TestR
     let explicit = draft(vec![])?;
     assert_eq!(explicit.responses(), Some([].as_slice()));
     let report = validate_commit_draft(&definition()?, &explicit);
-    assert_eq!(report.errors().len(), 2);
     assert_eq!(
-        report.errors()[0],
-        CommitValidationError::MissingRequired(PropertyKey::new("intent")?)
+        report.errors(),
+        [CommitValidationError::MissingRequired(PropertyKey::new(
+            "intent"
+        )?)]
     );
     let explicit = draft(valid_responses()?)?;
     let legacy = CommitDraft::new(
@@ -178,7 +128,7 @@ fn explicit_empty_responses_and_legacy_drafts_keep_distinct_contracts() -> TestR
 
 #[test]
 fn duplicate_valueless_responses_cannot_disappear_during_draft_construction() -> TestResult {
-    let first = response("notes", None, None)?;
+    let first = response("notes", None)?;
     let duplicate = CommitDraft::from_responses(
         CommitTypeId::new("change")?,
         None,
@@ -195,26 +145,16 @@ fn duplicate_valueless_responses_cannot_disappear_during_draft_construction() ->
 }
 
 #[test]
-fn unknown_valueless_responses_and_unexpected_decisions_are_rejected() -> TestResult {
+fn unknown_valueless_responses_are_rejected() -> TestResult {
     let mut responses = valid_responses()?;
-    responses.push(response("unknown", None, None)?);
-    responses.push(response(
-        "notes",
-        None,
-        Some(ConditionalApplicability::DoesNotApply),
-    )?);
+    responses.push(response("unknown", None)?);
     let draft = draft(responses)?;
     let report = validate_commit_draft(&definition()?, &draft);
     assert_eq!(
         report.errors(),
-        &[
-            CommitValidationError::UnknownProperty(PropertyKey::new("unknown")?),
-            CommitValidationError::PropertyResponse(
-                PropertyValidationIssueKind::UnexpectedConditionalDecision(PropertyKey::new(
-                    "notes"
-                )?)
-            ),
-        ]
+        &[CommitValidationError::UnknownProperty(PropertyKey::new(
+            "unknown"
+        )?)]
     );
     assert!(report.into_message().is_err());
     Ok(())
@@ -227,12 +167,8 @@ fn draft_validation_reports_the_header_mismatch_before_response_diagnostics() ->
         .find(|definition| definition.id().as_str() == "feat")
         .ok_or("conventional has no feat")?;
     let responses = vec![
-        response("intent", Some("reason"), None)?,
-        response(
-            "constraints",
-            Some("limit"),
-            Some(ConditionalApplicability::DoesNotApply),
-        )?,
+        response("intent", Some("reason"))?,
+        response("constraints", Some("limit"))?,
     ];
     let matching = CommitDraft::from_responses(
         feat.id().clone(),

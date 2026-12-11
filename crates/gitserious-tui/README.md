@@ -282,16 +282,16 @@ description, or start with Space to skip the scope. You can also type or paste
 `(scope): description` or `: description` after the type. The subject shows its
 length against 72 columns. Each property shows its policy on the right and its
 description as guidance while focused and empty. The marks mean complete (✓),
-focused (●), conditional and undecided (◐), or empty (○).
+focused (●), conditional and empty (◐), or empty (○).
 
 Up and Down move through wrapped body rows and cross card boundaries at their
 edges. Enter leaves the subject and inserts a newline in a body. Ctrl+U and
 Ctrl+R undo and redo within the focused card. Ctrl+T opens the type picker
 again. Choosing a type keeps the subject and every answer whose key the new
 type also asks for. Esc from that picker returns to the cards unchanged.
-Alt+A and Alt+N answer whether a conditional property applies; their hints
-appear in the footer while that card is focused. The status line lists cards still blocking review and the cursor's
-column in the 80-column message. Esc asks before discarding text or decisions.
+A conditional property never blocks review. Write in it when it applies, and
+leave it empty when it does not, which leaves it out of the message. The status line lists cards still blocking review and the cursor's
+column in the 80-column message. Esc asks before discarding text.
 
 `@` opens a list of files and directories from the whole worktree under the
 line being written, or above it when the line sits near the bottom. Ignored

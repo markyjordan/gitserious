@@ -83,12 +83,10 @@ struct DraftWire {
 }
 
 #[derive(Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(rename_all = "kebab-case")]
 struct PropertyWire {
     key: String,
     text: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    applies: Option<bool>,
 }
 
 impl From<&SavedDraft> for DraftWire {
@@ -105,7 +103,6 @@ impl From<&SavedDraft> for DraftWire {
                 .map(|property| PropertyWire {
                     key: property.key.clone(),
                     text: property.text.clone(),
-                    applies: property.applies,
                 })
                 .collect(),
         }
@@ -126,7 +123,6 @@ impl From<DraftWire> for SavedDraft {
                 .map(|property| SavedProperty {
                     key: property.key,
                     text: property.text,
-                    applies: property.applies,
                 })
                 .collect(),
         }
