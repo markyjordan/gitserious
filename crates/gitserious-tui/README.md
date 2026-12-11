@@ -270,7 +270,7 @@ compact and wide terminals.
 
 Authoring, once started from the Commit page, begins with the type picker on
 the default taxonomy in `gitserious.toml`. Each row shows a type and its
-property keys. The row under the list describes the highlighted type. Left
+description, cut with `…` when the terminal is too narrow for it. Left
 and Right switch taxonomy, Up and Down move through its types, and Enter
 opens the composer for the highlighted type. Esc leaves the picker.
 Switching taxonomy never mutates project policy.

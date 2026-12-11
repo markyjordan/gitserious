@@ -1,58 +1,37 @@
 use gitserious_core::CommitTypeDefinition;
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::Line;
-use ratatui::widgets::{Paragraph, Wrap};
+use ratatui::widgets::Paragraph;
 
 use super::components::selection_panel::{INSET, SelectionPanel, tab_style, visible_offset};
 use super::state::{AuthoringSession, CatalogTab};
+use crate::commit::truncate;
 use crate::theme::theme;
 
-/// The picker panel's rows besides the type list and the description: padding
-/// above and below, the taxonomy row, the rule under it, and a blank row below
-/// the list.
-const PICKER_FIXED_ROWS: u16 = 5;
 const PICKER_KEY_GAP: u16 = 4;
 const TAB_GAP: u16 = 2;
+const PADDING_ROWS: u16 = 1;
+const TABS_ROWS: u16 = 1;
+const RULE_ROWS: u16 = 1;
 
-/// The taxonomy tabs, type list, and highlighted type's description.
 pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringSession) {
     let content_width = area.width.saturating_sub(INSET * 2);
     let key_width = picker_key_width(&session.definitions, content_width);
-    let detail_width = content_width.saturating_sub(key_width);
-    // The tallest description sizes the row, so moving the selection never moves the list.
-    let detail_height = session
-        .definitions
-        .iter()
-        .map(|definition| wrapped_line_count(definition.description(), detail_width))
-        .max()
-        .unwrap_or(1);
     let type_count = session.definitions.len();
-    let room = area
-        .height
-        .saturating_sub(PICKER_FIXED_ROWS.saturating_add(detail_height));
+    let room = area.height.saturating_sub(panel_height(0));
     let list_height = u16::try_from(type_count)
         .unwrap_or(u16::MAX)
         .min(room)
         .max(1);
     let panel = Rect {
-        height: PICKER_FIXED_ROWS
-            .saturating_add(detail_height)
-            .saturating_add(list_height)
-            .min(area.height),
+        height: panel_height(list_height).min(area.height),
         ..area
     };
     let surface = SelectionPanel::draw(frame, panel);
-    let [_, taxonomies, rule, list, _, detail] = Layout::vertical([
-        Constraint::Length(1),
-        Constraint::Length(1),
-        Constraint::Length(1),
-        Constraint::Length(list_height),
-        Constraint::Length(1),
-        Constraint::Length(detail_height),
-    ])
-    .areas(surface.content());
+    let [_, taxonomies, rule, list, _] =
+        Layout::vertical(panel_rows(list_height).map(Constraint::Length)).areas(surface.content());
     render_catalog_tabs(frame, taxonomies, session);
     frame.render_widget(
         Paragraph::new("─".repeat(usize::from(rule.width))).style(Style::new().fg(theme().rule)),
@@ -69,39 +48,41 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
     for (y, index) in (list.y..list.bottom()).zip(offset..type_count) {
         let definition = &session.definitions[index];
         let row = surface.row(y);
-        let (key_style, property_style) = if index == session.selected_type {
+        let (key_style, description_style) = if index == session.selected_type {
             let style = surface.select(frame, y);
             (style, style)
         } else {
             (Style::new().fg(theme().text), Style::new().fg(theme().dim))
         };
-        let properties = definition
-            .properties()
-            .iter()
-            .map(|property| property.key().to_string())
-            .collect::<Vec<_>>()
-            .join(" · ");
         let [key, rest] = Layout::horizontal([Constraint::Length(key_width), Constraint::Min(0)])
             .areas(Rect::new(list.x, y, list.width, 1));
         frame.render_widget(
             Paragraph::new(definition.id().as_str()).style(key_style),
             key,
         );
-        frame.render_widget(Paragraph::new(properties).style(property_style), rest);
+        frame.render_widget(
+            Paragraph::new(truncate(definition.description(), usize::from(rest.width)))
+                .style(description_style),
+            rest,
+        );
         session.type_rows.push((index, row));
     }
-    let definition = session.definition();
-    let [key, description] =
-        Layout::horizontal([Constraint::Length(key_width), Constraint::Min(0)]).areas(detail);
-    frame.render_widget(
-        Paragraph::new(definition.id().as_str())
-            .style(Style::new().fg(theme().text).add_modifier(Modifier::BOLD)),
-        key,
-    );
-    frame.render_widget(
-        Paragraph::new(definition.description()).wrap(Wrap { trim: true }),
-        description,
-    );
+}
+
+const fn panel_rows(list_height: u16) -> [u16; 5] {
+    [
+        PADDING_ROWS,
+        TABS_ROWS,
+        RULE_ROWS,
+        list_height,
+        PADDING_ROWS,
+    ]
+}
+
+fn panel_height(list_height: u16) -> u16 {
+    panel_rows(list_height)
+        .into_iter()
+        .fold(0, u16::saturating_add)
 }
 
 /// Taxonomy ids from the left, the active one underlined.
@@ -135,7 +116,6 @@ fn render_catalog_tabs(frame: &mut Frame<'_>, area: Rect, session: &mut Authorin
     }
 }
 
-/// The widest type key plus a gap, so the property column lines up for every type.
 fn picker_key_width(definitions: &[CommitTypeDefinition], content_width: u16) -> u16 {
     definitions
         .iter()
@@ -144,29 +124,6 @@ fn picker_key_width(definitions: &[CommitTypeDefinition], content_width: u16) ->
         .unwrap_or(1)
         .saturating_add(PICKER_KEY_GAP)
         .min(content_width / 2)
-}
-
-fn wrapped_line_count(text: &str, width: u16) -> u16 {
-    let width = usize::from(width.max(1));
-    let mut rows = 1_u16;
-    let mut used = 0_usize;
-    for word in text.split_whitespace() {
-        let word_width = Line::from(word).width();
-        if used > 0 && used.saturating_add(1).saturating_add(word_width) <= width {
-            used += 1 + word_width;
-            continue;
-        }
-        if used > 0 {
-            rows = rows.saturating_add(1);
-        }
-        let word_rows = word_width.max(1).div_ceil(width);
-        rows = rows.saturating_add(u16::try_from(word_rows.saturating_sub(1)).unwrap_or(u16::MAX));
-        used = word_width % width;
-        if used == 0 && word_width > 0 {
-            used = width;
-        }
-    }
-    rows
 }
 
 fn label_width(label: &str) -> u16 {
