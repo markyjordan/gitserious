@@ -164,10 +164,6 @@ pub(crate) fn footer_label_style() -> Style {
 
 pub(crate) const FOOTER_HEIGHT: u16 = 1;
 
-/// The root keys every page footer ends with.
-pub(crate) const ROOT_HINTS: [(&str, &str); 3] =
-    [("tab", "nav bar"), ("/", "commands"), ("q", "quit")];
-
 /// The EDIT badge: dark bold text on the pending accent.
 pub(crate) const EDIT_BADGE: Style = Style::new()
     .fg(theme().ground)

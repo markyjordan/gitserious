@@ -15,6 +15,7 @@ mod init_editor;
 
 use crate::root::InputMode;
 use crate::theme::theme;
+use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
 use init_editor::{EditorOutcome, InitEditor};
 
 const WORDMARK: [&str; 5] = [
@@ -61,12 +62,12 @@ impl HomeAction {
     }
 
     /// The footer's `enter` hint.
-    fn hint(self) -> (&'static str, &'static str) {
+    const fn hint(self) -> Hint {
         match self {
             Self::InitializeGitAndGitserious | Self::InitializeGitserious => {
-                ("enter", "initialize")
+                Hint::new("enter", "initialize")
             }
-            Self::GoToCommit => ("enter", "commit"),
+            Self::GoToCommit => Hint::new("enter", "commit"),
         }
     }
 }
@@ -229,11 +230,16 @@ impl HomeView {
         }
     }
 
-    pub(crate) fn hints(&self) -> Vec<(&'static str, &'static str)> {
-        self.editor.as_ref().map_or_else(
-            || self.action().map(HomeAction::hint).into_iter().collect(),
-            InitEditor::hints,
-        )
+    /// The editor's keys while it is open, else the step `enter` takes, before the root's keys.
+    pub(crate) fn footer_state(&self) -> FooterState {
+        FooterState {
+            page_hints: self.editor.as_ref().map_or_else(
+                || self.action().map(HomeAction::hint).into_iter().collect(),
+                InitEditor::hints,
+            ),
+            global_hints: ROOT_HINTS.to_vec(),
+            ..FooterState::default()
+        }
     }
 }
 

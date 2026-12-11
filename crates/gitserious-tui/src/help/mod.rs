@@ -6,7 +6,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 
 use crate::root::InputMode;
-use crate::theme::{ROOT_HINTS, theme};
+use crate::theme::theme;
+use crate::ui::chrome::frame::{Hint, ROOT_HINTS};
 use gitserious_manpage::ManPage;
 
 mod page;
@@ -175,13 +176,13 @@ impl HelpView {
 
     /// The root keys that still work: none while a query is typed, and all but `/` while
     /// reading, where `/` searches.
-    pub(crate) fn root_hints(&self) -> Vec<(&'static str, &'static str)> {
+    pub(crate) fn root_hints(&self) -> Vec<Hint> {
         match self.focus {
             HelpFocus::Pages => ROOT_HINTS.to_vec(),
             HelpFocus::Reading if self.pager.typing() => Vec::new(),
             HelpFocus::Reading => ROOT_HINTS
                 .into_iter()
-                .filter(|&(key, _)| key != "/")
+                .filter(|hint| hint.key != "/")
                 .collect(),
         }
     }

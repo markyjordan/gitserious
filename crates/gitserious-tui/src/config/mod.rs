@@ -22,10 +22,10 @@ use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragra
 
 use crate::root::InputMode;
 use crate::theme::{
-    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, block_title, focus_frame_style,
-    frame_style, render_footer_block, section_heading_style, selected_style, theme,
+    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, block_title, focus_frame_style, frame_style,
+    render_footer_block, section_heading_style, selected_style, theme,
 };
-use crate::ui::chrome::frame::{FooterState, Hint, render_footer};
+use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS, render_footer};
 use crate::ui::layout::centered_rect;
 
 #[cfg(test)]
@@ -942,7 +942,7 @@ impl State {
                     };
                     let state = FooterState {
                         page_hints: hints.map(Hint::from).to_vec(),
-                        global_hints: ROOT_HINTS.map(Hint::from).to_vec(),
+                        global_hints: ROOT_HINTS.to_vec(),
                         ..FooterState::default()
                     };
                     render_footer(frame, footer, &state);

@@ -6,8 +6,7 @@ use ratatui::widgets::{Block, Paragraph};
 use super::Root;
 use super::navigation::{Section, Tabs};
 use crate::theme::{
-    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, normalize_background,
-    render_footer_block, theme,
+    FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, normalize_background, render_footer_block, theme,
 };
 use crate::ui::chrome::frame::{FooterState, Hint, render_footer, render_header};
 use crate::ui::layout::centered_rect;
@@ -56,22 +55,19 @@ impl Root {
                     Section::Help => self.help.render(frame, content),
                     Section::Config => {}
                 }
-                let state = FooterState {
-                    chip: self
-                        .commit
-                        .footer_badge()
-                        .filter(|_| self.section == Section::Commit),
-                    page_hints: hints(&match self.section {
-                        Section::Commit => self.commit.hints(),
-                        Section::Help => self.help.hints(),
-                        Section::Home => self.home.hints(),
-                        Section::Config => Vec::new(),
-                    }),
-                    global_hints: hints(&match self.section {
-                        Section::Help => self.help.root_hints(),
-                        Section::Commit => self.commit.root_hints().to_vec(),
-                        Section::Home | Section::Config => ROOT_HINTS.to_vec(),
-                    }),
+                let state = match self.section {
+                    Section::Home => self.home.footer_state(),
+                    Section::Help => FooterState {
+                        page_hints: hints(&self.help.hints()),
+                        global_hints: self.help.root_hints(),
+                        ..FooterState::default()
+                    },
+                    Section::Commit => FooterState {
+                        chip: self.commit.footer_badge(),
+                        page_hints: hints(&self.commit.hints()),
+                        global_hints: self.commit.root_hints().to_vec(),
+                    },
+                    Section::Config => FooterState::default(),
                 };
                 render_footer(frame, footer, &state);
             }
