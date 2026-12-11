@@ -539,3 +539,426 @@ fn every_initial_page_draws_what_selecting_it_draws() -> Result<(), Box<dyn std:
     }
     Ok(())
 }
+
+/// What `event` does to the root `open` builds, drawn at 100x30, or too small: the action
+/// it hands back, the page it leaves open, and whether the root's palette opened.
+fn outcome(
+    open: &dyn Fn() -> Root,
+    workspace: &(impl CommitWorkspace + ConfigurationWorkspace + ProjectWorkspace),
+    too_small: bool,
+    event: Event,
+) -> Result<(Option<Action>, Section, bool), Box<dyn std::error::Error>> {
+    let mut root = open();
+    let width = if too_small { MINIMUM_WIDTH - 1 } else { 100 };
+    Terminal::new(TestBackend::new(width, 30))?.draw(|frame| root.render(frame))?;
+    let action = root.handle_event(event, of(workspace));
+    let palette = matches!(root.overlay, Some(Overlay::Palette(_)));
+    Ok((action, root.section, palette))
+}
+
+const BROWSE: InputMode = InputMode::Browse {
+    keeps_esc: false,
+    keeps_slash: false,
+};
+
+fn control_c() -> Event {
+    modified(KeyCode::Char('c'), KeyModifiers::CONTROL)
+}
+
+fn tab_click(section: Section) -> Event {
+    let x = match section {
+        Section::Home => 1,
+        Section::Commit => 7,
+        Section::Config => 15,
+        Section::Help => 23,
+    };
+    click(Rect::new(x, 0, 4, 1))
+}
+
+#[test]
+fn home_leaves_the_root_its_keys_and_its_open_editor_keeps_esc()
+-> Result<(), Box<dyn std::error::Error>> {
+    let browsing = || new_root(InitialPage::Home, of(&Services), Vec::new());
+    let editing = || {
+        let mut root = browsing();
+        root.handle_event(key(KeyCode::Enter), of(&Services));
+        root
+    };
+    assert_eq!(browsing().home.input_mode(), BROWSE);
+    assert_eq!(
+        editing().home.input_mode(),
+        InputMode::Browse {
+            keeps_esc: true,
+            keeps_slash: false
+        }
+    );
+    for open in [&browsing as &dyn Fn() -> Root, &editing] {
+        let press = |event| outcome(open, &Services, false, event);
+        assert_eq!(press(key(KeyCode::Tab))?, (None, Section::Commit, false));
+        assert_eq!(press(key(KeyCode::BackTab))?, (None, Section::Help, false));
+        assert_eq!(
+            press(key(KeyCode::Char('q')))?,
+            (Some(Action::Quit), Section::Home, false)
+        );
+        assert_eq!(press(key(KeyCode::Char('/')))?, (None, Section::Home, true));
+        assert_eq!(
+            press(control_c())?,
+            (Some(Action::Quit), Section::Home, false)
+        );
+    }
+    assert_eq!(
+        outcome(&browsing, &Services, false, key(KeyCode::Esc))?,
+        (Some(Action::Quit), Section::Home, false)
+    );
+    let mut root = editing();
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Services)), None);
+    assert_eq!(root.section, Section::Home);
+    assert!(!root.home.editing(), "esc closed the editor");
+    Ok(())
+}
+
+#[test]
+fn help_keeps_slash_while_reading_esc_while_searching_and_every_key_while_typing()
+-> Result<(), Box<dyn std::error::Error>> {
+    let sidebar = || {
+        new_root(
+            InitialPage::Help { command: None },
+            of(&Services),
+            pages(40),
+        )
+    };
+    let reading = || {
+        let mut root = sidebar();
+        root.handle_event(key(KeyCode::Right), of(&Services));
+        root
+    };
+    let typing = || {
+        let mut root = reading();
+        root.handle_event(key(KeyCode::Char('/')), of(&Services));
+        root
+    };
+    let searched = || {
+        let mut root = typing();
+        let _ = draw(&mut root);
+        for code in [
+            KeyCode::Char('l'),
+            KeyCode::Char('i'),
+            KeyCode::Char('n'),
+            KeyCode::Char('e'),
+            KeyCode::Enter,
+        ] {
+            root.handle_event(key(code), of(&Services));
+        }
+        root
+    };
+    let reading_mode = InputMode::Browse {
+        keeps_esc: false,
+        keeps_slash: true,
+    };
+    assert_eq!(sidebar().help.input_mode(), BROWSE);
+    assert_eq!(reading().help.input_mode(), reading_mode);
+    assert_eq!(typing().help.input_mode(), InputMode::Captured);
+    assert_eq!(
+        searched().help.input_mode(),
+        InputMode::Browse {
+            keeps_esc: true,
+            keeps_slash: true
+        }
+    );
+
+    let press = |open: &dyn Fn() -> Root, event| outcome(open, &Services, false, event);
+    let quit = (Some(Action::Quit), Section::Help, false);
+    let stay = (None, Section::Help, false);
+    assert_eq!(
+        press(&sidebar, key(KeyCode::Esc))?,
+        (None, Section::Home, false)
+    );
+    assert_eq!(
+        press(&sidebar, key(KeyCode::Char('/')))?,
+        (None, Section::Help, true)
+    );
+    assert_eq!(press(&sidebar, key(KeyCode::Char('q')))?, quit);
+
+    assert_eq!(press(&reading, key(KeyCode::Char('/')))?, stay);
+    assert_eq!(
+        press(&reading, key(KeyCode::Esc))?,
+        (None, Section::Home, false)
+    );
+    assert_eq!(
+        press(&reading, key(KeyCode::Tab))?,
+        (None, Section::Home, false)
+    );
+    assert_eq!(press(&reading, key(KeyCode::Char('q')))?, quit);
+
+    for code in [
+        KeyCode::Tab,
+        KeyCode::BackTab,
+        KeyCode::Esc,
+        KeyCode::Char('q'),
+        KeyCode::Char('/'),
+    ] {
+        assert_eq!(press(&typing, key(code))?, stay, "{code:?} joins the query");
+    }
+    assert_eq!(press(&typing, control_c())?, quit);
+    assert_eq!(
+        press(&typing, tab_click(Section::Config))?,
+        (None, Section::Config, false)
+    );
+    assert_eq!(
+        outcome(&typing, &Services, true, key(KeyCode::Char('q')))?,
+        quit
+    );
+
+    let mut root = searched();
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Services)), None);
+    assert_eq!(root.section, Section::Help);
+    assert_eq!(
+        root.help.input_mode(),
+        reading_mode,
+        "esc closed the search"
+    );
+    assert_eq!(press(&searched, key(KeyCode::Char('/')))?, stay);
+    assert_eq!(
+        press(&searched, key(KeyCode::Tab))?,
+        (None, Section::Home, false)
+    );
+    assert_eq!(press(&searched, key(KeyCode::Char('q')))?, quit);
+    Ok(())
+}
+
+#[test]
+fn commit_leaves_its_editor_every_key_but_tab_and_its_popup_every_event()
+-> Result<(), Box<dyn std::error::Error>> {
+    let browsing = || on_commit_page(&Ready);
+    let editing = || {
+        let mut root = browsing();
+        root.handle_event(key(KeyCode::Enter), of(&Ready));
+        root
+    };
+    let reading_result = || {
+        let mut root = browsing();
+        root.commit.notice_mut().push_str("hook rejected");
+        root.handle_event(key(KeyCode::Char('o')), of(&Ready));
+        root
+    };
+    assert_eq!(browsing().commit.input_mode(), BROWSE);
+    assert_eq!(editing().commit.input_mode(), InputMode::EditorAllowTabs);
+    assert_eq!(reading_result().commit.input_mode(), InputMode::Exclusive);
+
+    let press = |open: &dyn Fn() -> Root, event| outcome(open, &Ready, false, event);
+    let stay = (None, Section::Commit, false);
+    assert_eq!(
+        press(&browsing, key(KeyCode::Esc))?,
+        (None, Section::Home, false)
+    );
+    assert_eq!(
+        press(&browsing, key(KeyCode::Char('/')))?,
+        (None, Section::Commit, true)
+    );
+    assert_eq!(
+        press(&browsing, key(KeyCode::Char('q')))?,
+        (Some(Action::Quit), Section::Commit, false)
+    );
+
+    for code in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Char('/')] {
+        assert_eq!(press(&editing, key(code))?, stay, "{code:?}");
+    }
+    assert_eq!(
+        press(&editing, key(KeyCode::Tab))?,
+        (None, Section::Config, false)
+    );
+    assert_eq!(
+        press(&editing, key(KeyCode::BackTab))?,
+        (None, Section::Home, false)
+    );
+    assert_eq!(
+        press(&editing, control_c())?,
+        (Some(Action::Quit), Section::Commit, false)
+    );
+    let mut root = editing();
+    root.handle_event(key(KeyCode::Char('q')), of(&Ready));
+    assert!(root.commit.editing(), "q stayed in the editor");
+
+    for too_small in [false, true] {
+        for event in [
+            key(KeyCode::Tab),
+            key(KeyCode::Char('q')),
+            key(KeyCode::Char('/')),
+            control_c(),
+            tab_click(Section::Help),
+        ] {
+            let shown = format!("{event:?} too small {too_small}");
+            assert_eq!(
+                outcome(&reading_result, &Ready, too_small, event)?,
+                stay,
+                "{shown}"
+            );
+        }
+        let mut root = reading_result();
+        let width = if too_small { MINIMUM_WIDTH - 1 } else { 100 };
+        Terminal::new(TestBackend::new(width, 30))?.draw(|frame| root.render(frame))?;
+        root.handle_event(key(KeyCode::Esc), of(&Ready));
+        assert!(
+            !root.commit.modal(),
+            "esc closed the popup, too small {too_small}"
+        );
+    }
+    Ok(())
+}
+
+/// A Library that holds the custom taxonomy `team`, which can be removed.
+struct Team;
+
+fn team_library() -> Result<LibraryDraft, Box<dyn std::error::Error>> {
+    let feat = gitserious_core::CommitTypeDefinition::new(
+        Some(gitserious_core::SchemaVersion::new(1)?),
+        gitserious_core::CommitTypeId::new("feat")?,
+        "A feat change.",
+        Vec::new(),
+    )?;
+    let team = gitserious_core::Taxonomy::new(
+        gitserious_core::TaxonomyId::new("team")?,
+        Some(TaxonomyVersion::new(1)?),
+        gitserious_core::Description::new("Team taxonomy")?,
+        None,
+        vec![feat],
+    )?;
+    let conventional = gitserious_core::TaxonomyId::new("conventional")?;
+    Ok(LibraryDraft::from_configuration(GlobalConfiguration::new(
+        1,
+        conventional.clone(),
+        vec![conventional],
+        vec![team.into()],
+    )?))
+}
+
+impl ConfigurationWorkspace for Team {
+    fn load_library(&self) -> Result<LibraryDraft, String> {
+        team_library().map_err(|error| error.to_string())
+    }
+    fn save_library(&self, library: &LibraryDraft) -> Result<LibraryDraft, String> {
+        Services.save_library(library)
+    }
+    fn load_project(&self) -> Result<ProjectSnapshot, String> {
+        Services.load_project()
+    }
+    fn library_taxonomies(&self) -> Result<Vec<gitserious_core::Taxonomy>, String> {
+        Services.library_taxonomies()
+    }
+    fn library_path(&self) -> std::path::PathBuf {
+        Services.library_path()
+    }
+}
+
+impl ProjectWorkspace for Team {
+    fn overview(&self) -> ProjectOverview {
+        Services.overview()
+    }
+    fn initialize(&self, configuration: &ProjectConfiguration) -> Result<(), String> {
+        Services.initialize(configuration)
+    }
+}
+
+impl CommitWorkspace for Team {
+    fn repository_status(&self) -> Result<RepositoryStatus, String> {
+        Services.repository_status()
+    }
+    fn prepare_commit(&self) -> Result<CommitAuthoringContext, String> {
+        Services.prepare_commit()
+    }
+    fn submit_commit(
+        &self,
+        authored: &gitserious_app::AuthoredCommit,
+    ) -> Result<CommitOutput, SubmitError> {
+        Services.submit_commit(authored)
+    }
+}
+
+#[test]
+fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_editing()
+-> Result<(), Box<dyn std::error::Error>> {
+    let home = || new_root(InitialPage::Config, of(&Team), Vec::new());
+    let confirming = || {
+        let mut root = home();
+        let built_ins = gitserious_core::built_in_taxonomies().len();
+        let keys = std::iter::once(KeyCode::Char('2'))
+            .chain(std::iter::repeat_n(KeyCode::Down, built_ins))
+            .chain([KeyCode::Char('d')]);
+        for code in keys {
+            root.handle_event(key(code), of(&Team));
+        }
+        root
+    };
+    let editing = || {
+        let mut root = new_root(InitialPage::Config, of(&Services), Vec::new());
+        for event in new_taxonomy_keys() {
+            root.handle_event(event, of(&Services));
+        }
+        root
+    };
+    assert_eq!(
+        home().config.input_mode(),
+        InputMode::Browse {
+            keeps_esc: false,
+            keeps_slash: true
+        }
+    );
+    assert_eq!(confirming().config.input_mode(), InputMode::Captured);
+    assert_eq!(editing().config.input_mode(), InputMode::Exclusive);
+
+    let press = |open: &dyn Fn() -> Root, event| outcome(open, &Team, false, event);
+    let stay = (None, Section::Config, false);
+    assert_eq!(
+        press(&home, key(KeyCode::Tab))?,
+        (None, Section::Help, false)
+    );
+    assert_eq!(
+        press(&home, key(KeyCode::Esc))?,
+        (None, Section::Home, false)
+    );
+    assert_eq!(
+        press(&home, key(KeyCode::Char('q')))?,
+        (Some(Action::Quit), Section::Config, false)
+    );
+    let mut root = home();
+    assert_eq!(root.handle_event(key(KeyCode::Char('/')), of(&Team)), None);
+    assert!(root.overlay.is_none(), "the root's palette stayed shut");
+    assert!(root.config.modal(), "Config opened its own palette");
+
+    for code in [
+        KeyCode::Tab,
+        KeyCode::BackTab,
+        KeyCode::Char('q'),
+        KeyCode::Char('/'),
+    ] {
+        assert_eq!(press(&confirming, key(code))?, stay, "{code:?}");
+    }
+    assert_eq!(
+        press(&confirming, control_c())?,
+        (Some(Action::Quit), Section::Config, false)
+    );
+    assert_eq!(
+        press(&confirming, tab_click(Section::Help))?,
+        (None, Section::Help, false)
+    );
+    assert_eq!(
+        outcome(&confirming, &Team, true, key(KeyCode::Char('q')))?,
+        (Some(Action::Quit), Section::Config, false)
+    );
+
+    for event in [
+        key(KeyCode::Tab),
+        key(KeyCode::Char('q')),
+        key(KeyCode::Char('/')),
+        control_c(),
+        tab_click(Section::Help),
+    ] {
+        let shown = format!("{event:?}");
+        assert_eq!(outcome(&editing, &Services, false, event)?, stay, "{shown}");
+    }
+    let mut root = editing();
+    Terminal::new(TestBackend::new(MINIMUM_WIDTH - 1, 30))?.draw(|frame| root.render(frame))?;
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Services)), None);
+    assert!(root.config.modal(), "the hidden form took nothing");
+    Ok(())
+}
