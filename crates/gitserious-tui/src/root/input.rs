@@ -5,7 +5,7 @@ use ratatui::crossterm::event::{
 use super::navigation::Section;
 use super::{Action, Capabilities, Root, SessionEffect};
 use crate::commit::CommitRequest;
-use crate::config::{ConfigRequest, ConfigView, RootKeys};
+use crate::config::{ConfigRequest, ConfigView};
 
 /// How the open page shares the keyboard with the root, which asks before routing a key.
 /// The root's keys are tab and shift+tab, which switch pages, esc, which goes Home or quits
@@ -13,7 +13,7 @@ use crate::config::{ConfigRequest, ConfigView, RootKeys};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum InputMode {
     /// The root's keys come first, except esc when the page keeps it to close what it has
-    /// open, and / when the page keeps it to search.
+    /// open, and / when the page keeps it for its own search or palette.
     Browse { keeps_esc: bool, keeps_slash: bool },
     /// An editor takes every key but tab and shift+tab, which still switch pages.
     EditorAllowTabs,
@@ -31,10 +31,7 @@ impl Root {
             Section::Home => self.home.input_mode(),
             Section::Help => self.help.input_mode(),
             Section::Commit => self.commit.input_mode(),
-            Section::Config => InputMode::Browse {
-                keeps_esc: false,
-                keeps_slash: false,
-            },
+            Section::Config => self.config.input_mode(),
         }
     }
 
@@ -83,14 +80,16 @@ impl Root {
         }
         let mode = self.input_mode();
         if mode == InputMode::Exclusive {
-            self.commit.modal_event(&event);
-            return None;
-        }
-        if self.too_small && self.section == Section::Config && self.config.modal() {
-            return None;
-        }
-        if self.section == Section::Config && self.config.modal() {
-            return self.config_event(event, capabilities);
+            return match self.section {
+                Section::Commit => {
+                    self.commit.modal_event(&event);
+                    None
+                }
+                // Config draws its own modals, which a too-small terminal hides.
+                Section::Config if self.too_small => None,
+                Section::Config => self.config_event(event, capabilities),
+                Section::Home | Section::Help => None,
+            };
         }
         if let Event::Mouse(mouse) = &event
             && !self.too_small
@@ -122,76 +121,58 @@ impl Root {
                     None
                 };
             }
-            if self.section == Section::Config {
-                match (self.config.root_keys(), key.code) {
-                    (RootKeys::Navigation, KeyCode::Tab | KeyCode::BackTab) => {
-                        return self.execute(
-                            Action::Select(self.section.next(key.code == KeyCode::BackTab)),
-                            capabilities,
-                        );
-                    }
-                    (RootKeys::Navigation, KeyCode::Esc) => {
-                        return self.execute(Action::Select(Section::Home), capabilities);
-                    }
-                    (RootKeys::Navigation, KeyCode::Char('q')) => {
-                        return self.execute(Action::Quit, capabilities);
-                    }
-                    _ => {}
+            match (mode, key.code) {
+                (
+                    InputMode::Browse { .. } | InputMode::EditorAllowTabs,
+                    KeyCode::Tab | KeyCode::BackTab,
+                ) => {
+                    return self.execute(
+                        Action::Select(self.section.next(key.code == KeyCode::BackTab)),
+                        capabilities,
+                    );
                 }
-            } else {
-                match (mode, key.code) {
-                    (
-                        InputMode::Browse { .. } | InputMode::EditorAllowTabs,
-                        KeyCode::Tab | KeyCode::BackTab,
-                    ) => {
-                        return self.execute(
-                            Action::Select(self.section.next(key.code == KeyCode::BackTab)),
-                            capabilities,
-                        );
-                    }
-                    (
-                        InputMode::Browse {
-                            keeps_esc: false, ..
-                        },
-                        KeyCode::Esc,
-                    ) if self.section != Section::Home => {
-                        return self.execute(Action::Select(Section::Home), capabilities);
-                    }
-                    (
-                        InputMode::Browse {
-                            keeps_esc: false, ..
-                        },
-                        KeyCode::Esc,
-                    )
-                    | (InputMode::Browse { .. }, KeyCode::Char('q')) => {
-                        return self.execute(Action::Quit, capabilities);
-                    }
-                    (
-                        InputMode::Browse {
-                            keeps_slash: false, ..
-                        },
-                        KeyCode::Char('/'),
-                    ) => {
-                        self.open_palette();
-                        return None;
-                    }
-                    _ => {}
+                (
+                    InputMode::Browse {
+                        keeps_esc: false, ..
+                    },
+                    KeyCode::Esc,
+                ) if self.section != Section::Home => {
+                    return self.execute(Action::Select(Section::Home), capabilities);
                 }
-                match self.section {
-                    Section::Home => {
-                        let request = self.home.key(*key, capabilities.project)?;
-                        return self.execute(Action::Home(request), capabilities);
-                    }
-                    Section::Commit if mode == InputMode::EditorAllowTabs => {
-                        return self.commit_event(event, capabilities);
-                    }
-                    Section::Commit => {
-                        let request = self.commit.key(*key)?;
-                        return self.execute(Action::Commit(request), capabilities);
-                    }
-                    Section::Help => self.help.key(*key),
-                    Section::Config => {}
+                (
+                    InputMode::Browse {
+                        keeps_esc: false, ..
+                    },
+                    KeyCode::Esc,
+                )
+                | (InputMode::Browse { .. }, KeyCode::Char('q')) => {
+                    return self.execute(Action::Quit, capabilities);
                 }
+                (
+                    InputMode::Browse {
+                        keeps_slash: false, ..
+                    },
+                    KeyCode::Char('/'),
+                ) => {
+                    self.open_palette();
+                    return None;
+                }
+                _ => {}
+            }
+            match self.section {
+                Section::Home => {
+                    let request = self.home.key(*key, capabilities.project)?;
+                    return self.execute(Action::Home(request), capabilities);
+                }
+                Section::Commit if mode == InputMode::EditorAllowTabs => {
+                    return self.commit_event(event, capabilities);
+                }
+                Section::Commit => {
+                    let request = self.commit.key(*key)?;
+                    return self.execute(Action::Commit(request), capabilities);
+                }
+                Section::Help => self.help.key(*key),
+                Section::Config => {}
             }
         }
         match self.section {

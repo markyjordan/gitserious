@@ -177,7 +177,7 @@ fn hidden_config_edit_pauses(event: Event) -> Result<(), Box<dyn std::error::Err
             "hidden {event:?} at {width}x{height} changed the draft"
         );
         assert!(root.config.modal());
-        assert_eq!(root.config.root_keys(), RootKeys::None);
+        assert_eq!(root.config.input_mode(), InputMode::Exclusive);
         assert!(warning.contains("Resize to continue"), "{warning}");
         assert!(!warning.contains("esc"), "{warning}");
         assert!(!warning.contains("quit"), "{warning}");
@@ -229,18 +229,24 @@ fn config_edit_locks_tabs_and_gives_esc_and_q_to_the_field() {
     for event in new_taxonomy_keys() {
         root.handle_event(event, of(&services));
     }
-    assert_eq!(root.config.root_keys(), RootKeys::None);
+    assert_eq!(root.config.input_mode(), InputMode::Exclusive);
     root.handle_event(key(KeyCode::Char('q')), of(&services));
     assert_eq!(root.section, Section::Config);
     assert!(root.overlay.is_none());
     for code in [KeyCode::Tab, KeyCode::BackTab] {
         root.handle_event(key(code), of(&services));
         assert_eq!(root.section, Section::Config);
-        assert_eq!(root.config.root_keys(), RootKeys::None);
+        assert_eq!(root.config.input_mode(), InputMode::Exclusive);
     }
     root.handle_event(key(KeyCode::Esc), of(&services));
     assert_eq!(root.section, Section::Config);
-    assert_eq!(root.config.root_keys(), RootKeys::Navigation);
+    assert_eq!(
+        root.config.input_mode(),
+        InputMode::Browse {
+            keeps_esc: false,
+            keeps_slash: true
+        }
+    );
     root.handle_event(key(KeyCode::Tab), of(&services));
     assert_eq!(root.section, Section::Help);
     root.handle_event(key(KeyCode::BackTab), of(&services));
@@ -259,7 +265,13 @@ fn config_palette_quit_uses_one_root_discard_confirmation() {
     root.handle_event(Event::Paste("quit".into()), of(&services));
     root.handle_event(key(KeyCode::Enter), of(&services));
     assert!(matches!(root.overlay, Some(Overlay::QuitConfirm)));
-    assert_eq!(root.config.root_keys(), RootKeys::Navigation);
+    assert_eq!(
+        root.config.input_mode(),
+        InputMode::Browse {
+            keeps_esc: false,
+            keeps_slash: true
+        }
+    );
     assert_eq!(
         root.handle_event(key(KeyCode::Char('y')), of(&services)),
         Some(Action::Quit)

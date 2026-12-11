@@ -19,8 +19,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use unicode_segmentation::UnicodeSegmentation;
 
+use super::contains;
 use super::naming::{problem_sentence, refusal_sentence, single_line};
-use super::{RootKeys, contains};
 use crate::theme::{EDIT_BADGE, footer_hints, footer_key_style, footer_label_style, theme};
 use offers::Offer;
 use outline::Row;
@@ -216,13 +216,6 @@ impl TaxonomiesView {
 
     pub(super) const fn navigating(&self) -> bool {
         matches!(self.mode, Mode::Nav)
-    }
-
-    pub(super) const fn root_keys(&self) -> RootKeys {
-        match self.mode {
-            Mode::Nav => RootKeys::Navigation,
-            Mode::Edit { .. } | Mode::CopyTo { .. } => RootKeys::None,
-        }
     }
 
     pub(super) fn picker_hints(&self) -> Option<Vec<(&'static str, &'static str)>> {
