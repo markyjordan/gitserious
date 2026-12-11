@@ -18,6 +18,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::clock::Clock;
+use crate::root::InputMode;
 use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
 use crate::theme::{FooterBadge, ROOT_HINTS, command_hints, theme};
@@ -202,9 +203,24 @@ impl CommitView {
         None
     }
 
-    /// Whether the editor is open, taking every key but tab and shift+tab.
+    /// Whether the editor is open.
     pub(crate) fn editing(&self) -> bool {
         matches!(self.authoring, Some(Authoring::Editing(_)))
+    }
+
+    /// The result popup takes every event and the open editor every key but tab and
+    /// shift+tab. Otherwise the root's keys come first.
+    pub(crate) fn input_mode(&self) -> InputMode {
+        if self.modal() {
+            InputMode::Exclusive
+        } else if self.editing() {
+            InputMode::EditorAllowTabs
+        } else {
+            InputMode::Browse {
+                keeps_esc: false,
+                keeps_slash: false,
+            }
+        }
     }
 
     fn kept(&self) -> Option<&AuthoringSession> {

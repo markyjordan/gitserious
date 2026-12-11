@@ -15,9 +15,13 @@ pub(crate) enum InputMode {
     /// The root's keys come first, except esc when the page keeps it to close what it has
     /// open, and / when the page keeps it to search.
     Browse { keeps_esc: bool, keeps_slash: bool },
+    /// An editor takes every key but tab and shift+tab, which still switch pages.
+    EditorAllowTabs,
     /// The page takes every key, as while a query is typed. Ctrl+c, tab clicks, and a
     /// too-small terminal stay the root's.
     Captured,
+    /// The page's modal takes every event before the root sees it.
+    Exclusive,
 }
 
 impl Root {
@@ -26,7 +30,8 @@ impl Root {
         match self.section {
             Section::Home => self.home.input_mode(),
             Section::Help => self.help.input_mode(),
-            Section::Commit | Section::Config => InputMode::Browse {
+            Section::Commit => self.commit.input_mode(),
+            Section::Config => InputMode::Browse {
                 keeps_esc: false,
                 keeps_slash: false,
             },
@@ -56,8 +61,7 @@ impl Root {
     /// Routes `event` in order: key releases are dropped, then an open root overlay,
     /// an open page modal, a too-small terminal, tab clicks, the root's keys, and
     /// finally the page take it. The open page's input mode decides which of the root's
-    /// keys come before it. Commit's open editor takes every key but tab and shift+tab
-    /// before the root's keys, so `q`, `/`, and esc reach it.
+    /// keys come before it.
     pub(super) fn handle_event(
         &mut self,
         event: Event,
@@ -77,7 +81,8 @@ impl Root {
         if self.overlay.is_some() {
             return self.handle_overlay(event, capabilities);
         }
-        if self.commit.modal() {
+        let mode = self.input_mode();
+        if mode == InputMode::Exclusive {
             self.commit.modal_event(&event);
             return None;
         }
@@ -134,14 +139,11 @@ impl Root {
                     _ => {}
                 }
             } else {
-                if self.section == Section::Commit
-                    && self.commit.editing()
-                    && !matches!(key.code, KeyCode::Tab | KeyCode::BackTab)
-                {
-                    return self.commit_event(event, capabilities);
-                }
-                match (self.input_mode(), key.code) {
-                    (InputMode::Browse { .. }, KeyCode::Tab | KeyCode::BackTab) => {
+                match (mode, key.code) {
+                    (
+                        InputMode::Browse { .. } | InputMode::EditorAllowTabs,
+                        KeyCode::Tab | KeyCode::BackTab,
+                    ) => {
                         return self.execute(
                             Action::Select(self.section.next(key.code == KeyCode::BackTab)),
                             capabilities,
@@ -179,6 +181,9 @@ impl Root {
                     Section::Home => {
                         let request = self.home.key(*key, capabilities.project)?;
                         return self.execute(Action::Home(request), capabilities);
+                    }
+                    Section::Commit if mode == InputMode::EditorAllowTabs => {
+                        return self.commit_event(event, capabilities);
                     }
                     Section::Commit => {
                         let request = self.commit.key(*key)?;
