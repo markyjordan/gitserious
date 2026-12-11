@@ -311,10 +311,17 @@ fn a_terminal_hangup_ends_the_tui_even_when_sighup_is_ignored() -> Result<(), Bo
 }
 
 fn active_page(screen: &vt100::Screen, page: &str) -> bool {
-    let row = screen.rows(0, screen.size().1).next().unwrap_or_default();
+    let Some((y, row)) = screen
+        .rows(0, screen.size().1)
+        .enumerate()
+        .find(|(_, row)| row.contains("gitserious "))
+    else {
+        return false;
+    };
     row.find(page)
         .and_then(|column| u16::try_from(column).ok())
-        .and_then(|column| screen.cell(0, column))
+        .zip(u16::try_from(y).ok())
+        .and_then(|(column, y)| screen.cell(y, column))
         .is_some_and(|cell| cell.bold() && cell.underline())
 }
 

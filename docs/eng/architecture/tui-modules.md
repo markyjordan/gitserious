@@ -108,7 +108,7 @@ crates/gitserious-tui/src/
 | [`shared/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/shared/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's discard and remove prompts, and the root's quit prompt share | When to ask |
 | [`runtime.rs`](../../../crates/gitserious-tui/src/runtime.rs) | Terminal setup, restoration, and suspension | The event loop |
 | [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors, such as `centered_rect` for popups | What a popup shows |
-| [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | The header row, a tab per page laid out from the left and the version on the right, returning where each tab landed. `Hint`, `FooterBadge`, `FooterState`, and the one-row footer: an editor's chip, then the page's hints that fit, dropping paging and arrow keys first, and the root's hints on the right | Which keys a page offers, which each page decides |
+| [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | `draw`, which lays a page out inside a margin of two columns and one row: the header, the body the page draws, and the footer it returns, one blank row apart. The header row, a tab per page laid out from the left and the version on the right, returning where each tab landed. `Hint`, `FooterBadge`, `FooterState`, and the one-row footer: an editor's chip, then the page's hints that fit, dropping paging and arrow keys first, and the root's hints on the right | Which keys a page offers, which each page decides |
 | [`theme.rs`](../../../crates/gitserious-tui/src/theme.rs) | Colors, minimum size, the badge styles, and the footer band | Theme preferences |
 
 ## Naming

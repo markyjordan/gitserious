@@ -152,14 +152,11 @@ pub(crate) fn command_hints(hints: &[(&str, &str)]) -> Line<'static> {
 }
 
 pub(crate) fn footer_key_style() -> Style {
-    Style::new()
-        .fg(theme().text)
-        .bg(theme().band)
-        .add_modifier(Modifier::BOLD)
+    Style::new().fg(theme().text).add_modifier(Modifier::BOLD)
 }
 
 pub(crate) fn footer_label_style() -> Style {
-    Style::new().fg(theme().dim).bg(theme().band)
+    Style::new().fg(theme().dim)
 }
 
 pub(crate) const FOOTER_HEIGHT: u16 = 1;

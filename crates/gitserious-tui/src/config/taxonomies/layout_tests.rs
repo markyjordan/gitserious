@@ -333,7 +333,6 @@ fn footer_keys_have_balanced_padding_and_a_separate_label_gap() {
                     assert!(chip.content.starts_with(' '));
                 }
                 assert!(label.content.starts_with(' '));
-                assert_eq!(label.style.bg, Some(theme().band));
             }
         }
     }

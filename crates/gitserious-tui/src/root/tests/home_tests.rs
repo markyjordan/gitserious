@@ -39,12 +39,7 @@ fn home_names_the_directory_and_offers_only_the_step_its_state_allows()
                 .trim_end()
                 .ends_with("enter")
         );
-        assert!(
-            text.lines()
-                .last()
-                .unwrap_or_default()
-                .starts_with(" enter initialize")
-        );
+        assert!(footer(&terminal).starts_with("  enter initialize"));
 
         let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
         let (_, terminal) = home_screen(&workspace, width, height)?;
@@ -73,13 +68,13 @@ fn home_names_the_directory_and_offers_only_the_step_its_state_allows()
             "no hint about the missing file"
         );
         assert!(!text.contains("no git repository"));
-        let content_rows = usize::from(height) - 2;
+        let body_rows = usize::from(height) - 6;
         let block = action - wordmark + 1;
         assert!(
-            (wordmark - 1).abs_diff((content_rows - block) / 2) <= 1,
-            "the block is centered vertically"
+            (wordmark - 3).abs_diff((body_rows - block) / 2) <= 1,
+            "the block is centered vertically in the body"
         );
-        assert!(rows[usize::from(height) - 1].starts_with(" enter initialize"));
+        assert!(footer(&terminal).starts_with("  enter initialize"));
 
         let workspace = HomeWorkspace::new(initialized(true));
         let (_, terminal) = home_screen(&workspace, width, height)?;
@@ -94,7 +89,7 @@ fn home_names_the_directory_and_offers_only_the_step_its_state_allows()
         assert!(rows[done + 3].contains("Commit it so the policy travels with the repo:"));
         assert!(rows[done + 4].contains("git add gitserious.toml"));
         assert_eq!(row_of(&text, " Go to Commit "), Some(done + 6));
-        assert!(rows[usize::from(height) - 1].starts_with(" enter commit"));
+        assert!(footer(&terminal).starts_with("  enter commit"));
 
         let workspace = HomeWorkspace::new(initialized(false));
         let (_, terminal) = home_screen(&workspace, width, height)?;
@@ -207,7 +202,7 @@ fn library_taxonomies_start_excluded_and_an_unreadable_library_is_named()
         .lines()
         .find(|row| row.contains("team-changes"))
         .ok_or("missing Library taxonomy")?;
-    assert!(row.starts_with(" ○ –  team-changes  custom"), "{row}");
+    assert!(row.starts_with("   ○ –  team-changes  custom"), "{row}");
     assert!(row.trim_end().ends_with("3 types"));
     for code in [KeyCode::Up, KeyCode::Char(' '), KeyCode::Down] {
         root.handle_event(key(code), of(&workspace));
@@ -323,25 +318,24 @@ fn home_draws_a_static_wordmark_and_tagline_in_bone() -> Result<(), Box<dyn std:
             start.abs_diff((usize::from(width) - 49) / 2) <= 1,
             "wordmark is centered"
         );
-        let footer = rows[usize::from(height) - 1];
+        let footer = rows[usize::from(height) - 2];
         assert!(
-            footer.ends_with("tab nav bar  / commands  q quit "),
+            footer.ends_with("tab nav bar  / commands  q quit  "),
             "{footer}"
         );
 
         let buffer = terminal.backend().buffer();
-        for y in [0, height - 1] {
-            assert_eq!(buffer[(0, y)].bg, theme().band);
+        for y in 0..height {
+            assert_eq!(buffer[(0, y)].bg, theme().ground, "no band on row {y}");
         }
-        assert_eq!(buffer[(0, 1)].bg, theme().ground);
         let tab = footer.find("tab nav").ok_or("missing tab hint")?;
         assert!(
-            buffer[(u16::try_from(tab)?, height - 1)]
+            buffer[(u16::try_from(tab)?, height - 2)]
                 .modifier
                 .contains(Modifier::BOLD)
         );
         assert_eq!(
-            buffer[(u16::try_from(tab + 4)?, height - 1)].fg,
+            buffer[(u16::try_from(tab + 4)?, height - 2)].fg,
             theme().dim
         );
         let palette = [

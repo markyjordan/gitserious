@@ -1,8 +1,7 @@
 use super::*;
 
 #[test]
-fn every_root_footer_is_one_band_row_with_the_nav_bar_hint()
--> Result<(), Box<dyn std::error::Error>> {
+fn every_root_footer_is_one_row_with_the_nav_bar_hint() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     for (width, height) in [(87, 40), (MINIMUM_WIDTH, MINIMUM_HEIGHT)] {
         let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
@@ -14,15 +13,16 @@ fn every_root_footer_is_one_band_row_with_the_nav_bar_hint()
             }
             terminal.draw(|frame| root.render(frame))?;
             let buffer = terminal.backend().buffer();
+            let (row, ground) = if section == Section::Home {
+                (height - 2, theme().ground)
+            } else {
+                (height - 1, theme().band)
+            };
             for x in [0, width - 1] {
-                assert_eq!(buffer[(x, height - 1)].symbol(), " ", "{section:?}");
-                assert_eq!(buffer[(x, height - 1)].bg, theme().band, "{section:?}");
+                assert_eq!(buffer[(x, row)].symbol(), " ", "{section:?}");
+                assert_eq!(buffer[(x, row)].bg, ground, "{section:?}");
             }
-            let footer = rendered(&terminal)
-                .lines()
-                .last()
-                .unwrap_or_default()
-                .to_owned();
+            let footer = footer(&terminal);
             // The Library status line drops its trailing hints when crowded.
             if section != Section::Config || width == 87 {
                 assert!(
@@ -260,12 +260,20 @@ fn tab_and_shift_tab_switch_sections_in_one_press_and_arrows_never_do()
     let mut root = new_root(InitialPage::Home, of(&services), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
-    let header: String = (0..100)
-        .map(|x| terminal.backend().buffer()[(x, 0)].symbol())
-        .collect();
-    assert!(header.starts_with("Home  Commit  Config  Help "));
-    assert!(header.ends_with(concat!("  gitserious ", env!("CARGO_PKG_VERSION"))));
     let original = root.tabs;
+    let header: String = (0..100)
+        .map(|x| terminal.backend().buffer()[(x, original.area(Section::Home).y)].symbol())
+        .collect();
+    assert!(
+        header
+            .trim_start()
+            .starts_with("Home  Commit  Config  Help ")
+    );
+    assert!(
+        header
+            .trim_end()
+            .ends_with(concat!("  gitserious ", env!("CARGO_PKG_VERSION")))
+    );
 
     for expected in [
         Section::Commit,
@@ -277,7 +285,7 @@ fn tab_and_shift_tab_switch_sections_in_one_press_and_arrows_never_do()
         assert_eq!(root.section, expected, "one tab moves one section");
         terminal.draw(|frame| root.render(frame))?;
         let active = root.tabs.area(expected);
-        let cell = terminal.backend().buffer()[(active.x, 0)].clone();
+        let cell = terminal.backend().buffer()[(active.x, active.y)].clone();
         assert_eq!(cell.fg, theme().text);
         assert!(
             cell.modifier

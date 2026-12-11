@@ -8,7 +8,7 @@ use super::navigation::{Section, Tabs};
 use crate::theme::{
     FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, normalize_background, render_footer_block, theme,
 };
-use crate::ui::chrome::frame::{FooterState, render_footer, render_header};
+use crate::ui::chrome::frame::{self, FooterState, render_footer, render_header};
 use crate::ui::layout::centered_rect;
 
 impl Root {
@@ -30,9 +30,24 @@ impl Root {
                 Paragraph::new(message).centered(),
                 centered_rect(54, 3, area),
             );
+        } else if self.section == Section::Home {
+            let quit = self.quit_footer();
+            self.tabs = Tabs(frame::draw(
+                frame,
+                Section::ALL.map(Section::label),
+                self.section.index(),
+                |frame, body| {
+                    self.home.render(frame, body);
+                    quit.unwrap_or_else(|| self.home.footer_state())
+                },
+            ));
         } else {
             let [header, body] =
                 Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
+            frame.render_widget(
+                Block::new().style(Style::new().fg(theme().dim).bg(theme().band)),
+                header,
+            );
             self.tabs = Tabs(render_header(
                 frame,
                 header,
@@ -50,16 +65,14 @@ impl Root {
                         .areas(body);
                 let footer = render_footer_block(frame, footer);
                 match self.section {
-                    Section::Home => self.home.render(frame, content),
                     Section::Commit => self.commit.render(frame, content),
                     Section::Help => self.help.render(frame, content),
-                    Section::Config => {}
+                    Section::Home | Section::Config => {}
                 }
                 let state = match self.section {
-                    Section::Home => self.home.footer_state(),
                     Section::Help => self.help.footer_state(),
                     Section::Commit => self.commit.footer_state(),
-                    Section::Config => FooterState::default(),
+                    Section::Home | Section::Config => FooterState::default(),
                 };
                 render_footer(frame, footer, &state);
             }
