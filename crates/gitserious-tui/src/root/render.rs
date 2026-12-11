@@ -4,7 +4,7 @@ use ratatui::widgets::{Block, Paragraph};
 
 use super::Root;
 use super::navigation::{Section, Tabs};
-use crate::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, normalize_background, theme};
+use crate::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, theme};
 use crate::ui::chrome::frame;
 use crate::ui::layout::centered_rect;
 
@@ -59,6 +59,6 @@ impl Root {
             ));
         }
         self.render_overlay(frame, area);
-        normalize_background(frame, area);
+        frame::normalize_background(frame, area);
     }
 }

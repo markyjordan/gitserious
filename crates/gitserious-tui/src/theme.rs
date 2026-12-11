@@ -1,5 +1,3 @@
-use ratatui::Frame;
-use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType};
@@ -14,7 +12,7 @@ pub(crate) const ACCENT: Color = Color::Rgb(80, 160, 255);
 pub(crate) struct Theme {
     /// Content background.
     pub ground: Color,
-    /// The navigation bar and footer background.
+    /// Raised surfaces: panels, the outline's raised row, and the initialize button.
     pub band: Color,
     pub text: Color,
     pub dim: Color,
@@ -172,22 +170,7 @@ pub(crate) const SELECT_BADGE: Style = Style::new()
     .add_modifier(Modifier::BOLD);
 
 /// Mutes navigation while a field or dialog holds focus.
-pub(crate) fn dim_region(frame: &mut Frame<'_>, area: Rect) {
-    frame
-        .buffer_mut()
-        .set_style(area, Style::new().add_modifier(Modifier::DIM));
-}
-
-pub(crate) fn normalize_background(frame: &mut Frame<'_>, area: Rect) {
-    for y in area.y..area.bottom() {
-        for x in area.x..area.right() {
-            let cell = &mut frame.buffer_mut()[(x, y)];
-            if matches!(cell.bg, Color::Reset | Color::Black) {
-                cell.set_bg(JET_BLACK);
-            }
-        }
-    }
-}
+pub(crate) const MUTED: Style = Style::new().add_modifier(Modifier::DIM);
 
 #[cfg(test)]
 mod tests {

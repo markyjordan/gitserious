@@ -134,7 +134,7 @@ fn draw(frame: &mut Frame<'_>, session: &mut AuthoringSession) {
         "commit to main",
         None,
     );
-    crate::theme::normalize_background(frame, area);
+    crate::ui::chrome::frame::normalize_background(frame, area);
 }
 
 pub(super) fn rendered_buffer(

@@ -21,7 +21,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::contains;
 use super::naming::{problem_sentence, refusal_sentence, single_line};
-use crate::theme::theme;
+use crate::theme::{MUTED, theme};
 use crate::ui::chrome::frame::{Count, FooterBadge, FooterState, Hint, ROOT_HINTS};
 use offers::Offer;
 use outline::Row;
@@ -715,7 +715,7 @@ impl TaxonomiesView {
             outline_focused,
         );
         if self.editing() {
-            crate::theme::dim_region(frame, panes.outline);
+            frame.buffer_mut().set_style(panes.outline, MUTED);
             let y =
                 self.outline_area.y + u16::try_from(selected - self.outline_offset).unwrap_or(0);
             if y < self.outline_area.bottom() {
