@@ -1,8 +1,10 @@
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Flex, Layout, Rect};
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
+use ratatui::widgets::Block;
 
-use crate::theme::{footer_key_style, footer_label_style};
+use crate::theme::{footer_key_style, footer_label_style, theme};
 
 /// A key the footer offers, and what pressing it does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -22,6 +24,42 @@ impl From<(&'static str, &'static str)> for Hint {
 pub(crate) struct FooterState {
     pub(crate) page_hints: Vec<Hint>,
     pub(crate) global_hints: Vec<Hint>,
+}
+
+/// Draws the header band: a tab per label from the left, `active` marked, and the version on
+/// the right. Returns where each tab landed, which is where a click selects it.
+pub(crate) fn render_header<const N: usize>(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    labels: [&str; N],
+    active: usize,
+) -> [Rect; N] {
+    let band = Style::new().fg(theme().dim).bg(theme().band);
+    frame.render_widget(Block::new().style(band), area);
+    let version = concat!("gitserious ", env!("CARGO_PKG_VERSION"));
+    let version_width = u16::try_from(Span::raw(version).width()).unwrap_or(u16::MAX);
+    let [nav_area, version_area] =
+        Layout::horizontal([Constraint::Fill(1), Constraint::Length(version_width)])
+            .spacing(2)
+            .areas(area);
+    let tabs: [Rect; N] = Layout::horizontal(labels.map(|label| {
+        Constraint::Length(u16::try_from(Span::raw(label).width()).unwrap_or(u16::MAX))
+    }))
+    .spacing(2)
+    .flex(Flex::Start)
+    .areas(nav_area);
+    for (index, (label, tab)) in labels.into_iter().zip(tabs).enumerate() {
+        let style = if index == active {
+            Style::new()
+                .fg(theme().text)
+                .add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
+        } else {
+            Style::new().fg(theme().dim)
+        };
+        frame.render_widget(Line::styled(label, style), tab);
+    }
+    frame.render_widget(Line::raw(version).right_aligned(), version_area);
+    tabs
 }
 
 /// Keys a crowded footer drops before any other, in this order. Paging, jumps, and arrows are
@@ -95,6 +133,33 @@ mod tests {
         Ok((0..width)
             .map(|x| terminal.backend().buffer()[(x, 0)].symbol())
             .collect())
+    }
+
+    #[test]
+    fn tabs_keep_their_widths_from_the_left_at_any_width() -> Result<(), Box<dyn std::error::Error>>
+    {
+        for width in [66, 140] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 1))?;
+            let mut tabs = [Rect::default(); 4];
+            terminal.draw(|frame| {
+                tabs = render_header(frame, frame.area(), ["Home", "Commit", "Config", "Help"], 2);
+            })?;
+            assert_eq!(
+                tabs.map(|tab| (tab.x, tab.width)),
+                [(0, 4), (6, 6), (14, 6), (22, 4)],
+                "{width}"
+            );
+            let buffer = terminal.backend().buffer();
+            let row: String = (0..width).map(|x| buffer[(x, 0)].symbol()).collect();
+            assert!(row.starts_with("Home  Commit  Config  Help "), "{row}");
+            assert!(
+                row.ends_with(concat!("  gitserious ", env!("CARGO_PKG_VERSION"))),
+                "{row}"
+            );
+            assert!(buffer[(14, 0)].modifier.contains(Modifier::UNDERLINED));
+            assert!(!buffer[(6, 0)].modifier.contains(Modifier::UNDERLINED));
+        }
+        Ok(())
     }
 
     #[test]

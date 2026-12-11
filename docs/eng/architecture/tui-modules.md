@@ -84,7 +84,7 @@ crates/gitserious-tui/src/
 |---|---|---|
 | [`adapter.rs`](../../../crates/gitserious-tui/src/adapter.rs) | `RatatuiInteractiveUi`, the event loop, and handing the Help pages to `Root` once. It runs each `SessionEffect` `Root` returns (submit, edit policy, copy, or quit), lends the terminal to Git for a submit or a policy edit, and hands Git's answer back to `Root`. Its interactive-terminal check is a backup for library callers. | Application services, which the executable builds. Whether to open the TUI, which the executable decides. Root's actions and page state. |
 | [`root/mod.rs`](../../../crates/gitserious-tui/src/root/mod.rs) | `Root`'s state, `Capabilities`, `InitialPage`, page entry, and `execute`, which carries out every root action and page request | Page workflows |
-| [`root/navigation.rs`](../../../crates/gitserious-tui/src/root/navigation.rs) | `Section`, page order and wraparound, the tab strip, and which tab a click hits | Entering a page |
+| [`root/navigation.rs`](../../../crates/gitserious-tui/src/root/navigation.rs) | `Section`, page order and wraparound, and which tab a click hits, from where the header last drew each tab | Entering a page |
 | [`root/input.rs`](../../../crates/gitserious-tui/src/root/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. Home's editor and Help's pager take the keys they capture before the root's keys. | Any page's keys |
 | [`root/commands.rs`](../../../crates/gitserious-tui/src/root/commands.rs) | The palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
 | [`root/overlay.rs`](../../../crates/gitserious-tui/src/root/overlay.rs) | The palette overlay, the quit confirmation, and the popup frame | Page modals |
@@ -108,7 +108,7 @@ crates/gitserious-tui/src/
 | [`shared/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/shared/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's discard and remove prompts, and the root's quit prompt share | When to ask |
 | [`runtime.rs`](../../../crates/gitserious-tui/src/runtime.rs) | Terminal setup, restoration, and suspension | The event loop |
 | [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors, such as `centered_rect` for popups | What a popup shows |
-| [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | `Hint`, `FooterState`, and the footer row: the page's hints that fit on the left, dropping paging and arrow keys first, and the root's hints on the right | Which keys a page offers, which each page decides |
+| [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | The header row, a tab per page laid out from the left and the version on the right, returning where each tab landed. `Hint`, `FooterState`, and the footer row: the page's hints that fit on the left, dropping paging and arrow keys first, and the root's hints on the right | Which keys a page offers, which each page decides |
 | [`theme.rs`](../../../crates/gitserious-tui/src/theme.rs) | Colors, minimum size, the footer band, and the editor's wrapping footer with its badges | Theme preferences |
 
 ## Naming

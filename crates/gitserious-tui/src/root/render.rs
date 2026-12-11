@@ -1,5 +1,5 @@
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout};
 use ratatui::style::Style;
 use ratatui::widgets::{Block, Paragraph};
 
@@ -9,7 +9,7 @@ use crate::theme::{
     FOOTER_HEIGHT, MINIMUM_HEIGHT, MINIMUM_WIDTH, ROOT_HINTS, edit_footer_height,
     normalize_background, render_edit_footer, render_footer_block, theme,
 };
-use crate::ui::chrome::frame::{FooterState, Hint, render_footer};
+use crate::ui::chrome::frame::{FooterState, Hint, render_footer, render_header};
 use crate::ui::layout::centered_rect;
 
 impl Root {
@@ -34,7 +34,12 @@ impl Root {
         } else {
             let [header, body] =
                 Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
-            self.render_header(frame, header);
+            self.tabs = Tabs(render_header(
+                frame,
+                header,
+                Section::ALL.map(Section::label),
+                self.section.index(),
+            ));
             if self.section == Section::Config {
                 self.config.render(frame, body);
                 if self.config.modal() {
@@ -83,14 +88,6 @@ impl Root {
         }
         self.render_overlay(frame, area);
         normalize_background(frame, area);
-    }
-
-    fn render_header(&mut self, frame: &mut Frame<'_>, area: Rect) {
-        let band = Style::new().fg(theme().dim).bg(theme().band);
-        frame.render_widget(Block::new().style(band), area);
-        let version = format!("gitserious {} ", env!("CARGO_PKG_VERSION"));
-        frame.render_widget(Paragraph::new(version).style(band).right_aligned(), area);
-        self.tabs.render(frame, area, self.section);
     }
 }
 
