@@ -2,8 +2,6 @@
 
 use std::path::PathBuf;
 
-use crate::shared::paths::home_directory;
-
 #[derive(Default)]
 pub(crate) struct HostContext {
     /// The user's home directory, which screens shorten to `~`.
@@ -13,7 +11,9 @@ pub(crate) struct HostContext {
 impl HostContext {
     pub(crate) fn system() -> Self {
         Self {
-            home: home_directory(),
+            home: std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .filter(|home| home.is_absolute()),
         }
     }
 }
