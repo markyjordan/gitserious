@@ -548,3 +548,13 @@ pub(super) fn commit_page(root: &Root) -> (Option<String>, Option<RepositoryStat
         root.commit.snapshot().cloned(),
     )
 }
+
+/// Opens a search, types `query` and searches with enter.
+pub(super) fn search(root: &mut Root, query: &str) {
+    let services = Services;
+    root.handle_event(key(KeyCode::Char('/')), of(&services));
+    for character in query.chars() {
+        root.handle_event(key(KeyCode::Char(character)), of(&services));
+    }
+    root.handle_event(key(KeyCode::Enter), of(&services));
+}

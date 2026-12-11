@@ -31,6 +31,7 @@ mod draft_tests;
 mod effect_tests;
 mod help_tests;
 mod home_tests;
+mod minimum_size_tests;
 mod navigation_tests;
 mod project_overview_tests;
 mod setup_tests;

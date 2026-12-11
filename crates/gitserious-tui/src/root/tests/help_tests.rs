@@ -770,16 +770,6 @@ fn reading(lines: usize) -> Result<(Root, Terminal<TestBackend>), Box<dyn std::e
     Ok((root, terminal))
 }
 
-/// Opens a search, types `query` and searches with enter.
-fn search(root: &mut Root, query: &str) {
-    let services = Services;
-    root.handle_event(key(KeyCode::Char('/')), of(&services));
-    for character in query.chars() {
-        root.handle_event(key(KeyCode::Char(character)), of(&services));
-    }
-    root.handle_event(key(KeyCode::Enter), of(&services));
-}
-
 #[test]
 fn a_search_highlights_every_match_and_n_and_shift_n_move_the_current_one_around()
 -> Result<(), Box<dyn std::error::Error>> {
