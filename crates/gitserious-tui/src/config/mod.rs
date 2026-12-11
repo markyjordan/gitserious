@@ -22,7 +22,7 @@ use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragra
 
 use crate::root::InputMode;
 use crate::theme::{
-    MINIMUM_HEIGHT, MINIMUM_WIDTH, block_title, focus_frame_style, frame_style,
+    MINIMUM_HEIGHT, MINIMUM_WIDTH, MUTED, block_title, focus_frame_style, frame_style,
     section_heading_style, selected_style, theme,
 };
 use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
@@ -956,8 +956,8 @@ impl State {
             self.render_notice(frame, body);
         }
         if self.editor_view().editing() {
-            crate::theme::dim_region(frame, rail);
-            crate::theme::dim_region(frame, rule);
+            frame.buffer_mut().set_style(rail, MUTED);
+            frame.buffer_mut().set_style(rule, MUTED);
         }
     }
 
@@ -1178,7 +1178,7 @@ impl State {
                     .render(frame, area, library_header::HEIGHT, library, focused);
             library_header::render(frame, header, &self.library_path, self.home.as_deref());
             if self.taxonomies.editing() {
-                crate::theme::dim_region(frame, header);
+                frame.buffer_mut().set_style(header, MUTED);
             }
         }
     }

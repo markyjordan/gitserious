@@ -1,10 +1,10 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Flex, Layout, Margin, Rect};
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::theme::{
-    EDIT_BADGE, SELECT_BADGE, dim_region, footer_key_style, footer_label_style, theme,
+    EDIT_BADGE, JET_BLACK, MUTED, SELECT_BADGE, footer_key_style, footer_label_style, theme,
 };
 
 /// A key the footer offers, and what pressing it does.
@@ -114,11 +114,24 @@ pub(crate) fn draw<const N: usize>(
     .areas(frame.area().inner(Margin::new(2, 1)));
     let tabs = render_header(frame, header, labels, active);
     if dim_header {
-        dim_region(frame, header);
+        frame.buffer_mut().set_style(header, MUTED);
     }
     let state = render_body(frame, body);
     render_footer(frame, footer, &state);
     tabs
+}
+
+/// Paints every cell of `area` left on the terminal's default or black background jet black,
+/// so the page looks the same on any terminal.
+pub(crate) fn normalize_background(frame: &mut Frame<'_>, area: Rect) {
+    for y in area.y..area.bottom() {
+        for x in area.x..area.right() {
+            let cell = &mut frame.buffer_mut()[(x, y)];
+            if matches!(cell.bg, Color::Reset | Color::Black) {
+                cell.set_bg(JET_BLACK);
+            }
+        }
+    }
 }
 
 /// Draws a tab per label from the left, `active` marked, and the version on the right. Returns
