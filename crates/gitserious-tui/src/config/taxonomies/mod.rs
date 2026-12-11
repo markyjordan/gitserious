@@ -21,7 +21,8 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::contains;
 use super::naming::{problem_sentence, refusal_sentence, single_line};
-use crate::theme::{EDIT_BADGE, footer_hints, footer_key_style, footer_label_style, theme};
+use crate::theme::{EDIT_BADGE, footer_key_style, footer_label_style, theme};
+use crate::ui::chrome::frame::{Hint, hints_line};
 use offers::Offer;
 use outline::Row;
 pub(super) use outline::RowKey;
@@ -764,7 +765,8 @@ impl TaxonomiesView {
 
     pub(super) fn status_line(&self, library: Option<&LibraryDraft>, width: u16) -> Line<'static> {
         if let Some(hints) = self.picker_hints() {
-            return footer_hints(&hints).style(footer_label_style());
+            let hints: Vec<Hint> = hints.into_iter().map(Hint::from).collect();
+            return hints_line(&hints).style(footer_label_style());
         }
         let editing = self.editing();
         let offers = if editing {

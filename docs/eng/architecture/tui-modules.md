@@ -68,6 +68,10 @@ crates/gitserious-tui/src/
 ├── shared/
 │   └── components/
 │       └── confirmation_dialog.rs
+├── ui/
+│   ├── layout.rs
+│   └── chrome/
+│       └── frame.rs
 ├── runtime.rs
 └── theme.rs
 ```
@@ -103,7 +107,9 @@ crates/gitserious-tui/src/
 | [`help/pager/`](../../../crates/gitserious-tui/src/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::help`. |
 | [`shared/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/shared/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's discard and remove prompts, and the root's quit prompt share | When to ask |
 | [`runtime.rs`](../../../crates/gitserious-tui/src/runtime.rs) | Terminal setup, restoration, and suspension | The event loop |
-| [`theme.rs`](../../../crates/gitserious-tui/src/theme.rs) | Colors, minimum size, footer layout for every page, and the editor's footer badges | Theme preferences |
+| [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors, such as `centered_rect` for popups | What a popup shows |
+| [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | `Hint`, `FooterState`, and the footer row: the page's hints that fit on the left, dropping paging and arrow keys first, and the root's hints on the right | Which keys a page offers, which each page decides |
+| [`theme.rs`](../../../crates/gitserious-tui/src/theme.rs) | Colors, minimum size, the footer band, and the editor's wrapping footer with its badges | Theme preferences |
 
 ## Naming
 
