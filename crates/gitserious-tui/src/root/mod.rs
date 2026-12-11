@@ -197,7 +197,9 @@ impl Root {
         terminal: &mut DefaultTerminal,
         capabilities: Capabilities<'_>,
     ) -> io::Result<()> {
-        self.commit.edit_policy(terminal, capabilities.commit)?;
+        let edited = crate::runtime::suspended(terminal, || capabilities.commit.edit_policy())?;
+        self.commit
+            .conclude_policy_edit(capabilities.commit, edited);
         self.commit.observe(&capabilities.project.overview());
         Ok(())
     }
