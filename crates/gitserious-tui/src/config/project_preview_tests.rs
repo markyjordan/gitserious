@@ -45,7 +45,7 @@ fn fixture() -> Result<(Workspace, ConfigView)> {
             vec![taxonomy, research],
         )?),
     );
-    let mut view = ConfigView::new(&workspace);
+    let mut view = ConfigView::new(&workspace, None);
     view.state.global = None;
     view.state.global_error = "The Library is corrupt.".into();
     Ok((workspace, view))
@@ -269,7 +269,7 @@ fn project_browsing_expands_real_nodes_and_never_offers_or_performs_mutations() 
 #[test]
 fn an_uninitialized_project_hands_initialization_to_the_root_and_stages_nothing() -> Result {
     let workspace = Workspace::new();
-    let mut view = ConfigView::new(&workspace);
+    let mut view = ConfigView::new(&workspace, None);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     let before = rendered(&mut view, &mut terminal)?;
     assert!(before.contains("initialize gitserious"));

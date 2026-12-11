@@ -176,7 +176,7 @@ impl Root {
                 if self.home.can_initialize() {
                     return self.execute(Action::Initialize, capabilities);
                 }
-                self.config = ConfigView::new(capabilities.config);
+                self.config = ConfigView::new(capabilities.config, self.home_directory.clone());
             }
             None => {}
         }

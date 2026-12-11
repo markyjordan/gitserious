@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, ConfirmationDialog, REMOVE,
 };
-use crate::shared::paths::home_directory;
 use gitserious_app::{
     ConfigurationWorkspace, DraftEdit, LibraryDraft, NodeId, NodeRef, ProjectSnapshot,
     RepositoryRoot,
@@ -68,9 +67,12 @@ pub(crate) struct ConfigView {
 }
 
 impl ConfigView {
-    pub(crate) fn new(workspace: &dyn ConfigurationWorkspace) -> Self {
+    pub(crate) fn new(workspace: &dyn ConfigurationWorkspace, home: Option<PathBuf>) -> Self {
         Self {
-            state: State::new(workspace),
+            state: State {
+                home,
+                ..State::new(workspace)
+            },
         }
     }
 
@@ -304,7 +306,7 @@ impl State {
             project_area: Rect::default(),
             tab_areas: [Rect::default(); 2],
             library_path: workspace.library_path(),
-            home: home_directory(),
+            home: None,
         }
     }
 
