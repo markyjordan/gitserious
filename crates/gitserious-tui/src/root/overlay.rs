@@ -69,7 +69,7 @@ impl Root {
                     .into_iter()
                     .map(Hint::from)
                     .collect(),
-                global_hints: Vec::new(),
+                ..FooterState::default()
             };
             render_footer(frame, footer, &state);
             return;

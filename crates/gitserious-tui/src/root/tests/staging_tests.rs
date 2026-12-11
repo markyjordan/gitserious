@@ -306,13 +306,6 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
     ] {
         root.handle_event(event, of(&workspace));
     }
-    let footer_rows = |terminal: &Terminal<TestBackend>| -> Vec<String> {
-        rendered(terminal)
-            .lines()
-            .skip(28)
-            .map(|row| row.trim_end().to_owned())
-            .collect()
-    };
     let right = "tab nav bar  / commands  q quit";
     let terminal = draw(&mut root)?;
     let page = rendered(&terminal);
@@ -326,15 +319,12 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
     assert_eq!(rows[4].trim(), "─".repeat(96), "{page}");
     assert_eq!(rows[5].trim(), "Staged  1", "{page}");
     assert_eq!(
-        footer_rows(&terminal),
-        [
-            format!(
-                "  STAGE  a stage tracked  ↑/↓ move  ←/→ tree  r refresh{}{right}",
-                " ".repeat(13)
-            ),
-            "         ctrl+g back".to_owned(),
-        ],
-        "q and / work here, so the footer keeps them and wraps"
+        footer(&terminal).trim_end(),
+        format!(
+            "  STAGE  a stage tracked  ←/→ tree  r refresh  ctrl+g back{}{right}",
+            " ".repeat(10)
+        ),
+        "q and / work here, so the one-row footer keeps them and drops the arrows first"
     );
 
     for (downs, space, path) in [(1, "space unstage", "a.rs"), (2, "space stage", "b.rs")] {
@@ -342,14 +332,15 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
             press(&mut root, &workspace, KeyCode::Down);
         }
         let terminal = draw(&mut root)?;
-        let footer = footer_rows(&terminal);
+        let footer = footer(&terminal);
         assert!(
-            footer[0].starts_with(&format!("  STAGE  {space}  a stage tracked  ")),
+            footer.starts_with(&format!(
+                "  STAGE  {space}  a stage tracked  r refresh  ctrl+g back  "
+            )),
             "{footer:?}"
         );
-        assert!(footer[0].ends_with(right), "{footer:?}");
-        assert_eq!(footer[1], "         r refresh  ctrl+g back");
-        let status = 27;
+        assert!(footer.trim_end().ends_with(right), "{footer:?}");
+        let status = 28;
         assert!(
             shows_row(&terminal, &format!(" {path}")),
             "{}",

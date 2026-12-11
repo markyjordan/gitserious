@@ -4,7 +4,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Block;
 
-use crate::theme::{footer_key_style, footer_label_style, theme};
+use crate::theme::{EDIT_BADGE, SELECT_BADGE, footer_key_style, footer_label_style, theme};
 
 /// A key the footer offers, and what pressing it does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -19,9 +19,36 @@ impl From<(&'static str, &'static str)> for Hint {
     }
 }
 
-/// What a footer says: the page's keys on the left, the root's keys on the right.
+/// The chip before an editor's hints, naming what the keys act on.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum FooterBadge {
+    Select,
+    Edit,
+    Stage,
+}
+
+impl FooterBadge {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Select => " SELECT ",
+            Self::Edit => " EDIT ",
+            Self::Stage => " STAGE ",
+        }
+    }
+
+    const fn style(self) -> Style {
+        match self {
+            Self::Edit => EDIT_BADGE,
+            Self::Select | Self::Stage => SELECT_BADGE,
+        }
+    }
+}
+
+/// What a footer says: an optional chip and the page's keys on the left, the root's keys on
+/// the right.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct FooterState {
+    pub(crate) chip: Option<FooterBadge>,
     pub(crate) page_hints: Vec<Hint>,
     pub(crate) global_hints: Vec<Hint>,
 }
@@ -67,9 +94,9 @@ pub(crate) fn render_header<const N: usize>(
 /// lines.
 const SHED_FIRST: [&str; 5] = ["g/G", "b/space", "pgup/pgdn", "↑/↓", "←/→"];
 
-/// Draws the page's hints that fit on the left and the root's hints on the right of `area`.
-/// A state with no root hints, such as a confirmation that takes every key, gives the page the
-/// whole row.
+/// Draws the chip and the page's hints that fit on the left and the root's hints on the right
+/// of `area`, in one row. A state with no root hints, such as a confirmation that takes every
+/// key, gives the page the whole row.
 pub(crate) fn render_footer(frame: &mut Frame<'_>, area: Rect, state: &FooterState) {
     frame.buffer_mut().set_style(area, footer_label_style());
     let page_area = if state.global_hints.is_empty() {
@@ -83,6 +110,18 @@ pub(crate) fn render_footer(frame: &mut Frame<'_>, area: Rect, state: &FooterSta
                 .areas(area);
         frame.render_widget(global.right_aligned(), global_area);
         page_area
+    };
+    let page_area = match state.chip {
+        Some(chip) => {
+            let chip_width = u16::try_from(Span::raw(chip.label()).width()).unwrap_or(u16::MAX);
+            let [chip_area, hints_area] =
+                Layout::horizontal([Constraint::Length(chip_width), Constraint::Fill(1)])
+                    .spacing(1)
+                    .areas(page_area);
+            frame.render_widget(Line::styled(chip.label(), chip.style()), chip_area);
+            hints_area
+        }
+        None => page_area,
     };
     frame.render_widget(
         hints_line(&fitting(&state.page_hints, page_area.width)),
@@ -137,6 +176,7 @@ mod tests {
             let state = FooterState {
                 page_hints: page.iter().copied().map(Hint::from).collect(),
                 global_hints: global.iter().copied().map(Hint::from).collect(),
+                ..FooterState::default()
             };
             render_footer(frame, frame.area(), &state);
         })?;
@@ -198,6 +238,37 @@ mod tests {
             &[],
         )?;
         assert!(row.starts_with("tab/shift+tab switch  / commands"));
+        Ok(())
+    }
+
+    #[test]
+    fn each_chip_sits_one_column_before_the_hints_that_fit_after_it()
+    -> Result<(), Box<dyn std::error::Error>> {
+        for (chip, label, background) in [
+            (FooterBadge::Select, " SELECT ", theme().text),
+            (FooterBadge::Edit, " EDIT ", theme().pending),
+            (FooterBadge::Stage, " STAGE ", theme().text),
+        ] {
+            let width = u16::try_from(label.len())?;
+            let mut terminal = Terminal::new(TestBackend::new(width + 30, 1))?;
+            terminal.draw(|frame| {
+                let state = FooterState {
+                    chip: Some(chip),
+                    page_hints: vec![("enter", "choose").into(), ("esc", "back").into()],
+                    global_hints: vec![("tab", "nav bar").into()],
+                };
+                render_footer(frame, frame.area(), &state);
+            })?;
+            let buffer = terminal.backend().buffer();
+            let row: String = (0..width + 30).map(|x| buffer[(x, 0)].symbol()).collect();
+            assert_eq!(row, format!("{label} enter choose      tab nav bar"));
+            for x in 0..width {
+                assert_eq!(buffer[(x, 0)].fg, theme().ground, "{label}");
+                assert_eq!(buffer[(x, 0)].bg, background, "{label}");
+                assert!(buffer[(x, 0)].modifier.contains(Modifier::BOLD), "{label}");
+            }
+            assert_ne!(buffer[(width, 0)].bg, background, "{label} gap");
+        }
         Ok(())
     }
 
