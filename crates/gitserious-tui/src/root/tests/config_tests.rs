@@ -51,7 +51,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
         (125, 41, false),
         (100, 34, true),
         (100, 33, false),
-        (99, 18, true),
+        (99, MINIMUM_HEIGHT, true),
         (MINIMUM_WIDTH, MINIMUM_HEIGHT, true),
         (87, 23, true),
         (87, 40, true),

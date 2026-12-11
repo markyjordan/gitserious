@@ -5,7 +5,12 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     let mut root = new_root(InitialPage::Config, of(&workspace), Vec::new());
-    for (width, height) in [(87, 40), (100, 30), (125, 51), (70, 18)] {
+    for (width, height) in [
+        (87, 40),
+        (100, 30),
+        (125, 51),
+        (MINIMUM_WIDTH, MINIMUM_HEIGHT),
+    ] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
@@ -48,7 +53,12 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
 #[test]
 fn project_enter_opens_the_same_editor_as_home_and_cancel_writes_nothing()
 -> Result<(), Box<dyn std::error::Error>> {
-    for (width, height) in [(87, 40), (100, 30), (125, 51), (66, 18)] {
+    for (width, height) in [
+        (87, 40),
+        (100, 30),
+        (125, 51),
+        (MINIMUM_WIDTH, MINIMUM_HEIGHT),
+    ] {
         let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
         let mut project = new_root(InitialPage::Config, of(&workspace), Vec::new());
         let mut home = new_root(InitialPage::Home, of(&workspace), Vec::new());

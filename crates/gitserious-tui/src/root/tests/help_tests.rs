@@ -139,7 +139,7 @@ fn help_keeps_a_wrapped_description_indented_under_its_term()
         vec![overview(DESCRIPTION)],
     );
     root.handle_event(key(KeyCode::BackTab), of(&services));
-    let mut terminal = Terminal::new(TestBackend::new(66, 24))?;
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     terminal.draw(|frame| root.render(frame))?;
 
     let text = rendered(&terminal);
@@ -183,7 +183,7 @@ fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
     for (width, widest) in [(MINIMUM_WIDTH, 48), (160, 71)] {
         let mut root = new_root(InitialPage::Home, of(&services), help.clone());
         root.handle_event(key(KeyCode::BackTab), of(&services));
-        let mut terminal = Terminal::new(TestBackend::new(width, 18))?;
+        let mut terminal = Terminal::new(TestBackend::new(width, MINIMUM_HEIGHT))?;
         terminal.draw(|frame| root.render(frame))?;
 
         let text = rendered(&terminal);
@@ -972,7 +972,7 @@ fn an_open_search_keeps_the_way_back_at_the_minimum_size() -> Result<(), Box<dyn
     terminal.draw(|frame| root.render(frame))?;
     let hints = footer(&terminal);
     assert!(
-        hints.contains("↑↓/jk scroll  n/N match  esc close"),
+        hints.contains("↑↓/jk scroll  n/N match  esc close  ← pages"),
         "{hints}"
     );
     assert!(hints.ends_with("tab nav bar  q quit  "), "{hints}");

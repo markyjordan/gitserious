@@ -195,7 +195,7 @@ fn rows(terminal: &Terminal<TestBackend>) -> Vec<String> {
 #[test]
 fn outline_lists_every_taxonomy_and_the_inspector_describes_the_selection()
 -> Result<(), Box<dyn std::error::Error>> {
-    for (width, height) in [(87, 40), (70, 23)] {
+    for (width, height) in [(87, 40), (MINIMUM_WIDTH, MINIMUM_HEIGHT)] {
         let (workspace, _) = custom_workspace()?;
         let mut state = State::new(&workspace);
         state.handle_event(key(KeyCode::Char('2')), &workspace);

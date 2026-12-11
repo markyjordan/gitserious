@@ -81,7 +81,7 @@ fn installed_definitions_use_the_library_layout_even_without_a_readable_library(
         (87, 40, true),
         (125, 51, true),
         (100, 30, false),
-        (66, 18, true),
+        (MINIMUM_WIDTH, MINIMUM_HEIGHT, true),
     ] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         let text = rendered(&mut view, &mut terminal)?;

@@ -273,7 +273,7 @@ storage error. Successful saves retain node identities, selection, expansion,
 and scroll position. Library has no review, apply, pending count, or discard
 flow. Library saves leave global selections and Project files unchanged.
 
-Configuration requires 66 columns and 18 rows, inside the shell or alone.
+Configuration requires 70 columns and 23 rows, inside the shell or alone.
 Resizing retains editor state. The outline, Inspector, and footer adapt to
 compact and wide terminals.
 

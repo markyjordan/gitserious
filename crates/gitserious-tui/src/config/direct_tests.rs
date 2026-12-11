@@ -541,7 +541,7 @@ fn conditional_fields_are_required_and_type_and_property_never_show_invalid_chip
             ..
         }
     ));
-    for (width, height) in [(66, 18), (87, 40), (140, 48)] {
+    for (width, height) in [(MINIMUM_WIDTH, MINIMUM_HEIGHT), (87, 40), (140, 48)] {
         let text = frame(&mut state, width, height)?;
         assert!(!text.contains("▲ invalid"));
         assert_eq!(

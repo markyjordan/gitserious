@@ -37,7 +37,12 @@ fn text(terminal: &Terminal<TestBackend>) -> String {
 
 #[test]
 fn new_taxonomy_form_omits_facts_until_saved() -> Result {
-    for size in [(87, 40), (100, 30), (125, 51), (66, 24)] {
+    for size in [
+        (87, 40),
+        (100, 30),
+        (125, 51),
+        (MINIMUM_WIDTH, MINIMUM_HEIGHT),
+    ] {
         let (workspace, mut state) = fixture()?;
         press(&mut state, &workspace, &[KeyCode::Down; 30]);
         assert_eq!(

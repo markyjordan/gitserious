@@ -295,7 +295,12 @@ fn a_failed_initialization_shows_why_and_keeps_the_offer() -> Result<(), Box<dyn
 fn home_draws_a_static_wordmark_and_tagline_in_bone() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
     let mut root = new_root(InitialPage::Home, of(&services), Vec::new());
-    for (width, height) in [(87, 40), (100, 30), (120, 30), (66, 18)] {
+    for (width, height) in [
+        (87, 40),
+        (100, 30),
+        (120, 30),
+        (MINIMUM_WIDTH, MINIMUM_HEIGHT),
+    ] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
