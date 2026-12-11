@@ -741,6 +741,7 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
         hints(&review),
         [
             ("enter", "commit"),
+            ("ctrl+g", "stage"),
             ("esc", "keep editing"),
             ("↑/↓", "scroll")
         ]

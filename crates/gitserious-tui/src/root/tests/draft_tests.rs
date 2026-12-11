@@ -171,3 +171,53 @@ fn a_confirmed_discard_or_a_commit_deletes_the_draft() {
     );
     assert!(drafts.slot.borrow().is_none(), "a commit ends the draft");
 }
+
+#[test]
+fn a_message_kept_for_staging_is_saved_on_tab_focus_loss_and_quit() {
+    for (leave, answer) in [
+        (key(KeyCode::Tab), None),
+        (Event::FocusLost, None),
+        (key(KeyCode::Char('q')), Some(SessionRequest::Quit)),
+    ] {
+        let drafts = Drafts::default();
+        let mut root = written(&drafts);
+        send(&mut root, &drafts, [control_g()]);
+        assert!(!root.commit.editing());
+
+        assert_eq!(root.session_event(leave.clone(), of(&drafts)), answer);
+        let saved = drafts.slot.borrow().clone();
+        assert!(
+            saved.is_some_and(|saved| saved.subject == "(tui): keep drafts"
+                && saved.properties[0].text == "Leaving should not lose a message."),
+            "{leave:?}: {:?}",
+            drafts.writes.borrow()
+        );
+    }
+}
+
+#[test]
+fn enter_leaves_a_saved_draft_alone_while_a_new_message_is_kept()
+-> Result<(), Box<dyn std::error::Error>> {
+    let drafts = Drafts::default();
+    let mut root = written(&drafts);
+    root.session_event(Event::FocusLost, of(&drafts));
+    let mut next = Root::new(InitialPage::Commit, of(&drafts), Vec::new());
+    send(
+        &mut next,
+        &drafts,
+        [key(KeyCode::Char('c')), key(KeyCode::Down), control_g()],
+    );
+    let terminal = draw(&mut next)?;
+    let page = rendered(&terminal);
+    assert!(shows_row(&terminal, "[ctrl+g] back to fix"), "{page}");
+    assert!(!page.contains("Saved draft"), "{page}");
+
+    send(&mut next, &drafts, [key(KeyCode::Enter)]);
+    assert!(!next.commit.editing(), "enter resumed the saved draft");
+    send(&mut next, &drafts, [control_g(), key(KeyCode::Enter)]);
+    assert!(
+        rendered(&draw(&mut next)?).contains("fix(scope): description"),
+        "the kept picker chose fix"
+    );
+    Ok(())
+}

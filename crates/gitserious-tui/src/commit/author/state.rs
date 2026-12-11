@@ -145,6 +145,14 @@ impl AuthoringSession {
         &self.definitions[self.selected_type]
     }
 
+    pub(crate) fn subject_line(&self) -> String {
+        format!(
+            "{}{}",
+            self.definition().id(),
+            self.composer.subject.lines()[0]
+        )
+    }
+
     pub(crate) fn with_context(context: CommitAuthoringContext) -> Self {
         let taxonomy = context.initial_taxonomy();
         let preselected = context.preselected_type().and_then(|selected| {

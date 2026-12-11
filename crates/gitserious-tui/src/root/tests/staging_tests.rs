@@ -246,22 +246,64 @@ fn a_page_that_cannot_write_the_index_offers_no_staging_keys() {
     assert!(workspace.writes().is_empty());
 }
 
-#[test]
-fn s_leaves_the_picker_for_the_page() {
-    let workspace = Staging::new(vec![entry("a.rs", 'M', '.')]);
-    let mut root = on_commit_page(&workspace);
-    press(&mut root, &workspace, KeyCode::Enter);
-    assert!(root.commit.editing());
-    assert!(hinted(&root).contains(&"s"));
-
-    press(&mut root, &workspace, KeyCode::Char('s'));
-
-    assert!(!root.commit.editing());
-    assert!(!root.commit.has_pending_review());
+fn offers_only_back_to(root: &mut Root, subject: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    let terminal = draw(root)?;
+    let page = rendered(&terminal);
+    Ok(shows_row(&terminal, &format!("[ctrl+g] back to {subject}"))
+        && !page.contains("[enter]")
+        && !page.contains("[c]"))
 }
 
 #[test]
-fn s_keeps_a_review_with_nothing_staged_until_enter_resumes_it() {
+fn a_kept_message_offers_only_ctrl_g_and_survives_esc_and_tab()
+-> Result<(), Box<dyn std::error::Error>> {
+    let workspace = Staging::new(vec![entry("a.rs", 'M', '.'), entry("b.rs", '.', 'M')]);
+    let mut root = on_commit_page(&workspace);
+    assert_eq!(root.handle_event(control_g(), of(&workspace)), None);
+    assert!(!root.commit.editing(), "nothing is kept to go back to");
+    for event in [
+        key(KeyCode::Enter),
+        key(KeyCode::Enter),
+        Event::Paste(": keep me".into()),
+        control_g(),
+    ] {
+        assert_eq!(root.handle_event(event, of(&workspace)), None);
+    }
+    assert!(offers_only_back_to(&mut root, "feat: keep me")?);
+    assert_eq!(hinted(&root), ["↑/↓", "←/→", "a", "r"]);
+    assert_eq!(
+        palette(&root),
+        listing(&["Refresh repository", "Stage all tracked changes"])
+    );
+
+    for code in [KeyCode::Char('c'), KeyCode::Enter, KeyCode::Char('g')] {
+        assert_eq!(press(&mut root, &workspace, code), None);
+        assert!(!root.commit.editing(), "{code:?} opened the editor");
+    }
+    press(&mut root, &workspace, KeyCode::Esc);
+    assert_eq!(root.section, Section::Home);
+    press(&mut root, &workspace, KeyCode::Tab);
+    assert_eq!(root.section, Section::Commit);
+    assert!(offers_only_back_to(&mut root, "feat: keep me")?);
+
+    assert_eq!(root.handle_event(control_g(), of(&workspace)), None);
+    assert!(root.commit.editing());
+    assert_eq!(
+        root.commit.hints(),
+        [
+            ("ctrl+s", "review"),
+            ("ctrl+t", "type"),
+            ("↑/↓", "move"),
+            ("ctrl+g", "stage"),
+            ("esc", "back"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_file_staged_from_review_clears_nothing_is_staged_on_return()
+-> Result<(), Box<dyn std::error::Error>> {
     let workspace = Staging::new(vec![entry("b.rs", '.', 'M')]);
     let mut root = on_commit_page(&workspace);
     for event in [
@@ -269,14 +311,6 @@ fn s_keeps_a_review_with_nothing_staged_until_enter_resumes_it() {
         key(KeyCode::Enter),
         Event::Paste(": stage from review".into()),
         key(KeyCode::Down),
-    ] {
-        root.handle_event(event, of(&workspace));
-    }
-    assert!(
-        !hinted(&root).contains(&"s"),
-        "the composer takes s as text"
-    );
-    for event in [
         Event::Paste("reviewed intent".into()),
         key(KeyCode::Down),
         Event::Paste("reviewed decision".into()),
@@ -284,17 +318,26 @@ fn s_keeps_a_review_with_nothing_staged_until_enter_resumes_it() {
     ] {
         root.handle_event(event, of(&workspace));
     }
-    assert!(hinted(&root).contains(&"s"), "nothing is staged");
+    assert!(rendered(&draw(&mut root)?).contains("Nothing is staged."));
+    assert!(
+        !hinted(&root).contains(&"s"),
+        "ctrl+g is the one way to staging"
+    );
 
-    press(&mut root, &workspace, KeyCode::Char('s'));
+    root.handle_event(control_g(), of(&workspace));
     assert!(!root.commit.editing());
-    assert!(root.commit.has_pending_review());
-    press(&mut root, &workspace, KeyCode::Char('a'));
-    assert_eq!(workspace.writes(), ["stage tracked"]);
+    assert!(!root.commit.has_pending_review());
+    for _ in 0..2 {
+        press(&mut root, &workspace, KeyCode::Down);
+    }
+    press(&mut root, &workspace, KeyCode::Char(' '));
+    assert_eq!(workspace.writes(), ["stage b.rs"]);
 
-    press(&mut root, &workspace, KeyCode::Enter);
+    root.handle_event(control_g(), of(&workspace));
     assert!(root.commit.editing());
-    assert!(!hinted(&root).contains(&"s"), "something is staged now");
+    let review = rendered(&draw(&mut root)?);
+    assert!(!review.contains("Nothing is staged."), "{review}");
+    assert!(review.contains("reviewed decision"), "{review}");
     assert_eq!(
         press(&mut root, &workspace, KeyCode::Enter),
         Some(Action::Commit(CommitRequest::Submit))
@@ -305,6 +348,35 @@ fn s_keeps_a_review_with_nothing_staged_until_enter_resumes_it() {
             .as_str()
             .starts_with("feat: stage from review")
     }));
+    Ok(())
+}
+
+#[test]
+fn returning_to_a_kept_review_rereads_an_index_staged_elsewhere()
+-> Result<(), Box<dyn std::error::Error>> {
+    let workspace = Staging::new(vec![entry("b.rs", '.', 'M')]);
+    let mut root = on_commit_page(&workspace);
+    for event in [
+        key(KeyCode::Enter),
+        key(KeyCode::Enter),
+        Event::Paste(": staged in a shell".into()),
+        key(KeyCode::Down),
+        Event::Paste("intent".into()),
+        key(KeyCode::Down),
+        Event::Paste("decision".into()),
+        modified(KeyCode::Char('s'), KeyModifiers::CONTROL),
+        control_g(),
+    ] {
+        root.handle_event(event, of(&workspace));
+    }
+    workspace.entries.borrow_mut()[0] = entry("b.rs", 'M', '.');
+
+    root.handle_event(control_g(), of(&workspace));
+
+    let review = rendered(&draw(&mut root)?);
+    assert!(review.contains("staged in a shell"), "{review}");
+    assert!(!review.contains("Nothing is staged."), "{review}");
+    Ok(())
 }
 
 #[test]

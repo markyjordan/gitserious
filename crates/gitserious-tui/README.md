@@ -102,10 +102,13 @@ acts. Use `git add -p` to stage part of a file.
 Authoring happens inside the Commit page, under the nav bar, and reuses the
 existing picker, composer, and review. Its first row reads `N staged` and the
 staged paths, cut to fit, with `ctrl+g change` on the right, above a rule.
-Ctrl+G opens a read-only view of the staged changes; Esc returns to the draft.
-In the type picker, and in a Review that has nothing staged, `s` returns to the
-page to stage files: the picker closes, and the review waits as a retained one
-that Enter resumes.
+Ctrl+G, which the picker, composer, and Review footers list as `ctrl+g stage`,
+leaves the editor for the page's tree with the message kept. The status line
+then offers only `[ctrl+g] back to` and the subject line, or the type alone
+before there is a subject, and Enter and `c` start nothing beside it. Ctrl+G
+returns to the same stage, field, and cursor and reads the index again, so a
+file staged in the tree shows in Review. Esc goes to Home and Tab moves on with
+the message still kept.
 The footer leads with a SELECT badge in the type picker, or an orange EDIT
 badge once a type is chosen, then the step's keys, and ends with
 `tab nav bar`. The editor takes every key except Tab and Shift+Tab, so `q`,

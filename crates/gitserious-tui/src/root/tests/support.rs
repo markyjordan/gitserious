@@ -445,6 +445,20 @@ pub(super) fn modified(code: KeyCode, modifiers: KeyModifiers) -> Event {
     Event::Key(KeyEvent::new(code, modifiers))
 }
 
+pub(super) fn draw(root: &mut Root) -> Result<Terminal<TestBackend>, Box<dyn std::error::Error>> {
+    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    terminal.draw(|frame| root.render(frame))?;
+    Ok(terminal)
+}
+
+pub(super) fn control_g() -> Event {
+    modified(KeyCode::Char('g'), KeyModifiers::CONTROL)
+}
+
+pub(super) fn shows_row(terminal: &Terminal<TestBackend>, text: &str) -> bool {
+    rendered(terminal).lines().any(|row| row.trim_end() == text)
+}
+
 /// Writes a feat commit on the Commit page the way a user does, from the overview to
 /// its review.
 pub(super) fn review_a_commit(root: &mut Root) {
