@@ -12,6 +12,7 @@
 )]
 
 mod adapter;
+mod clock;
 mod commit;
 mod config;
 mod help;

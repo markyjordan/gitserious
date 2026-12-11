@@ -92,7 +92,7 @@ impl Root {
         let mut root = Self {
             section,
             config: ConfigView::new(capabilities.config, host.home.clone()),
-            commit: CommitView::new(host.home.clone()),
+            commit: CommitView::new(host.home.clone(), host.clock),
             home_directory: host.home,
             home: HomeView::new(capabilities.project),
             overlay: None,
