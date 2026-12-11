@@ -14,8 +14,8 @@ use crate::commit::{CommitRequest, CommitView};
 use crate::config::ConfigView;
 use crate::help::HelpView;
 use crate::home::{HomeRequest, HomeView};
+use crate::host::HostContext;
 use crate::shared::components::confirmation_dialog::ConfirmationDialog;
-use crate::shared::paths::home_directory;
 use navigation::{Section, Tabs};
 use overlay::Overlay;
 
@@ -78,6 +78,7 @@ impl Root {
         entry: InitialPage,
         capabilities: Capabilities<'_>,
         pages: Vec<ManPage>,
+        host: HostContext,
     ) -> Self {
         let (section, help) = match entry {
             InitialPage::Home => (Section::Home, HelpView::new(pages)),
@@ -88,7 +89,7 @@ impl Root {
         let mut root = Self {
             section,
             config: ConfigView::new(capabilities.config),
-            commit: CommitView::new(home_directory()),
+            commit: CommitView::new(host.home),
             home: HomeView::new(capabilities.project),
             overlay: None,
             quit_dialog: ConfirmationDialog::default(),

@@ -4,7 +4,7 @@ use super::*;
 fn an_uninitialized_project_matches_the_open_bone_overview()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
-    let mut root = Root::new(InitialPage::Config, of(&workspace), Vec::new());
+    let mut root = new_root(InitialPage::Config, of(&workspace), Vec::new());
     for (width, height) in [(87, 40), (100, 30), (125, 51), (66, 18)] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         terminal.draw(|frame| root.render(frame))?;
@@ -50,8 +50,8 @@ fn project_enter_opens_the_same_editor_as_home_and_cancel_writes_nothing()
 -> Result<(), Box<dyn std::error::Error>> {
     for (width, height) in [(87, 40), (100, 30), (125, 51), (66, 18)] {
         let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
-        let mut project = Root::new(InitialPage::Config, of(&workspace), Vec::new());
-        let mut home = Root::new(InitialPage::Home, of(&workspace), Vec::new());
+        let mut project = new_root(InitialPage::Config, of(&workspace), Vec::new());
+        let mut home = new_root(InitialPage::Home, of(&workspace), Vec::new());
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         project.handle_event(key(KeyCode::Enter), of(&workspace));
         home.handle_event(key(KeyCode::Enter), of(&workspace));
@@ -127,7 +127,7 @@ fn the_project_initialize_row_and_palette_share_the_editor_and_its_errors()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     workspace.failure = Some("The project file appeared on disk.");
-    let mut root = Root::new(InitialPage::Config, of(&workspace), Vec::new());
+    let mut root = new_root(InitialPage::Config, of(&workspace), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     terminal.draw(|frame| root.render(frame))?;
     root.handle_event(click(Rect::new(14, 7, 73, 1)), of(&workspace));
@@ -157,7 +157,7 @@ fn the_project_initialize_row_and_palette_share_the_editor_and_its_errors()
 fn config_reloads_instead_of_initializing_once_the_project_exists()
 -> Result<(), Box<dyn std::error::Error>> {
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
-    let mut stale = Root::new(InitialPage::Config, of(&workspace), Vec::new());
+    let mut stale = new_root(InitialPage::Config, of(&workspace), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     terminal.draw(|frame| stale.render(frame))?;
     assert!(!rendered(&terminal).contains("▸ conventional"));

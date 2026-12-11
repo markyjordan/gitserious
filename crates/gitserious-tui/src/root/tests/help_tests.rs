@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn question_mark_does_not_open_help_but_the_help_tab_still_works() {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Char('?')), of(&services));
     assert_eq!(root.section, Section::Home);
     assert!(root.overlay.is_none());
@@ -42,7 +42,7 @@ fn overview(detail: &str) -> man::ManPage {
 fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(
+    let mut root = new_root(
         InitialPage::Home,
         of(&services),
         vec![overview("Author a commit")],
@@ -95,7 +95,7 @@ fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
 #[test]
 fn help_pages_open_at_their_header_with_no_prompt() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(1));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(1));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     for (digit, command) in [
@@ -133,7 +133,7 @@ fn help_keeps_a_wrapped_description_indented_under_its_term()
 -> Result<(), Box<dyn std::error::Error>> {
     const DESCRIPTION: &str = "Author and create a durable commit from the staged index.";
     let services = Services;
-    let mut root = Root::new(
+    let mut root = new_root(
         InitialPage::Home,
         of(&services),
         vec![overview(DESCRIPTION)],
@@ -181,7 +181,7 @@ fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
     }];
     // The page is the pane's width up to 80 columns, and its text stops 2 short, at most at 71.
     for (width, widest) in [(MINIMUM_WIDTH, 48), (160, 71)] {
-        let mut root = Root::new(InitialPage::Home, of(&services), help.clone());
+        let mut root = new_root(InitialPage::Home, of(&services), help.clone());
         root.handle_event(key(KeyCode::BackTab), of(&services));
         let mut terminal = Terminal::new(TestBackend::new(width, 18))?;
         terminal.draw(|frame| root.render(frame))?;
@@ -211,7 +211,7 @@ fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
 fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(1));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(1));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -264,7 +264,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
 fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -323,7 +323,7 @@ fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
 fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -391,7 +391,7 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
 fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(40));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(40));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -438,7 +438,7 @@ fn a_help_entry_opens_help_in_the_sidebar_on_its_command_page()
         let entry = InitialPage::Help {
             command: command.map(str::to_owned),
         };
-        let mut root = Root::new(entry, of(&services), help.clone());
+        let mut root = new_root(entry, of(&services), help.clone());
         terminal.draw(|frame| root.render(frame))?;
 
         assert_eq!(root.section, Section::Help, "{command:?}");
@@ -464,7 +464,7 @@ fn a_help_entry_opens_help_in_the_sidebar_on_its_command_page()
 fn returning_to_help_starts_in_the_sidebar_on_the_page_left_last()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(1));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(1));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     root.handle_event(key(KeyCode::BackTab), of(&services));
     root.handle_event(key(KeyCode::Char('3')), of(&services));
@@ -536,7 +536,7 @@ fn highlighted(terminal: &Terminal<TestBackend>) -> Vec<String> {
 fn dragging_across_the_page_selects_its_text_but_not_the_rail()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -565,7 +565,7 @@ fn dragging_across_the_page_selects_its_text_but_not_the_rail()
 fn a_press_without_a_drag_selects_nothing_and_clears_the_selection()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -615,7 +615,7 @@ fn a_press_without_a_drag_selects_nothing_and_clears_the_selection()
 fn dragging_past_the_bottom_scrolls_and_keeps_selecting() -> Result<(), Box<dyn std::error::Error>>
 {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -657,7 +657,7 @@ fn dragging_past_the_bottom_scrolls_and_keeps_selecting() -> Result<(), Box<dyn 
 #[test]
 fn choosing_another_page_clears_the_selection() -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -683,7 +683,7 @@ fn choosing_another_page_clears_the_selection() -> Result<(), Box<dyn std::error
 fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(100));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(100));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
@@ -762,7 +762,7 @@ fn on_row(terminal: &Terminal<TestBackend>, background: ratatui::style::Color) -
 /// Help reading the overview of `pages(lines)` on a 100 by 30 terminal.
 fn reading(lines: usize) -> Result<(Root, Terminal<TestBackend>), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(lines));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(lines));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     root.handle_event(key(KeyCode::Right), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
@@ -898,7 +898,7 @@ fn esc_closes_a_search_and_stays_in_help_then_goes_home() -> Result<(), Box<dyn 
 fn slash_opens_the_palette_from_the_pages_and_a_search_while_reading()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(40));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(40));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     root.handle_event(key(KeyCode::Char('/')), of(&services));
     assert!(root.overlay.is_some(), "the palette opens in Pages focus");
@@ -964,7 +964,7 @@ fn a_query_takes_q_tab_and_left_as_text_and_ctrl_c_still_quits()
 fn an_open_search_keeps_the_way_back_at_the_minimum_size() -> Result<(), Box<dyn std::error::Error>>
 {
     let services = Services;
-    let mut root = Root::new(InitialPage::Home, of(&services), pages(40));
+    let mut root = new_root(InitialPage::Home, of(&services), pages(40));
     root.handle_event(key(KeyCode::BackTab), of(&services));
     root.handle_event(key(KeyCode::Right), of(&services));
     search(&mut root, "line 2");

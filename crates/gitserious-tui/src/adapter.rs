@@ -2,6 +2,7 @@ use std::io::{self, IsTerminal};
 
 use gitserious_manpage::ManPage;
 
+use crate::host::HostContext;
 use crate::root::{Capabilities, InitialPage, Root, SessionRequest};
 
 /// Unified Home, Commit, Config, and Help terminal adapter.
@@ -25,8 +26,9 @@ impl RatatuiInteractiveUi {
         if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
             return Err("interactive shell requires an interactive terminal".into());
         }
+        let host = HostContext::system();
         crate::runtime::run(|terminal| {
-            let mut root = Root::new(self.start, capabilities, self.help);
+            let mut root = Root::new(self.start, capabilities, self.help, host);
             loop {
                 terminal.draw(|frame| root.render(frame))?;
                 let event = ratatui::crossterm::event::read()?;

@@ -11,6 +11,15 @@ where
     }
 }
 
+/// A root opened at `entry` on a host with no home directory.
+pub(super) fn new_root(
+    entry: InitialPage,
+    capabilities: Capabilities<'_>,
+    pages: Vec<ManPage>,
+) -> Root {
+    Root::new(entry, capabilities, pages, HostContext::default())
+}
+
 pub(super) struct Services;
 impl ConfigurationWorkspace for Services {
     fn load_library(&self) -> Result<LibraryDraft, String> {
@@ -212,7 +221,7 @@ pub(super) fn home_screen(
     width: u16,
     height: u16,
 ) -> Result<(Root, Terminal<TestBackend>), Box<dyn std::error::Error>> {
-    let mut root = Root::new(InitialPage::Home, of(workspace), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(workspace), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(width, height))?;
     terminal.draw(|frame| root.render(frame))?;
     Ok((root, terminal))
@@ -496,7 +505,7 @@ pub(super) fn approve_a_commit(root: &mut Root) -> Option<Action> {
 pub(super) fn on_commit_page(
     workspace: &(impl CommitWorkspace + ConfigurationWorkspace + ProjectWorkspace),
 ) -> Root {
-    let mut root = Root::new(InitialPage::Home, of(workspace), Vec::new());
+    let mut root = new_root(InitialPage::Home, of(workspace), Vec::new());
     root.execute(Action::Select(Section::Commit), of(workspace));
     root
 }
