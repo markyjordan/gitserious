@@ -19,7 +19,9 @@ impl Root {
                 self.commit.persist(capabilities.commit, true);
                 Some(SessionEffect::Quit)
             }
-            Action::Commit(CommitRequest::Submit) => Some(SessionEffect::SubmitCommit),
+            Action::Commit(CommitRequest::Submit) => {
+                self.commit.submit().map(SessionEffect::SubmitCommit)
+            }
             Action::Commit(CommitRequest::EditPolicy) => Some(SessionEffect::EditPolicy),
             Action::Copy(text) => Some(SessionEffect::Copy(text)),
             Action::Select(_) | Action::Home(_) | Action::Commit(_) | Action::Initialize => None,

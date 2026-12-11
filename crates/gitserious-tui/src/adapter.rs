@@ -36,7 +36,9 @@ impl RatatuiInteractiveUi {
                 let event = ratatui::crossterm::event::read()?;
                 match root.session_event(event, capabilities) {
                     Some(SessionEffect::Quit) => return Ok(()),
-                    Some(SessionEffect::SubmitCommit) => root.submit(terminal, capabilities)?,
+                    Some(SessionEffect::SubmitCommit(authored)) => {
+                        root.submit(terminal, authored, capabilities)?
+                    }
                     Some(SessionEffect::EditPolicy) => root.edit_policy(terminal, capabilities)?,
                     Some(SessionEffect::Copy(text)) => clipboard.copy(&text)?,
                     None => {}

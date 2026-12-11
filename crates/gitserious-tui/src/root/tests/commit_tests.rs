@@ -706,8 +706,8 @@ fn quitting_with_a_draft_asks_first_from_any_page() {
 fn approving_a_review_asks_the_session_loop_to_submit() {
     let mut root = rejected_review_with(&Ready);
     assert_eq!(root.session_event(key(KeyCode::Enter), of(&Ready)), None);
-    assert_eq!(
-        root.session_event(key(KeyCode::Enter), of(&Ready)),
-        Some(SessionEffect::SubmitCommit)
-    );
+    let effect = root.session_event(key(KeyCode::Enter), of(&Ready));
+    let approved = root.commit.approved().cloned();
+    assert!(approved.is_some());
+    assert_eq!(effect, approved.map(SessionEffect::SubmitCommit));
 }

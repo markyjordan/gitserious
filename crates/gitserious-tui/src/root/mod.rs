@@ -7,7 +7,7 @@ mod render;
 use std::io;
 use std::path::PathBuf;
 
-use gitserious_app::{CommitWorkspace, ConfigurationWorkspace, ProjectWorkspace};
+use gitserious_app::{AuthoredCommit, CommitWorkspace, ConfigurationWorkspace, ProjectWorkspace};
 use gitserious_manpage::ManPage;
 use ratatui::DefaultTerminal;
 
@@ -44,7 +44,7 @@ pub struct Capabilities<'a> {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum SessionEffect {
     /// Hand the approved commit to Git, which may need the terminal.
-    SubmitCommit,
+    SubmitCommit(AuthoredCommit),
     /// Open `gitserious.toml` in Git's editor, which takes the terminal.
     EditPolicy,
     /// Put the text on the clipboard.
@@ -177,13 +177,18 @@ impl Root {
         None
     }
 
-    /// Submits the approved commit with `terminal` restored for Git.
+    /// Hands `authored` to Git with `terminal` restored, since hooks and signing may prompt in
+    /// it, then shows Commit Git's answer.
     pub(crate) fn submit(
         &mut self,
         terminal: &mut DefaultTerminal,
+        authored: AuthoredCommit,
         capabilities: Capabilities<'_>,
     ) -> io::Result<()> {
-        self.commit.submit(terminal, capabilities.commit)
+        let result =
+            crate::runtime::suspended(terminal, || capabilities.commit.submit_commit(&authored))?;
+        self.commit.conclude_submission(capabilities.commit, result);
+        Ok(())
     }
 
     /// Runs Git's editor on `gitserious.toml`, then rereads what the project lacks.
