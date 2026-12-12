@@ -71,13 +71,15 @@ crates/gitserious-tui/src/
 │       ├── search.rs
 │       └── selection.rs
 ├── shared/
-│   └── components/
-│       └── confirmation_dialog.rs
+│   ├── paths.rs
+│   └── work_tree.rs
 └── ui/
     ├── theme.rs
     ├── layout.rs
-    └── chrome/
-        └── frame.rs
+    ├── chrome/
+    │   └── frame.rs
+    └── components/
+        └── confirmation_dialog.rs
 ```
 
 `lib.rs` exports `RatatuiInteractiveUi` from `driver`, and `Capabilities` and `InitialPage` from `root`. The TUI takes the CLI's pages as `gitserious_manpage::ManPage` values, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
@@ -109,7 +111,7 @@ crates/gitserious-tui/src/
 | [`config/`](../../../crates/gitserious-tui/src/config/mod.rs) | Library editing, the read-only Project view, its palette commands (`ConfigView::palette_items`, which the root's palette runs through `ConfigView::run`), what its confirmation and copy picker show (`ConfigView::modal_size` and `render_modal`, which the overlay host frames), which keys it gives the root (`ConfigView::input_mode`), and its footer state, which the outline fits to the footer's width (`ConfigView::footer_state`). It draws only its rail, rule, and pane in the body it is given | Opening Home's editor |
 | [`help/`](../../../crates/gitserious-tui/src/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` draws the lines `gitserious_manpage::layout` gives, headings and terms bold. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
 | [`help/pager/`](../../../crates/gitserious-tui/src/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::help`. |
-| [`shared/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/shared/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's remove prompt, and the root's quit prompt share, drawn inside the frame the overlay host gives it | When to ask, and the frame |
+| [`ui/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/ui/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's remove prompt, and the root's quit prompt share, drawn inside the frame the overlay host gives it | When to ask, and the frame |
 | [`driver/terminal.rs`](../../../crates/gitserious-tui/src/driver/terminal.rs) | Terminal setup, restoration, and suspension | The event loop |
 | [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors: `centered_rect`, and `popup`, which clears a centered popup, draws the caller's frame around it, and returns the area inside | What a popup shows, and its frame's colors |
 | [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | `draw`, which lays a page out inside a margin of two columns and one row: the header, the body the page draws, and the footer it returns, one blank row apart. The header row, a tab per page laid out from the left and the version on the right, returning where each tab landed. `Hint`, `FooterBadge`, `FooterState`, and `Count`, and the one-row footer: an editor's chip, then the page's hints that fit, dropping paging and arrow keys first, and the root's hints and the edited field's count on the right. A dimmed header while a popup holds the keyboard, and `normalize_background`, which paints cells left on the terminal's own background jet black | Which keys a page offers, which each page decides |
@@ -136,7 +138,7 @@ A component is a visual element or interaction a view composes. No type takes a 
 
 ### Place a component at its narrowest common owner
 
-A component lives in the feature that uses it. A component that two parts of one feature share lives in that feature's `components/` module. It moves to the crate-level `src/shared/components/` only when all of these hold:
+A component lives in the feature that uses it. A component that two parts of one feature share lives in that feature's `components/` module. It moves to the crate-level `src/ui/components/` only when all of these hold:
 
 - At least two features use it, or it is a deliberate shared primitive.
 - It reads no feature session or domain state.

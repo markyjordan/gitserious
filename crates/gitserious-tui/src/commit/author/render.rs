@@ -9,8 +9,8 @@ use super::composer;
 use super::review;
 use super::state::{AuthoringSession, ConfirmationAction, Stage};
 use super::type_picker;
-use crate::shared::components::confirmation_dialog::{Confirmation, DISCARD};
 use crate::ui::chrome::frame::Hint;
+use crate::ui::components::confirmation_dialog::{Confirmation, DISCARD};
 use crate::ui::layout::centered_rect;
 use crate::ui::theme::{JET_BLACK, section_heading_style};
 
@@ -74,7 +74,7 @@ pub(super) fn render_framed(
         let inner = crate::ui::layout::popup(
             frame,
             frame.area(),
-            crate::shared::components::confirmation_dialog::ConfirmationDialog::SIZE,
+            crate::ui::components::confirmation_dialog::ConfirmationDialog::SIZE,
             crate::ui::theme::popup_block(),
         );
         render_confirmation(frame, inner, session);

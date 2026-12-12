@@ -7,7 +7,7 @@ use ratatui::backend::TestBackend;
 use crate::config::taxonomies::{Observation, ObservedMode as Mode};
 use crate::config::test_support::Workspace;
 use crate::config::{Category, HomeFocus, Notice, ProjectSection, Screen, State};
-use crate::shared::components::confirmation_dialog;
+use crate::ui::components::confirmation_dialog;
 
 /// Everything a user can observe or that later input can affect, as a property sees it.
 #[derive(Debug)]

@@ -19,10 +19,10 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::driver::clock::Clock;
 use crate::root::{InputMode, PaletteItem};
-use crate::shared::components::confirmation_dialog::ConfirmationDialog;
 use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
 use crate::ui::chrome::frame::{FooterBadge, FooterState, Hint, ROOT_HINTS};
+use crate::ui::components::confirmation_dialog::ConfirmationDialog;
 use crate::ui::theme::{command_hints, theme};
 
 /// The project policy file at the repository root.

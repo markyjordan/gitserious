@@ -6,10 +6,10 @@ use super::InputMode;
 use super::navigation::Section;
 use super::palette::{Palette, Step};
 use super::{Action, Capabilities, Root};
-use crate::shared::components::confirmation_dialog::{
+use crate::ui::chrome::frame::FooterState;
+use crate::ui::components::confirmation_dialog::{
     self, Answer, Confirmation, ConfirmationDialog, DISCARD_AND_QUIT,
 };
-use crate::ui::chrome::frame::FooterState;
 use crate::ui::layout::popup;
 use crate::ui::theme::popup_block;
 
