@@ -5,13 +5,14 @@ use gitserious_app::ProjectConfiguration;
 use gitserious_core::Taxonomy;
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
+use ratatui::widgets::{Block, Paragraph, Wrap};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::ui::chrome::frame::Hint;
+use crate::ui::layout::{divider_border, split_panes};
 use crate::ui::theme::theme;
 
 /// The narrowest pane that still fits a taxonomy row or a preview line.
@@ -152,33 +153,25 @@ impl InitEditor {
     ) {
         let wide = u32::from(area.width) * 2 >= u32::from(area.height) * 5
             && area.width > MINIMUM_PANE_WIDTH * 2;
-        let separator = Style::new().fg(theme().dim);
-        if wide {
-            let [list, preview] =
-                Layout::horizontal([Constraint::Percentage(50), Constraint::Fill(1)]).areas(area);
-            render_wrapped(frame, list, self.list_lines(root, error, list));
-            let block = Block::new().borders(Borders::LEFT).border_style(separator);
-            let inner = block.inner(preview);
-            frame.render_widget(block, preview);
-            self.render_preview(frame, inner, true);
+        let primary = if wide {
+            Constraint::Percentage(50)
         } else {
             let (head, tail) = self.frame_lines(root, error, area.width);
             let fixed = head.len() + tail.len();
             // A long Library scrolls inside the list so the preview keeps half the height.
             let height = (fixed + self.rows.len()).min(usize::from(area.height / 2).max(fixed + 1));
-            let [list, rule, preview] = Layout::vertical([
-                Constraint::Length(u16::try_from(height).unwrap_or(u16::MAX)),
-                Constraint::Length(1),
-                Constraint::Fill(1),
-            ])
-            .areas(area);
-            render_wrapped(frame, list, self.list_lines(root, error, list));
-            frame.render_widget(
-                Block::new().borders(Borders::TOP).border_style(separator),
-                rule,
-            );
-            self.render_preview(frame, preview, false);
-        }
+            Constraint::Length(u16::try_from(height).unwrap_or(u16::MAX))
+        };
+        let (direction, [list, rule, preview]) =
+            split_panes(area, wide, primary, Constraint::Fill(1));
+        render_wrapped(frame, list, self.list_lines(root, error, list));
+        frame.render_widget(
+            Block::new()
+                .borders(divider_border(direction))
+                .border_style(Style::new().fg(theme().dim)),
+            rule,
+        );
+        self.render_preview(frame, preview, direction == Direction::Horizontal);
     }
 
     /// The title above the taxonomy rows and the Initialize row and error below them.
