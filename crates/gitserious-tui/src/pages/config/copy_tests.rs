@@ -1,4 +1,4 @@
-use crate::config::library_lookup::LibraryLookup;
+use crate::pages::config::library_lookup::LibraryLookup;
 use gitserious_app::Policy;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

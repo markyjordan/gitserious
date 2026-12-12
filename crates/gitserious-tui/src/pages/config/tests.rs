@@ -1,4 +1,4 @@
-use crate::config::library_lookup::LibraryLookup;
+use crate::pages::config::library_lookup::LibraryLookup;
 
 use gitserious_app::{DraftField, GlobalConfiguration};
 use gitserious_core::{

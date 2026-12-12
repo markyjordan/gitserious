@@ -4,9 +4,9 @@ use gitserious_app::{DraftField, GlobalConfiguration, LibraryDraft, ProjectSnaps
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
-use crate::config::taxonomies::{Observation, ObservedMode as Mode};
-use crate::config::test_support::Workspace;
-use crate::config::{Category, HomeFocus, Notice, ProjectSection, Screen, State};
+use crate::pages::config::taxonomies::{Observation, ObservedMode as Mode};
+use crate::pages::config::test_support::Workspace;
+use crate::pages::config::{Category, HomeFocus, Notice, ProjectSection, Screen, State};
 use crate::ui::components::confirmation_dialog;
 
 /// Everything a user can observe or that later input can affect, as a property sees it.

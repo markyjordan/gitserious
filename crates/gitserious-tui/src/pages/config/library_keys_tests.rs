@@ -1,4 +1,4 @@
-use crate::config::library_lookup::LibraryLookup;
+use crate::pages::config::library_lookup::LibraryLookup;
 
 use super::test_support::{Workspace, footer_row, team};
 use super::*;

@@ -13,7 +13,6 @@
 
 #[cfg(test)]
 mod boundary_tests;
-mod config;
 mod driver;
 mod pages;
 mod root;

@@ -4,8 +4,8 @@ use ratatui::crossterm::event::{
 
 use super::navigation::Section;
 use super::{Action, Capabilities, Root, SessionEffect};
-use crate::config::{ConfigRequest, ConfigView};
 use crate::pages::commit::CommitRequest;
+use crate::pages::config::{ConfigRequest, ConfigView};
 
 /// How the open page shares the keyboard with the root, which asks before routing a key.
 /// The root's keys are tab and shift+tab, which switch pages, esc, which goes Home or quits

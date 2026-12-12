@@ -62,6 +62,7 @@ crates/gitserious-tui/src/
 │   │           ├── input.rs
 │   │           ├── layout.rs
 │   │           └── render.rs
+│   ├── config/
 │   └── help/
 │       ├── mod.rs
 │       ├── page.rs
@@ -70,7 +71,6 @@ crates/gitserious-tui/src/
 │           ├── render.rs
 │           ├── search.rs
 │           └── selection.rs
-├── config/
 └── ui/
     ├── theme.rs
     ├── layout.rs
@@ -109,7 +109,7 @@ crates/gitserious-tui/src/
 | `pages/commit/author/composer/input.rs` | The keys and pastes the composer takes: editing, and moving between rows and fields | Keys the session or the citation picker takes first |
 | `pages/commit/author/composer/layout.rs` | Wrapped rows, vertical cursor movement, message columns, and `ComposerLayout`: the wrap width, scroll offset, and cursor row the last frame measured, which up and down and the citation picker read | Terminal drawing |
 | `pages/commit/author/composer/render.rs` | Field markers, requirement words, guidance, counters, validation feedback, and scrolling | Draft validation rules |
-| [`config/`](../../../crates/gitserious-tui/src/config/mod.rs) | Library editing, the read-only Project view, its palette commands (`ConfigView::palette_items`, which the root's palette runs through `ConfigView::run`), what its confirmation and copy picker show (`ConfigView::modal_size` and `render_modal`, which the overlay host frames), which keys it gives the root (`ConfigView::input_mode`), and its footer state, which the outline fits to the footer's width (`ConfigView::footer_state`). It draws only its rail, rule, and pane in the body it is given | Opening Home's editor |
+| [`pages/config/`](../../../crates/gitserious-tui/src/pages/config/mod.rs) | Library editing, the read-only Project view, its palette commands (`ConfigView::palette_items`, which the root's palette runs through `ConfigView::run`), what its confirmation and copy picker show (`ConfigView::modal_size` and `render_modal`, which the overlay host frames), which keys it gives the root (`ConfigView::input_mode`), and its footer state, which the outline fits to the footer's width (`ConfigView::footer_state`). It draws only its rail, rule, and pane in the body it is given | Opening Home's editor |
 | [`pages/help/`](../../../crates/gitserious-tui/src/pages/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` draws the lines `gitserious_manpage::layout` gives, headings and terms bold. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
 | [`pages/help/pager/`](../../../crates/gitserious-tui/src/pages/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::pages::help`. |
 | [`ui/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/ui/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's remove prompt, and the root's quit prompt share, drawn inside the frame the overlay host gives it | When to ask, and the frame |
@@ -130,7 +130,7 @@ Name a module or type after the job it does on screen, not after how it happens 
 | Field | `Field`, `FieldState` | One editable value in a form or message, apart from how it is drawn | `MessageFieldId`, `BodyFieldState` |
 | Picker | `Picker` | A component that chooses one item and acts on the choice | `CitationPickerState` |
 | Pager | `Pager` | A component that scrolls, selects, copies, and searches lines that its view lays out | `Pager` |
-| Panel, outline, inspector, list | `Panel`, `Outline`, `Inspector`, `List` | A distinct region of a view | `SelectionPanel`, `config/taxonomies/outline.rs`, `inspector.rs` |
+| Panel, outline, inspector, list | `Panel`, `Outline`, `Inspector`, `List` | A distinct region of a view | `SelectionPanel`, `pages/config/taxonomies/outline.rs`, `inspector.rs` |
 | Dialog | `Dialog` | A modal choice | `ConfirmationDialog` |
 | Layout, viewport, marker, feedback | `Layout`, `Viewport`, `Marker`, `Feedback` | State that exists only for drawing | |
 | Widget | `Widget` | A Ratatui rendering primitive, or a type that implements `Widget` or `StatefulWidget` | |

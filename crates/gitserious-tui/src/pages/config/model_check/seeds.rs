@@ -9,9 +9,9 @@ use gitserious_core::{
 };
 
 use super::snapshot::{Snapshot, at_outline, editing, selects};
-use crate::config::library_lookup::LibraryLookup;
-use crate::config::taxonomies::ObservedMode as Mode;
-use crate::config::test_support::Workspace;
+use crate::pages::config::library_lookup::LibraryLookup;
+use crate::pages::config::taxonomies::ObservedMode as Mode;
+use crate::pages::config::test_support::Workspace;
 
 const COPY_KEYS: &[&str] = &[
     "esc",

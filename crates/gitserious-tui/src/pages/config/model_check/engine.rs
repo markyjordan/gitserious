@@ -14,7 +14,7 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use super::diagnostics::{check, check_reaches, labels};
 use super::seeds::{Alphabet, Seed, Start, StartMode};
 use super::snapshot::{Snapshot, at_outline, editing, selects};
-use crate::config::State;
+use crate::pages::config::State;
 use crate::ui::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH};
 
 const fn press(code: KeyCode, modifiers: KeyModifiers) -> Event {
