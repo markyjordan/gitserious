@@ -159,7 +159,7 @@ fn matches_follow_the_lines_when_a_narrower_render_rewraps_them()
     assert_eq!(on(&wide, theme().dim), [(0, "catcat".to_owned())]);
     assert_eq!(on(&wide, theme().pending), [(0, "cat".to_owned())]);
 
-    let mut narrow = Terminal::new(TestBackend::new(12, 6))?;
+    let mut narrow = Terminal::new(TestBackend::new(14, 6))?;
     draw(&mut narrow, &mut pager)?;
     assert_eq!(
         on(&narrow, theme().dim),
