@@ -2,7 +2,7 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType};
 
-pub(crate) const MINIMUM_WIDTH: u16 = 70;
+pub(crate) const MINIMUM_WIDTH: u16 = 80;
 pub(crate) const MINIMUM_HEIGHT: u16 = 23;
 pub(crate) const JET_BLACK: Color = Color::Rgb(0, 0, 0);
 pub(crate) const ACCENT: Color = Color::Rgb(80, 160, 255);

@@ -44,7 +44,10 @@ fn wide_and_narrow_viewports_keep_the_config_editor_properties() {
         "team summary conditional with an empty condition in EDIT on its Condition",
     ];
     let mut failures = Vec::new();
-    for (label, size) in [("wide", (140, 40)), ("narrow", (80, 24))] {
+    for (label, size) in [
+        ("wide", (140, 40)),
+        ("narrow", (crate::ui::theme::MINIMUM_WIDTH, 24)),
+    ] {
         for seed in SEEDS
             .iter()
             .filter(|seed| VIEWPORT_SEEDS.contains(&seed.name))

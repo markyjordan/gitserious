@@ -178,7 +178,7 @@ fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
         }],
     }];
     // The page is the pane's width up to 80 columns, and its text stops 2 short, at most at 71.
-    for (width, widest) in [(MINIMUM_WIDTH, 48), (160, 71)] {
+    for (width, widest) in [(MINIMUM_WIDTH, 56), (160, 71)] {
         let mut root = new_root(InitialPage::Home, of(&services), help.clone());
         root.handle_event(key(KeyCode::BackTab), of(&services));
         let mut terminal = Terminal::new(TestBackend::new(width, MINIMUM_HEIGHT))?;
@@ -416,7 +416,10 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
         "the page's footer is its last line"
     );
     let hints = footer(&terminal);
-    assert!(hints.contains("↑↓/jk scroll  ← pages"), "{hints}");
+    assert!(
+        hints.contains("↑↓/jk scroll  b/space screen  ← pages"),
+        "{hints}"
+    );
     assert!(
         hints.ends_with("tab nav bar  q quit  "),
         "/ searches: {hints}"

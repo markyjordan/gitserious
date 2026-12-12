@@ -4,7 +4,7 @@
 
 Bare `gitserious` opens Home. Every page renders inside a padded shell frame
 with a two-column horizontal margin, a one-row vertical margin, and one blank
-row separating the header, body, and footer (minimum terminal size 70x23). The
+row separating the header, body, and footer (minimum terminal size 80x23). The
 nav bar is the top row: Home, Commit, Config, and Help laid out from the left
 with the active tab underlined, and the package version on the right. Home shows
 the static GITSERIOUS wordmark and its tagline. The footer is strictly one row
