@@ -1,4 +1,4 @@
-use gitserious_manpage::{ManPage, Role, layout};
+use gitserious_manpage::{ManPage, Role, layout_with_margin};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
@@ -9,7 +9,7 @@ use crate::ui::theme::theme;
 pub(super) fn page_lines(page: &ManPage, width: u16) -> Vec<Line<'static>> {
     let text = Style::new().fg(theme().text);
     let strong = text.add_modifier(Modifier::BOLD);
-    layout(page, usize::from(width))
+    layout_with_margin(page, usize::from(width), 0)
         .into_iter()
         .map(|line| {
             Line::from(
@@ -54,7 +54,7 @@ mod tests {
         let text = Style::new().fg(theme().text);
         let strong = text.add_modifier(Modifier::BOLD);
         let drawn = page_lines(&page, 40);
-        let laid_out: Vec<String> = layout(&page, 40)
+        let laid_out: Vec<String> = layout_with_margin(&page, 40, 0)
             .iter()
             .map(|line| line.iter().map(|run| run.text.as_str()).collect())
             .collect();

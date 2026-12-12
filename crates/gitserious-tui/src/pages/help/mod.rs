@@ -19,9 +19,6 @@ use pager::Pager;
 /// The labels of the digit keys that jump to a page, by page count.
 const JUMP: [&str; 9] = ["1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "1-9"];
 
-/// The widest a page wraps, however wide the frame.
-const PAGE_WIDTH: u16 = 80;
-
 /// Columns of padding on each side of the widest sidebar label.
 const SIDEBAR_PADDING: usize = 2;
 
@@ -251,8 +248,7 @@ impl HelpView {
 
         let page = self.pages.get(self.page);
         self.pager.render(frame, content, |width| {
-            page.map(|page| page_lines(page, width.min(PAGE_WIDTH)))
-                .unwrap_or_default()
+            page.map(|page| page_lines(page, width)).unwrap_or_default()
         });
     }
 }

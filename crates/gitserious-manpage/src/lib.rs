@@ -4,7 +4,7 @@ use std::fmt;
 
 mod layout;
 
-pub use layout::{Line, Role, Run, layout};
+pub use layout::{Line, Role, Run, layout, layout_with_margin};
 
 /// One Help page, a man page: the overview, or a command's documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
