@@ -955,7 +955,7 @@ impl State {
         frame.render_widget(
             Block::new()
                 .borders(Borders::LEFT)
-                .border_style(Style::new().fg(theme().dim)),
+                .border_style(Style::new().fg(theme().rule)),
             rule,
         );
         let body = content;
