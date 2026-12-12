@@ -2,16 +2,22 @@
 
 ## Unified interactive shell
 
-Bare `gitserious` opens Home. The nav bar is the top row: Home, Commit,
-Config, and Help on the left, with the active tab underlined, and the package
-version on the right. Home shows the static GITSERIOUS wordmark and its
-tagline. The footer is the bottom row, with contextual `key action` hints on
-the left and `tab nav bar  / commands  q quit` on the right; popups show
-`[key] action`. Every popup, from the palette and the quit prompt to a page's
-confirmation, shares one frame in the middle of the terminal: the Bone ground
-and text inside a double orange border. The nav bar dims while a popup is
-open. Crowded footers drop arrow hints first. Bare invocation
-without terminal streams, or with `GITSERIOUS_NO_TUI` set, prints help. Home, Library, and Help work outside a
+Bare `gitserious` opens Home. Every page renders inside a padded shell frame
+with a two-column horizontal margin, a one-row vertical margin, and one blank
+row separating the header, body, and footer (minimum terminal size 70x23). The
+nav bar is the top row: Home, Commit, Config, and Help laid out from the left
+with the active tab underlined, and the package version on the right. Home shows
+the static GITSERIOUS wordmark and its tagline. The footer is strictly one row
+on every page, editors included: an optional leftmost mode chip (`SELECT`,
+`EDIT`, or `STAGE`, leaving zero gap when absent), contextual `key action`
+hints fitted to the remaining width, and `tab nav bar  / commands  q quit` on
+the right (omitted in exclusive states so page hints use the full row). Crowded
+footers drop arrow and paging hints first, then shed hints from the right that
+do not fit. Popups show `[key] action`. Every popup, from the palette and the
+quit prompt to a page's confirmation, shares one frame in the middle of the
+terminal: the Bone ground and text inside a double orange border. The nav bar
+dims while a popup is open. Bare invocation without terminal streams, or with
+`GITSERIOUS_NO_TUI` set, prints help. Home, Library, and Help work outside a
 repository.
 
 Under the tagline, Home names the directory or repository and offers the one
@@ -62,8 +68,8 @@ to Home and back. Clicking a tab opens it.
 `gitserious config` opens the shell inside Config. The nav bar stays visible
 above the configuration Menu and its Project and Library widgets, described
 under Configuration. From the Project or Library browser, Tab and Shift+Tab
-switch sections, Esc returns to Home, and `q` quits. Every other key, including `/` and `?`, reaches the
-configuration interface. Config selections survive section visits. Library EDIT keeps focus inside Config until Ctrl+W
+switch sections, `/` opens the shared command palette, Esc returns to Home, and
+`q` quits. Every other key reaches the configuration interface. Config selections survive section visits. Library EDIT keeps focus inside Config until Ctrl+W
 saves the item or Esc discards the edit. Tab, root-row clicks, and quit cannot leave EDIT. A retained Commit review
 keeps its discard confirmation.
 
@@ -115,8 +121,8 @@ leaves the editor for the page's tree with the message kept. This staging view
 drops the repository lines for one blank row, its status row shows only the
 selected path, and Enter and `c` start nothing beside the kept message. Its
 footer leads with a STAGE badge, lists the staging keys, `↑/↓ move`, `←/→ tree`,
-`r refresh` and `ctrl+g back`, and ends with `tab nav bar  / commands  q quit`,
-wrapping to a second row when it does not fit. Ctrl+G
+`r refresh`, and `ctrl+g back`, and ends with `tab nav bar  / commands  q quit`
+on one row, shedding hints that do not fit. Ctrl+G
 returns to the same stage, field, and cursor and reads the index again, so a
 file staged in the tree shows in Review. Esc goes to Home and Tab moves on with
 the message still kept.
