@@ -20,7 +20,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
-use crate::root::InputMode;
+use crate::root::{InputMode, PaletteItem};
 use crate::theme::{
     MINIMUM_HEIGHT, MINIMUM_WIDTH, MUTED, block_title, focus_frame_style, frame_style,
     section_heading_style, selected_style, theme,
@@ -34,7 +34,6 @@ mod alert_tests;
 mod copy_tests;
 #[cfg(test)]
 mod direct_tests;
-mod home_overlay;
 #[cfg(test)]
 mod library_edit_tests;
 mod library_header;
@@ -59,7 +58,6 @@ mod taxonomies;
 mod test_support;
 #[cfg(test)]
 mod tests;
-use home_overlay::{CommandPaletteState, HomeCommand};
 use naming::sentence;
 use taxonomies::{LibraryAction, Nav, TaxonomiesView};
 
@@ -101,9 +99,8 @@ impl ConfigView {
         }
     }
 
-    /// Config's palette and its edit form take every event, and choosing where to copy or
-    /// confirming a removal takes every key. Otherwise the root's keys come first, but Config
-    /// keeps / for its own palette.
+    /// Config's edit form takes every event, and choosing where to copy or confirming a removal
+    /// takes every key. Otherwise the root's keys come first.
     pub(crate) fn input_mode(&self) -> InputMode {
         if self.modal() {
             InputMode::Exclusive
@@ -112,7 +109,7 @@ impl ConfigView {
         {
             InputMode::Browse {
                 keeps_esc: false,
-                keeps_slash: true,
+                keeps_slash: false,
             }
         } else {
             InputMode::Captured
@@ -120,7 +117,48 @@ impl ConfigView {
     }
 
     pub(crate) fn modal(&self) -> bool {
-        self.state.home_overlay.is_some() || self.state.editor_view().editing()
+        self.state.editor_view().editing()
+    }
+
+    /// Config's palette commands: the selected outline row's offers, each beside the key its
+    /// footer hint names, between the page's own commands.
+    pub(crate) fn palette_items(&self) -> Vec<PaletteItem<ConfigCommand>> {
+        self.state.palette_items()
+    }
+
+    /// Runs a palette command and routes what it asks of the root.
+    pub(crate) fn run(
+        &mut self,
+        command: ConfigCommand,
+        workspace: &dyn ConfigurationWorkspace,
+    ) -> Option<ConfigRequest> {
+        if self.state.run(command, workspace) {
+            Some(ConfigRequest::Quit)
+        } else {
+            self.state.root_request.take()
+        }
+    }
+}
+
+/// A command Config lists in the root's palette.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct ConfigCommand(Command);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Command {
+    /// Presses the key, as the footer hint beside the command names it.
+    Press(KeyEvent),
+    /// Starts a new Library taxonomy from any row, as enter does on the new taxonomy row.
+    NewTaxonomy,
+}
+
+impl ConfigCommand {
+    fn press(code: KeyCode, modifiers: KeyModifiers) -> Self {
+        Self(Command::Press(KeyEvent::new(code, modifiers)))
+    }
+
+    const fn new_taxonomy() -> Self {
+        Self(Command::NewTaxonomy)
     }
 }
 
@@ -150,6 +188,14 @@ impl Category {
         match self {
             Self::Project => "Project",
             Self::Taxonomies => "Library",
+        }
+    }
+
+    /// The digit that selects the category, its place on the rail.
+    const fn digit(self) -> char {
+        match self {
+            Self::Project => '1',
+            Self::Taxonomies => '2',
         }
     }
 
@@ -280,7 +326,6 @@ struct State {
     project_taxonomies: TaxonomiesView,
     project_section: ProjectSection,
     screen: Screen,
-    home_overlay: Option<CommandPaletteState>,
     status: Option<Notice>,
     dialog: ConfirmationDialog,
     too_small: bool,
@@ -308,7 +353,6 @@ impl State {
             project_taxonomies: TaxonomiesView::read_only(),
             project_section: ProjectSection::Commit,
             screen: Screen::Home,
-            home_overlay: None,
             status: None,
             dialog: ConfirmationDialog::default(),
             too_small: false,
@@ -485,9 +529,6 @@ impl State {
         if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Release) {
             return false;
         }
-        if self.home_overlay.is_some() {
-            return self.handle_home_overlay(event);
-        }
         if let Some(question) = self.confirmation() {
             return self.handle_confirmation_event(question.choices, &event);
         }
@@ -572,87 +613,6 @@ impl State {
         }
     }
 
-    fn handle_home_overlay(&mut self, event: Event) -> bool {
-        let Some(overlay) = self.home_overlay.take() else {
-            return false;
-        };
-        self.handle_palette_event(event, overlay)
-    }
-
-    fn handle_palette_event(&mut self, event: Event, mut palette: CommandPaletteState) -> bool {
-        match event {
-            Event::Key(key) => match key.code {
-                KeyCode::Esc => return false,
-                KeyCode::Up | KeyCode::Down => {
-                    palette.move_selection(self.category, key.code == KeyCode::Down);
-                }
-                KeyCode::Backspace => {
-                    let mut query = palette.query.clone();
-                    query.pop();
-                    palette.set_query(query);
-                }
-                KeyCode::Enter => {
-                    if let Some(command) = palette.selected_command(self.category) {
-                        self.status = None;
-                        return self.dispatch_home_command(command);
-                    }
-                }
-                KeyCode::Char(character)
-                    if key.modifiers.is_empty() || key.modifiers == KeyModifiers::SHIFT =>
-                {
-                    let mut query = palette.query.clone();
-                    query.push(character);
-                    palette.set_query(query);
-                }
-                _ => {}
-            },
-            Event::Paste(text) => {
-                let mut query = palette.query.clone();
-                query.extend(text.chars().filter(|character| !character.is_control()));
-                palette.set_query(query);
-            }
-            Event::Mouse(mouse) if mouse.kind == MouseEventKind::Down(MouseButton::Left) => {
-                if contains(palette.list_area, mouse.column, mouse.row) {
-                    let index = palette.list_offset
-                        + usize::from(mouse.row.saturating_sub(palette.list_area.y));
-                    let count = palette.visible(self.category).len();
-                    if index < count {
-                        palette.selected = index;
-                    }
-                } else {
-                    return false;
-                }
-            }
-            _ => {}
-        }
-        self.home_overlay = Some(palette);
-        false
-    }
-
-    fn dispatch_home_command(&mut self, command: HomeCommand) -> bool {
-        match command {
-            HomeCommand::Initialize => {
-                if self.empty_project_overview() {
-                    self.root_request = Some(ConfigRequest::Initialize);
-                }
-            }
-            HomeCommand::New => {
-                self.request_global_action(PendingAction::Library(LibraryAction::Create));
-            }
-            HomeCommand::Edit => {
-                self.request_global_action(PendingAction::Library(LibraryAction::Edit));
-            }
-            HomeCommand::Fork => {
-                self.request_global_action(PendingAction::Library(LibraryAction::Fork));
-            }
-            HomeCommand::Delete => self.request_global_action(PendingAction::Delete),
-            HomeCommand::SwitchTab => self.category = self.category.next(),
-            // The root confirms a retained commit review before it quits.
-            HomeCommand::Quit => return true,
-        }
-        false
-    }
-
     fn home_key(&mut self, key: KeyEvent, workspace: &dyn ConfigurationWorkspace) -> bool {
         if self.empty_project_overview()
             && matches!(key.code, KeyCode::Enter | KeyCode::Char('i'))
@@ -709,13 +669,6 @@ impl State {
             }
         }
         match key.code {
-            KeyCode::Char('/') if key.modifiers.is_empty() => {
-                self.home_overlay = Some(CommandPaletteState {
-                    project_preview: Some(!self.empty_project_overview()),
-                    row_commands: self.row_commands(),
-                    ..CommandPaletteState::default()
-                });
-            }
             KeyCode::Char(digit @ ('1' | '2')) if key.modifiers.is_empty() => {
                 let category = if digit == '1' {
                     Category::Project
@@ -766,25 +719,42 @@ impl State {
         false
     }
 
-    /// The palette's row commands the selected Library row offers, as its letter keys do.
-    fn row_commands(&self) -> Vec<HomeCommand> {
-        let Some(library) = self.library() else {
-            return Vec::new();
-        };
-        [HomeCommand::Edit, HomeCommand::Fork, HomeCommand::Delete]
-            .into_iter()
-            .filter(|command| {
-                let letter = match command {
-                    HomeCommand::Edit => 'e',
-                    HomeCommand::Fork => 'f',
-                    _ => 'd',
-                };
-                matches!(
-                    self.taxonomies.letter(letter, library),
-                    Nav::Act(_) | Nav::Delete
+    /// Runs a palette command. An offer does what its key does with the content focused.
+    fn run(&mut self, command: ConfigCommand, workspace: &dyn ConfigurationWorkspace) -> bool {
+        match command.0 {
+            Command::Press(key) => {
+                self.home_focus = HomeFocus::Content;
+                self.handle_event(Event::Key(key), workspace)
+            }
+            Command::NewTaxonomy => {
+                self.request_global_action(PendingAction::Library(LibraryAction::Create));
+                false
+            }
+        }
+    }
+
+    /// The palette's commands: initializing an empty project, the outline's, then switching
+    /// to the other category. Each offer sits beside its footer key.
+    fn palette_items(&self) -> Vec<PaletteItem<ConfigCommand>> {
+        let mut items = Vec::new();
+        if self.empty_project_overview() {
+            items.push(
+                PaletteItem::new(
+                    "Initialize project",
+                    ConfigCommand::press(KeyCode::Enter, KeyModifiers::NONE),
                 )
-            })
-            .collect()
+                .with_key("enter"),
+            );
+        }
+        if self.editor().is_some() {
+            items.extend(self.editor_view().palette_items(self.editor_draft()));
+        }
+        let other = self.category.next();
+        items.push(PaletteItem::new(
+            format!("Switch to {}", other.label()),
+            ConfigCommand::press(KeyCode::Char(other.digit()), KeyModifiers::NONE),
+        ));
+        items
     }
 
     /// Removes `node` after its dialog confirmed it and lands on its neighbor.
@@ -884,7 +854,7 @@ impl State {
             Block::default().style(Style::default().bg(theme().ground).fg(theme().text)),
             frame.area(),
         );
-        let modal = self.home_overlay.is_some() || self.editor_view().editing();
+        let modal = self.editor_view().editing();
         crate::ui::chrome::frame::draw(
             frame,
             ["Home", "Commit", "Config", "Help"],
@@ -950,11 +920,7 @@ impl State {
                 self.render_project(frame, body);
             }
         }
-        if let Some(overlay) = &mut self.home_overlay {
-            overlay.render(frame, self.category);
-        } else {
-            self.render_notice(frame, body);
-        }
+        self.render_notice(frame, body);
         if self.editor_view().editing() {
             frame.buffer_mut().set_style(rail, MUTED);
             frame.buffer_mut().set_style(rule, MUTED);

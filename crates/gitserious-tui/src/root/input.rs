@@ -69,7 +69,11 @@ impl Root {
             }
             Action::Commit(CommitRequest::EditPolicy) => Some(SessionEffect::EditPolicy),
             Action::Copy(text) => Some(SessionEffect::Copy(text)),
-            Action::Select(_) | Action::Home(_) | Action::Commit(_) | Action::Initialize => None,
+            Action::Select(_)
+            | Action::Home(_)
+            | Action::Commit(_)
+            | Action::Config(_)
+            | Action::Initialize => None,
         }
     }
 
@@ -193,7 +197,17 @@ impl Root {
     }
 
     fn config_event(&mut self, event: Event, capabilities: Capabilities<'_>) -> Option<Action> {
-        match self.config.handle_event(event, capabilities.config) {
+        let request = self.config.handle_event(event, capabilities.config);
+        self.config_request(request, capabilities)
+    }
+
+    /// Does what Config asked of the root after an event or a palette command.
+    pub(super) fn config_request(
+        &mut self,
+        request: Option<ConfigRequest>,
+        capabilities: Capabilities<'_>,
+    ) -> Option<Action> {
+        match request {
             Some(ConfigRequest::Quit) => return self.execute(Action::Quit, capabilities),
             Some(ConfigRequest::Initialize) => {
                 self.home.refresh(capabilities.project);

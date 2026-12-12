@@ -1,15 +1,18 @@
 use ratatui::Frame;
 use ratatui::crossterm::event::{Event, KeyCode, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::text::Line;
 use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph};
 
 use super::{Action, Root, Section};
 use crate::theme::{block_title, command_hints, navigation_key_style};
 
-/// One command the palette lists: what it reads and what choosing it does.
+/// One command the palette lists: what it reads, the key the page's footer hints for the same
+/// action, if any, and what choosing it does.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct PaletteItem<A> {
     pub(crate) label: String,
+    pub(crate) key: Option<&'static str>,
     pub(crate) action: A,
 }
 
@@ -17,7 +20,16 @@ impl<A> PaletteItem<A> {
     pub(crate) fn new(label: impl Into<String>, action: A) -> Self {
         Self {
             label: label.into(),
+            key: None,
             action,
+        }
+    }
+
+    /// The item, listed beside `key`, the footer's key for the same action.
+    pub(crate) fn with_key(self, key: &'static str) -> Self {
+        Self {
+            key: Some(key),
+            ..self
         }
     }
 
@@ -25,6 +37,7 @@ impl<A> PaletteItem<A> {
     fn map<B>(self, wrap: impl FnOnce(A) -> B) -> PaletteItem<B> {
         PaletteItem {
             label: self.label,
+            key: self.key,
             action: wrap(self.action),
         }
     }
@@ -39,21 +52,26 @@ impl Root {
                 PaletteItem::new(format!("Open {}", section.label()), Action::Select(section))
             })
             .collect();
-        if self.section == Section::Home {
-            items.extend(
+        match self.section {
+            Section::Home => items.extend(
                 self.home
                     .palette_items()
                     .into_iter()
                     .map(|item| item.map(Action::Home)),
-            );
-        }
-        if self.section == Section::Commit {
-            items.extend(
+            ),
+            Section::Commit => items.extend(
                 self.commit
                     .palette_items()
                     .into_iter()
                     .map(|item| item.map(Action::Commit)),
-            );
+            ),
+            Section::Config => items.extend(
+                self.config
+                    .palette_items()
+                    .into_iter()
+                    .map(|item| item.map(Action::Config)),
+            ),
+            Section::Help => {}
         }
         items.push(PaletteItem::new("Quit", Action::Quit));
         items
@@ -137,7 +155,15 @@ impl Palette {
         let rows: Vec<_> = self
             .matching(items)
             .into_iter()
-            .map(|item| ListItem::new(item.label))
+            .map(|item| {
+                let Some(key) = item.key else {
+                    return ListItem::new(item.label);
+                };
+                let gap = usize::from(list.width).saturating_sub(
+                    Line::from(item.label.as_str()).width() + Line::from(key).width(),
+                );
+                ListItem::new(format!("{}{}{key}", item.label, " ".repeat(gap)))
+            })
             .collect();
         self.selected = self.selected.min(rows.len().saturating_sub(1));
         self.list

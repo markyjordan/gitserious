@@ -217,18 +217,20 @@ narrow rows drop the count before the version.
 Built-in taxonomies show their origin in the outline and read-only status in
 the Inspector. `f` forks a taxonomy, `e` opens EDIT, and `d` asks for
 deletion confirmation. Enter on the `+ new taxonomy` row or the palette's
-create taxonomy command creates one. Expanded custom taxonomies and types include
+New taxonomy command creates one. Expanded custom taxonomies and types include
 add rows for types and properties. A custom property's `c` opens a picker for
 copying it to other types in the same taxonomy. Alt+Up and Alt+Down reorder a
 type or property. Browsing footers lead with `←/→ focus`, `↑/↓ move`, then
 the selected row’s Enter action and other actions. A row takes only the
-action keys its footer shows; any other action key does nothing. The `/`
-palette lists create taxonomy and only the row actions the selected row offers.
+action keys its footer shows; any other action key does nothing. `/` opens
+the palette every page shares. On Config it lists New taxonomy, each action
+the selected row offers beside the key its footer shows, and the switch to
+the other Menu entry. Each runs as its key does.
 
 Config pop-ups use the Bone ground and text, a double orange border, and
 plain orange key hints with dim labels. Clickable confirmation actions use
-orange chips with dark text and bold keys. Copy and command selections use a
-bone cursor bar.
+orange chips with dark text and bold keys. Copy selections use a bone cursor
+bar.
 
 Policy words use coral for required, orange for conditional, sage for
 recommended, and dim bone for optional. The selected outline row keeps its

@@ -162,12 +162,11 @@ fn each_palette_command_does_what_its_label_says() -> Result<(), Box<dyn std::er
     assert!(!palette(&root).contains(&"View last Git result".to_owned()));
     assert!(root.commit.has_pending_review());
 
-    // Config answers `/` with its own palette, so it is opened last.
     for section in [
         Section::Home,
         Section::Help,
-        Section::Commit,
         Section::Config,
+        Section::Commit,
     ] {
         assert_eq!(
             run(&mut root, &Ready, &format!("Open {}", section.label())),
@@ -878,7 +877,7 @@ impl CommitWorkspace for Team {
 }
 
 #[test]
-fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_editing()
+fn config_browses_with_the_root_keys_takes_every_key_while_confirming_and_every_event_while_editing()
 -> Result<(), Box<dyn std::error::Error>> {
     let home = || new_root(InitialPage::Config, of(&Team), Vec::new());
     let confirming = || {
@@ -903,7 +902,7 @@ fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_edi
         home().config.input_mode(),
         InputMode::Browse {
             keeps_esc: false,
-            keeps_slash: true
+            keeps_slash: false
         }
     );
     assert_eq!(confirming().config.input_mode(), InputMode::Captured);
@@ -923,10 +922,10 @@ fn config_keeps_slash_takes_every_key_while_confirming_and_every_event_while_edi
         press(&home, key(KeyCode::Char('q')))?,
         (Some(Action::Quit), Section::Config, false)
     );
-    let mut root = home();
-    assert_eq!(root.handle_event(key(KeyCode::Char('/')), of(&Team)), None);
-    assert!(root.overlay.is_none(), "the root's palette stayed shut");
-    assert!(root.config.modal(), "Config opened its own palette");
+    assert_eq!(
+        press(&home, key(KeyCode::Char('/')))?,
+        (None, Section::Config, true)
+    );
 
     for code in [
         KeyCode::Tab,

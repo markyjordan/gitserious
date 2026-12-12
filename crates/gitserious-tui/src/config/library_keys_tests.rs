@@ -2,6 +2,7 @@ use crate::config::library_lookup::LibraryLookup;
 
 use super::test_support::{Workspace, footer_row, team};
 use super::*;
+use crate::ui::chrome::frame::Hint;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -122,6 +123,70 @@ fn every_library_row_takes_exactly_the_action_keys_its_footer_hints() -> Result 
                 footer.contains("alt+↑/↓ reorder"),
                 "alt+↑/↓ on {row:?}: {footer}"
             );
+            rows += 1;
+        }
+        assert!(rows > 10, "only {rows} rows");
+    }
+    Ok(())
+}
+
+/// The key event a footer or palette key names.
+fn pressed(key: &str) -> Result<KeyEvent> {
+    let (code, modifiers) = match key {
+        "enter" => (KeyCode::Enter, KeyModifiers::NONE),
+        "alt+↑" => (KeyCode::Up, KeyModifiers::ALT),
+        "alt+↓" => (KeyCode::Down, KeyModifiers::ALT),
+        letter => (
+            KeyCode::Char(letter.chars().next().ok_or("an empty key")?),
+            KeyModifiers::NONE,
+        ),
+    };
+    Ok(KeyEvent::new(code, modifiers))
+}
+
+/// The keys of the row's offers the footer hints, with reorder's split into its two moves.
+fn offered_keys(hints: &[Hint]) -> Vec<&'static str> {
+    hints
+        .iter()
+        .filter(|hint| !matches!(hint.key, "←/→" | "↑/↓"))
+        .flat_map(|hint| match hint.key {
+            "alt+↑/↓" => vec!["alt+↑", "alt+↓"],
+            key => vec![key],
+        })
+        .collect()
+}
+
+#[test]
+fn every_library_rows_palette_lists_its_offers_under_their_keys_and_runs_them_as_keys() -> Result {
+    for paths in OPENINGS {
+        let mut rows = 0;
+        while let Some((_, state)) = on_row(paths, rows)? {
+            let row = state.taxonomies.observe(state.library()).cursor_path;
+            let footer = state.taxonomies.footer_state(state.library(), 400);
+            let items = state.palette_items();
+            assert_eq!(
+                items.iter().filter_map(|item| item.key).collect::<Vec<_>>(),
+                offered_keys(&footer.page_hints),
+                "{row:?}"
+            );
+            for item in items {
+                let Some(key) = item.key else {
+                    continue;
+                };
+                let (Some((by_palette, mut ran)), Some((by_key, mut pressed_state))) =
+                    (on_row(paths, rows)?, on_row(paths, rows)?)
+                else {
+                    return Err("the row moved".into());
+                };
+                ran.run(item.action, &by_palette);
+                pressed_state.handle_event(Event::Key(pressed(key)?), &by_key);
+                assert_eq!(
+                    trace(&ran),
+                    trace(&pressed_state),
+                    "{} on {row:?}",
+                    item.label
+                );
+            }
             rows += 1;
         }
         assert!(rows > 10, "only {rows} rows");

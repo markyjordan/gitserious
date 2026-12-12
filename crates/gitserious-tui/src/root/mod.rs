@@ -13,7 +13,7 @@ use gitserious_app::{
 use gitserious_manpage::ManPage;
 
 use crate::commit::{CommitRequest, CommitView};
-use crate::config::ConfigView;
+use crate::config::{ConfigCommand, ConfigView};
 use crate::help::HelpView;
 use crate::home::{HomeRequest, HomeView};
 use crate::host::HostContext;
@@ -60,6 +60,7 @@ enum Action {
     Select(Section),
     Home(HomeRequest),
     Commit(CommitRequest),
+    Config(ConfigCommand),
     Initialize,
     Copy(String),
     Quit,
@@ -167,6 +168,10 @@ impl Root {
                 let handed_back = self.commit.run(request, capabilities.commit);
                 self.commit.observe(&capabilities.project.overview());
                 return handed_back.map(Action::Commit);
+            }
+            Action::Config(command) => {
+                let request = self.config.run(command, capabilities.config);
+                return self.config_request(request, capabilities);
             }
             Action::Copy(text) => return Some(Action::Copy(text)),
             Action::Quit => {

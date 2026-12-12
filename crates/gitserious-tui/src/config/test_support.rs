@@ -88,13 +88,33 @@ pub(super) fn key(code: KeyCode) -> Event {
 
 /// Creates a taxonomy through the palette, which leaves the outline cursor where it was.
 pub(super) fn create_taxonomy(state: &mut State, workspace: &dyn ConfigurationWorkspace) {
-    for event in [
-        key(KeyCode::Char('/')),
-        Event::Paste("create taxonomy".into()),
-        key(KeyCode::Enter),
-    ] {
-        assert!(!state.handle_event(event, workspace));
-    }
+    assert!(!run_palette(state, workspace, "New taxonomy"));
+}
+
+/// Runs the palette command labelled `label`, which the palette must list.
+pub(super) fn run_palette(
+    state: &mut State,
+    workspace: &dyn ConfigurationWorkspace,
+    label: &str,
+) -> bool {
+    let item = state
+        .palette_items()
+        .into_iter()
+        .find(|item| item.label == label);
+    assert!(item.is_some(), "the palette lists {label}");
+    item.is_some_and(|item| state.run(item.action, workspace))
+}
+
+/// The labels of the palette's commands, each with the key it lists, as `label [key]`.
+pub(super) fn palette_labels(state: &State) -> Vec<String> {
+    state
+        .palette_items()
+        .into_iter()
+        .map(|item| match item.key {
+            Some(key) => format!("{} [{key}]", item.label),
+            None => item.label,
+        })
+        .collect()
 }
 
 /// The row the shell frame draws for `state` across `width` columns.

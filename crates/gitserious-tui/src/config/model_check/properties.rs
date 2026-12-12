@@ -430,7 +430,7 @@ fn saved_eligibility_badges(
     let Some(after) = after else {
         return Ok(());
     };
-    if !matches!(after.screen, Screen::Home) || after.overlay.is_some() || after.too_small {
+    if !matches!(after.screen, Screen::Home) || after.too_small {
         return Ok(());
     }
     let Some(library) = after.library() else {
