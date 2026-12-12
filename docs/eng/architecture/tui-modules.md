@@ -13,7 +13,7 @@ gitserious (composition root)
 RatatuiInteractiveUi            driver/mod.rs
     |
     v
-Root                            root/
+Root                            shell/
     |
     +--- HomeView   ---> ProjectWorkspace
     +--- CommitView ---> CommitWorkspace
@@ -34,7 +34,7 @@ crates/gitserious-tui/src/
 │   ├── clipboard.rs
 │   ├── host.rs
 │   └── clock.rs
-├── root/
+├── shell/
 │   ├── mod.rs
 │   ├── navigation.rs
 │   ├── input.rs
@@ -83,19 +83,19 @@ crates/gitserious-tui/src/
         └── work_tree.rs
 ```
 
-`lib.rs` exports `RatatuiInteractiveUi` from `driver`, and `Capabilities` and `InitialPage` from `root`. The TUI takes the CLI's pages as `gitserious_manpage::ManPage` values, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
+`lib.rs` exports `RatatuiInteractiveUi` from `driver`, and `Capabilities` and `InitialPage` from `shell`. The TUI takes the CLI's pages as `gitserious_manpage::ManPage` values, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
 
 ## Ownership
 
 | Module | Owns | Does not own |
 |---|---|---|
 | [`driver/mod.rs`](../../../crates/gitserious-tui/src/driver/mod.rs) | `RatatuiInteractiveUi`, the event loop, and handing the Help pages to `Root` once. It runs each `SessionEffect` `Root` returns (submit, edit policy, copy, or quit), lends the terminal to Git for a submit or a policy edit, and hands Git's answer back to `Root`. Its interactive-terminal check is a backup for library callers. | Application services, which the executable builds. Whether to open the TUI, which the executable decides. Root's actions and page state. |
-| [`root/mod.rs`](../../../crates/gitserious-tui/src/root/mod.rs) | `Root`'s state, `Capabilities`, `InitialPage`, page entry, and `execute`, which carries out every root action and page request | Page workflows |
-| [`root/navigation.rs`](../../../crates/gitserious-tui/src/root/navigation.rs) | `Section`, page order and wraparound, and which tab a click hits, from where the header last drew each tab | Entering a page |
-| [`root/input.rs`](../../../crates/gitserious-tui/src/root/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. Home's editor and Help's pager take the keys they capture before the root's keys. | Any page's keys |
-| [`root/overlay.rs`](../../../crates/gitserious-tui/src/root/overlay.rs) | The overlay host: the palette and the quit confirmation, and one frame for every popup, a page's first and the root's over it, with whether one holds the keyboard | What a page's popup shows and which keys it takes |
-| [`root/palette.rs`](../../../crates/gitserious-tui/src/root/palette.rs) | `PaletteItem`, the palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
-| [`root/render.rs`](../../../crates/gitserious-tui/src/root/render.rs) | The background, the too-small message, every page drawn through `frame::draw` with the page's footer state (with the editor's SELECT or EDIT badge while Commit's editor is open, and STAGE while Commit's tree holds a kept message) or the quit prompt's choices, the header dimmed while a popup holds the keyboard, and the overlay host on top | Any page's drawing |
+| [`shell/mod.rs`](../../../crates/gitserious-tui/src/shell/mod.rs) | `Root`'s state, `Capabilities`, `InitialPage`, page entry, and `execute`, which carries out every root action and page request | Page workflows |
+| [`shell/navigation.rs`](../../../crates/gitserious-tui/src/shell/navigation.rs) | `Section`, page order and wraparound, and which tab a click hits, from where the header last drew each tab | Entering a page |
+| [`shell/input.rs`](../../../crates/gitserious-tui/src/shell/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. Home's editor and Help's pager take the keys they capture before the root's keys. | Any page's keys |
+| [`shell/overlay.rs`](../../../crates/gitserious-tui/src/shell/overlay.rs) | The overlay host: the palette and the quit confirmation, and one frame for every popup, a page's first and the root's over it, with whether one holds the keyboard | What a page's popup shows and which keys it takes |
+| [`shell/palette.rs`](../../../crates/gitserious-tui/src/shell/palette.rs) | `PaletteItem`, the palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
+| [`shell/render.rs`](../../../crates/gitserious-tui/src/shell/render.rs) | The background, the too-small message, every page drawn through `frame::draw` with the page's footer state (with the editor's SELECT or EDIT badge while Commit's editor is open, and STAGE while Commit's tree holds a kept message) or the quit prompt's choices, the header dimmed while a popup holds the keyboard, and the overlay host on top | Any page's drawing |
 | [`pages/home/`](../../../crates/gitserious-tui/src/pages/home/mod.rs) | The project overview, the initialization editor, which keys the editor captures, Enter's step, and Home's palette command | Reloading Config |
 | [`pages/commit/`](../../../crates/gitserious-tui/src/pages/commit/mod.rs) | `CommitView`: the repository summary and status line, the page's keys and hints, the Git result view, palette commands, the in-page editor, the message kept while the tree stages, and failed-review retention | Suspending the terminal for submission, which the adapter starts. The tree's rows |
 | `pages/commit/status_tree/` | `StatusTree`: staged, unstaged, and untracked rows grouped by directory, which directories are closed, the selection, Up, Down, Left, and Right, clicks against the rows last drawn, and drawing the panel: the worktree and branch header, the rule, and the rows with a blank line between groups | The snapshot, which the page passes in |
@@ -166,7 +166,7 @@ The root owns three reactions that span pages.
 
 ## Visibility
 
-`root/` reads no field of any page and matches no page key code. It calls page methods and maps page requests. `CommitView`'s `snapshot`, `blocker`, and `notice` are private, and root tests read them through test-only accessors. `HomeAction` stays crate-visible for one root test, and no production code outside `home/` names it.
+`shell/` reads no field of any page and matches no page key code. It calls page methods and maps page requests. `CommitView`'s `snapshot`, `blocker`, and `notice` are private, and shell tests read them through test-only accessors. `HomeAction` stays crate-visible for one shell test, and no production code outside `pages/home/` names it.
 
 ## Theme preferences
 

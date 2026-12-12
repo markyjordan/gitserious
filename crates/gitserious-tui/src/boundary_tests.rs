@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 const PAGES: [&str; 5] = [
-    "root",
+    "shell",
     "pages/home",
     "pages/commit",
     "pages/config",
@@ -70,7 +70,7 @@ fn no_page_reaches_the_terminal_runtime_the_environment_or_the_clock()
     assert!(
         !files
             .iter()
-            .any(|file| file.starts_with(source.join("root/tests"))),
+            .any(|file| file.starts_with(source.join("shell/tests"))),
         "{files:?}"
     );
     for (file, production) in &found {

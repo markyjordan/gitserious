@@ -3,7 +3,7 @@ use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
 use super::outline::{self, Row};
 use crate::pages::config::ConfigCommand;
-use crate::root::PaletteItem;
+use crate::shell::PaletteItem;
 use crate::ui::chrome::frame::Hint;
 
 /// What the selected NAV row lets the user do, in footer order. The footer hints each offer.

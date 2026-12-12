@@ -21,7 +21,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::naming::{problem_sentence, refusal_sentence, single_line};
 use super::{ConfigCommand, contains};
-use crate::root::PaletteItem;
+use crate::shell::PaletteItem;
 use crate::ui::chrome::frame::{Count, FooterBadge, FooterState, Hint, ROOT_HINTS};
 use crate::ui::theme::{MUTED, theme};
 use offers::Offer;
