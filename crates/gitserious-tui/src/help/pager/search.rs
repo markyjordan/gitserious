@@ -3,7 +3,7 @@ use std::ops::Range;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// A match: its line from the top, then the columns of the cells it covers.
 pub(super) type Match = (usize, Range<u16>);

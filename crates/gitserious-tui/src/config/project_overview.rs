@@ -6,7 +6,7 @@ use ratatui::widgets::Paragraph;
 
 use super::content_padding;
 use crate::shared::paths::{home_relative, keep_end};
-use crate::theme::{popup_selected_style, theme};
+use crate::ui::theme::{popup_selected_style, theme};
 use gitserious_app::ProjectSnapshot;
 
 /// The project identity and its missing configuration, without framed settings panels.

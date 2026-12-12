@@ -7,7 +7,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::widgets::{Block, Paragraph};
 
-use crate::theme::{popup_selected_style, theme};
+use crate::ui::theme::{popup_selected_style, theme};
 
 /// Columns between the panel's edge and its text.
 pub(crate) const INSET: u16 = 2;

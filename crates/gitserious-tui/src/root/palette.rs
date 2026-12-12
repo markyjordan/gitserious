@@ -5,7 +5,7 @@ use ratatui::text::Line;
 use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph};
 
 use super::{Action, Root, Section};
-use crate::theme::{block_title, command_hints, navigation_key_style};
+use crate::ui::theme::{block_title, command_hints, navigation_key_style};
 
 /// One command the palette lists: what it reads, the key the page's footer hints for the same
 /// action, if any, and what choosing it does.

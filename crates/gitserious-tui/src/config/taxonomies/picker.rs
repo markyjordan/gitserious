@@ -1,4 +1,4 @@
-use crate::theme::{popup_heading_style, popup_hints, popup_selected_style};
+use crate::ui::theme::{popup_heading_style, popup_hints, popup_selected_style};
 use std::collections::BTreeSet;
 
 use gitserious_app::{LibraryDraft, NodeId, NodeRef};

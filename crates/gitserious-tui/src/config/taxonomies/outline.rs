@@ -8,7 +8,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::{Chip, Chips, DIM, fit, panes, policy_style};
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 pub(super) const ADD_TYPE: &str = "+ add type";
 pub(super) const ADD_PROPERTY: &str = "+ add property";

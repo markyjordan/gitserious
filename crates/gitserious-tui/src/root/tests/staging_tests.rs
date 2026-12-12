@@ -355,7 +355,7 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
         let cell = &terminal.backend().buffer()[(3, status)];
         assert_eq!(
             (cell.symbol(), cell.fg),
-            (&path[..1], crate::theme::theme().dim),
+            (&path[..1], crate::ui::theme::theme().dim),
             "the status row shows the cursor's path in dim"
         );
     }

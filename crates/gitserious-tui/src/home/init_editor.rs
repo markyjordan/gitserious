@@ -11,8 +11,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::theme::theme;
 use crate::ui::chrome::frame::Hint;
+use crate::ui::theme::theme;
 
 /// The narrowest pane that still fits a taxonomy row or a preview line.
 const MINIMUM_PANE_WIDTH: u16 = 44;

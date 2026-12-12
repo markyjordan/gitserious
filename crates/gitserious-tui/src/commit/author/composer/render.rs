@@ -9,7 +9,7 @@ use unicode_width::UnicodeWidthStr;
 
 use super::layout::{self, ComposerLayout, char_width};
 use super::{FieldMarker, MessageComposer, MessageFieldId};
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// Columns left of a field's text: the focus bar, the marker, and a space.
 const GUTTER: u16 = 3;

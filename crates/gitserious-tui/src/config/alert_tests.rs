@@ -26,8 +26,12 @@ fn rows(state: &mut State, height: u16) -> TestResult<Vec<String>> {
             Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(frame.area());
         state.render_at(frame, body);
         if let Some(size) = state.modal_size() {
-            let inner =
-                crate::ui::layout::popup(frame, frame.area(), size, crate::theme::popup_block());
+            let inner = crate::ui::layout::popup(
+                frame,
+                frame.area(),
+                size,
+                crate::ui::theme::popup_block(),
+            );
             state.render_modal(frame, inner);
         }
     })?;

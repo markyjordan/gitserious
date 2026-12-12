@@ -15,7 +15,7 @@ use ratatui::style::{Color, Modifier};
 use ratatui::text::Line;
 use ratatui::{Frame, Terminal};
 
-use crate::theme::{ACCENT, JET_BLACK, theme};
+use crate::ui::theme::{ACCENT, JET_BLACK, theme};
 
 use super::composer::MessageFieldId;
 use super::render::render_framed;

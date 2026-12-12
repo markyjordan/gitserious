@@ -15,7 +15,7 @@ use super::diagnostics::{check, check_reaches, labels};
 use super::seeds::{Alphabet, Seed, Start, StartMode};
 use super::snapshot::{Snapshot, at_outline, editing, selects};
 use crate::config::State;
-use crate::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH};
+use crate::ui::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH};
 
 const fn press(code: KeyCode, modifiers: KeyModifiers) -> Event {
     Event::Key(KeyEvent::new(code, modifiers))

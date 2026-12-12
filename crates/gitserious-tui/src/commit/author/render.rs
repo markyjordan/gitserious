@@ -10,9 +10,9 @@ use super::review;
 use super::state::{AuthoringSession, ConfirmationAction, Stage};
 use super::type_picker;
 use crate::shared::components::confirmation_dialog::{Confirmation, DISCARD};
-use crate::theme::{JET_BLACK, section_heading_style};
 use crate::ui::chrome::frame::Hint;
 use crate::ui::layout::centered_rect;
+use crate::ui::theme::{JET_BLACK, section_heading_style};
 
 const MINIMUM_WIDTH: u16 = 60;
 const MINIMUM_HEIGHT: u16 = 16;
@@ -75,7 +75,7 @@ pub(super) fn render_framed(
             frame,
             frame.area(),
             crate::shared::components::confirmation_dialog::ConfirmationDialog::SIZE,
-            crate::theme::popup_block(),
+            crate::ui::theme::popup_block(),
         );
         render_confirmation(frame, inner, session);
     }

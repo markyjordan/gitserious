@@ -7,7 +7,7 @@ use ratatui::widgets::Paragraph;
 use super::{PanelHeader, RowKind, StatusTree, TreeRow};
 use crate::commit::author::components::selection_panel::{SelectionPanel, rule, visible_offset};
 use crate::shared::paths::keep_end;
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 const HEADER_GAP: usize = 2;
 

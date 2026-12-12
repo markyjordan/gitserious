@@ -10,7 +10,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::super::hanging_wrap;
 use super::{BAND, Chips, DIM, KEY_STYLE, fit, panes, policy_style};
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// Labels and the values beside them start in these columns.
 const LABEL_WIDTH: usize = 13;

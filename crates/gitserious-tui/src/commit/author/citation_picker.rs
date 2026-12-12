@@ -10,7 +10,7 @@ use ratatui::widgets::{Clear, Paragraph};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use super::components::selection_panel::{INSET, SelectionPanel, tab_style, visible_offset};
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// The panel's rows besides the list: padding above and below, the source row,
 /// the query row, and a blank row on each side of the list.

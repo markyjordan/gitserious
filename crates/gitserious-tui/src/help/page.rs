@@ -2,7 +2,7 @@ use gitserious_manpage::{ManPage, Role, layout};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// The page laid out as a man page `width` columns wide: headings and terms bold, and
 /// everything else in the text color.

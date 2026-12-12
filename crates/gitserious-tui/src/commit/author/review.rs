@@ -6,7 +6,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use super::render::inset_horizontally;
 use super::state::AuthoringSession;
-use crate::theme::{popup_selected_style, theme};
+use crate::ui::theme::{popup_selected_style, theme};
 
 /// The message without its provenance trailers, then the highlighted `target` row
 /// that enter commits, then why Git would refuse it, then any recommendations the message

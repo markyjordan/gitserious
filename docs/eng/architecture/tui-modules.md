@@ -73,11 +73,11 @@ crates/gitserious-tui/src/
 ├── shared/
 │   └── components/
 │       └── confirmation_dialog.rs
-├── ui/
-│   ├── layout.rs
-│   └── chrome/
-│       └── frame.rs
-└── theme.rs
+└── ui/
+    ├── theme.rs
+    ├── layout.rs
+    └── chrome/
+        └── frame.rs
 ```
 
 `lib.rs` exports `RatatuiInteractiveUi` from `driver`, and `Capabilities` and `InitialPage` from `root`. The TUI takes the CLI's pages as `gitserious_manpage::ManPage` values, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
@@ -113,7 +113,7 @@ crates/gitserious-tui/src/
 | [`driver/terminal.rs`](../../../crates/gitserious-tui/src/driver/terminal.rs) | Terminal setup, restoration, and suspension | The event loop |
 | [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors: `centered_rect`, and `popup`, which clears a centered popup, draws the caller's frame around it, and returns the area inside | What a popup shows, and its frame's colors |
 | [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | `draw`, which lays a page out inside a margin of two columns and one row: the header, the body the page draws, and the footer it returns, one blank row apart. The header row, a tab per page laid out from the left and the version on the right, returning where each tab landed. `Hint`, `FooterBadge`, `FooterState`, and `Count`, and the one-row footer: an editor's chip, then the page's hints that fit, dropping paging and arrow keys first, and the root's hints and the edited field's count on the right. A dimmed header while a popup holds the keyboard, and `normalize_background`, which paints cells left on the terminal's own background jet black | Which keys a page offers, which each page decides |
-| [`theme.rs`](../../../crates/gitserious-tui/src/theme.rs) | Colors, styles such as the badges and the muted style for navigation behind a focused field, and the minimum size. Nothing that draws | Theme preferences |
+| [`ui/theme.rs`](../../../crates/gitserious-tui/src/ui/theme.rs) | Colors, styles such as the badges and the muted style for navigation behind a focused field, and the minimum size. Nothing that draws | Theme preferences |
 
 ## Naming
 
@@ -167,4 +167,4 @@ The root owns three reactions that span pages.
 
 ## Theme preferences
 
-`theme.rs` stays at the crate root, because every page draws with it. Theme preferences would belong to Config, kept separate from the drawing rules in `theme.rs`. This refactor does not decide how.
+`ui/theme.rs` holds the drawing tokens that every page shares. Theme preferences would belong to Config, kept separate from the drawing rules in `ui/theme.rs`. This refactor does not decide how.

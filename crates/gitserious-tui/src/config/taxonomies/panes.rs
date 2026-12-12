@@ -5,7 +5,7 @@ use ratatui::text::Span;
 use ratatui::widgets::{Block, Borders, Paragraph};
 
 use super::super::content_padding;
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// Side-by-side panes need both room for two columns and a wide terminal shape.
 const SIDE_BY_SIDE_WIDTH: u16 = 100;

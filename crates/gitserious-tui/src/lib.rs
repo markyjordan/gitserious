@@ -20,7 +20,6 @@ mod help;
 mod home;
 mod root;
 mod shared;
-mod theme;
 mod ui;
 
 pub use driver::RatatuiInteractiveUi;
