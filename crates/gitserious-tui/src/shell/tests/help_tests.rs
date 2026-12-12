@@ -250,7 +250,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
     let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
     assert_eq!(
         (buffer[(x, y)].fg, buffer[(x, y)].bg),
-        (theme().dim, theme().ground)
+        (theme().dim, theme().band)
     );
     assert!(
         footer(&terminal).starts_with("  → read  ↑↓ pages  1-4 jump "),
@@ -359,14 +359,14 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
     let (x, y) = position(&terminal, "1  Overview").ok_or("missing Overview")?;
     assert_eq!(
         (buffer[(x, y)].fg, buffer[(x, y)].bg),
-        (theme().text, theme().ground)
+        (theme().text, theme().band)
     );
     assert!(
         buffer[(x, y)]
             .modifier
             .contains(Modifier::BOLD | Modifier::UNDERLINED)
     );
-    assert_eq!(buffer[(x - 1, y)].bg, theme().ground, "no highlight bar");
+    assert_eq!(buffer[(x - 1, y)].bg, theme().band, "no highlight bar");
     let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
     assert_eq!(buffer[(x, y)].fg, theme().dim);
     assert!(

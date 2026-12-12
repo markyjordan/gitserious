@@ -908,7 +908,7 @@ impl State {
     fn render_at(&mut self, frame: &mut Frame<'_>, area: Rect) {
         self.dialog.invalidate();
         frame.render_widget(
-            Block::default().style(Style::default().bg(theme().ground).fg(theme().text)),
+            Block::default().style(Style::default().bg(theme().band).fg(theme().text)),
             area,
         );
         let terminal = frame.area();

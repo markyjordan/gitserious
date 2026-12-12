@@ -38,7 +38,7 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
             assert_eq!(buffer[(x, button)].bg, theme().cursor);
             assert_eq!(buffer[(x, button)].fg, theme().ground);
             assert!(buffer[(x, button)].modifier.contains(Modifier::BOLD));
-            assert_eq!(buffer[(x, button + 1)].bg, theme().ground);
+            assert_eq!(buffer[(x, button + 1)].bg, theme().band);
         }
         let footer = rows[usize::from(height - 2)];
         assert!(
