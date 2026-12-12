@@ -377,7 +377,7 @@ fn executable_commands_select_the_initial_page_without_authoring_or_git_writes()
         record(&session, &[&["initial"][..], &arguments].concat().join("-"))?;
         if page == "Commit" {
             session.send(b"\x1b")?;
-            session.wait_for(|screen| screen.contents().contains("[enter] start commit"))?;
+            session.wait_for(|screen| screen.contents().contains("enter start commit"))?;
         }
         quit(&mut session)?;
         assert_eq!(
@@ -402,7 +402,7 @@ fn executable_commit_entry_opens_the_type_picker_over_the_page_navigation_shows(
     record(&direct, "commit-direct-picker")?;
     direct.send(b"\x1b")?;
     direct.wait_for(|screen| {
-        active_page(screen, "Commit") && screen.contents().contains("[enter] start commit")
+        active_page(screen, "Commit") && screen.contents().contains("enter start commit")
     })?;
     let expected = direct.contents();
     record(&direct, "commit-direct")?;
@@ -414,13 +414,13 @@ fn executable_commit_entry_opens_the_type_picker_over_the_page_navigation_shows(
     })?;
     navigated.send(b"\t")?;
     navigated.wait_for(|screen| {
-        active_page(screen, "Commit") && screen.contents().contains("[enter] start commit")
+        active_page(screen, "Commit") && screen.contents().contains("enter start commit")
     })?;
     for contract in [
         "Staged  1",
         "staged-file",
         "Unstaged  0",
-        "[enter] start commit",
+        "enter start commit",
     ] {
         assert!(expected.contains(contract), "direct entry lacks {contract}");
         assert!(
@@ -443,10 +443,9 @@ fn missing_repository_offers_initialization_and_still_allows_config_navigation()
     let mut session = Session::spawn(&command, Streams::Terminal)?;
     session.wait_for(|screen| {
         active_page(screen, "Commit")
-            && screen.contents().contains("Directory:")
             && screen
                 .contents()
-                .contains("[enter] initialize git and gitserious")
+                .contains("enter initialize git and gitserious")
     })?;
     record(&session, "commit-no-repository")?;
     session.send(b"\t")?;
@@ -505,7 +504,7 @@ fn quitting_mid_draft_and_running_commit_again_offers_the_draft_back() -> Result
 
     let mut second = Session::spawn(&command, Streams::Terminal)?;
     second.wait_for(|screen| {
-        screen.contents().contains("[enter] resume draft")
+        screen.contents().contains("enter resume draft")
             && screen
                 .contents()
                 .contains("Saved draft: feat: keep drafts across sessions.")
@@ -523,7 +522,7 @@ fn quitting_mid_draft_and_running_commit_again_offers_the_draft_back() -> Result
     second.send(b"y")?;
     second.wait_for(|screen| screen.contents().contains("enter choose"))?;
     second.send(b"\x1b")?;
-    second.wait_for(|screen| screen.contents().contains("[enter] start commit"))?;
+    second.wait_for(|screen| screen.contents().contains("enter start commit"))?;
     quit(&mut second)?;
     Ok(())
 }

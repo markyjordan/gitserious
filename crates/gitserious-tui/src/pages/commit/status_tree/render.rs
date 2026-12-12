@@ -20,10 +20,6 @@ enum PanelLine {
 }
 
 impl StatusTree {
-    pub(in crate::pages::commit) fn panel_height(&self) -> u16 {
-        panel_height(u16::try_from(self.lines().len()).unwrap_or(u16::MAX))
-    }
-
     pub(in crate::pages::commit) fn render(
         &mut self,
         frame: &mut Frame<'_>,

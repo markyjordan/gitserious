@@ -9,6 +9,9 @@ use super::composer;
 use super::review;
 use super::state::{AuthoringSession, ConfirmationAction, Stage};
 use super::type_picker;
+use crate::pages::commit::panel::{
+    DetailKind, PanelTop, StatusAction, commit_panel, staged_detail,
+};
 use crate::ui::chrome::frame::Hint;
 use crate::ui::components::confirmation_dialog::{Confirmation, DISCARD};
 use crate::ui::layout::centered_rect;
@@ -17,13 +20,15 @@ use crate::ui::theme::{JET_BLACK, section_heading_style};
 const MINIMUM_WIDTH: u16 = 60;
 const MINIMUM_HEIGHT: u16 = 16;
 
-/// `target` names where Git puts the commit, as the review's commit row reads, and `refusal`
-/// why Git would refuse it, which Review shows under that row.
+/// Draws `session` inside the full-body Commit panel. `branch` is shown on the
+/// header right of Composer and Review, `staged` is the staged file count for
+/// the status row, and `refusal` names why Git would refuse the commit in Review.
 pub(crate) fn render(
     frame: &mut Frame<'_>,
     area: Rect,
     session: &mut AuthoringSession,
-    target: &str,
+    branch: Option<&str>,
+    staged: usize,
     refusal: Option<&str>,
 ) {
     session.discard_dialog.invalidate();
@@ -42,9 +47,60 @@ pub(crate) fn render(
     }
 
     match session.visible_stage() {
-        Stage::SelectType => type_picker::render(frame, area, session),
-        Stage::Compose => composer::render(frame, area, &mut session.composer),
-        Stage::Review => review::render(frame, area, session, target, refusal),
+        Stage::SelectType => {
+            let panel = commit_panel(frame, area, None);
+            type_picker::render(frame, panel.content, session);
+            let (detail, kind) = staged_detail(staged);
+            panel.render_status(
+                frame,
+                &detail,
+                kind,
+                StatusAction::Hints(&[Hint::new("enter", "choose")]),
+            );
+        }
+        Stage::Compose => {
+            let type_id = session.composer.definition().id().to_string();
+            let panel = commit_panel(
+                frame,
+                area,
+                Some(PanelTop {
+                    label: "type",
+                    value: &type_id,
+                    branch,
+                }),
+            );
+            let composer_area = Rect {
+                x: area.x.saturating_add(1),
+                width: area.width.saturating_sub(2),
+                y: panel.content.y,
+                height: panel.status.bottom().saturating_sub(panel.content.y),
+            };
+            composer::render(frame, composer_area, &mut session.composer);
+            panel.draw_bottom_rule(frame);
+        }
+        Stage::Review => {
+            let type_id = session.composer.definition().id().to_string();
+            let panel = commit_panel(
+                frame,
+                area,
+                Some(PanelTop {
+                    label: "type",
+                    value: &type_id,
+                    branch,
+                }),
+            );
+            review::render(frame, inset_horizontally(panel.content, 1), session);
+            let (detail, kind) = match refusal {
+                Some(refusal) => (refusal.to_owned(), DetailKind::Blocker),
+                None => staged_detail(staged),
+            };
+            panel.render_status(
+                frame,
+                &detail,
+                kind,
+                StatusAction::Hints(&[Hint::new("enter", "commit")]),
+            );
+        }
         Stage::Confirm => unreachable!("confirmation resolves to its underlying stage"),
     }
     if session.stage == Stage::Compose {
@@ -66,10 +122,11 @@ pub(super) fn render_framed(
     frame: &mut Frame<'_>,
     area: Rect,
     session: &mut AuthoringSession,
-    target: &str,
+    branch: Option<&str>,
+    staged: usize,
     refusal: Option<&str>,
 ) {
-    render(frame, area, session, target, refusal);
+    render(frame, area, session, branch, staged, refusal);
     if session.stage == Stage::Confirm {
         let inner = crate::ui::layout::popup(
             frame,

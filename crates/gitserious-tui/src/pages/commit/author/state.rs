@@ -603,7 +603,7 @@ mod confirmation_tests {
     fn shared_commit_dialog_keeps_the_draft_and_can_cancel_by_mouse()
     -> Result<(), Box<dyn std::error::Error>> {
         let draw = |frame: &mut ratatui::Frame<'_>, session: &mut AuthoringSession| {
-            render::render_framed(frame, frame.area(), session, "commit to main", None);
+            render::render_framed(frame, frame.area(), session, Some("main"), 1, None);
         };
         for (width, height) in [(60, 18), (100, 24)] {
             let mut session =
@@ -681,7 +681,7 @@ mod confirmation_tests {
         session.handle_event(key(KeyCode::Esc));
         let mut terminal = Terminal::new(TestBackend::new(100, 24))?;
         terminal.draw(|frame| {
-            render::render_framed(frame, frame.area(), &mut session, "commit to main", None)
+            render::render_framed(frame, frame.area(), &mut session, Some("main"), 1, None)
         })?;
         let buttons = session.discard_dialog.buttons.ok_or("missing buttons")?;
         assert!(session.handle_event(click(buttons.confirm)).is_none());

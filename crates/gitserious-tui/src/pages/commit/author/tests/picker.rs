@@ -106,7 +106,7 @@ fn the_selection_stays_visible_when_the_list_is_taller_than_the_panel() -> Resul
     let shown = |session: &mut AuthoringSession| -> Result<Vec<String>, Box<dyn Error>> {
         let buffer = rendered_buffer(session, 100, 18)?;
         let selected = session.definition().id().to_string();
-        let rows = picker_rows(&buffer, 100, 4..16);
+        let rows = picker_rows(&buffer, 100, 4..13);
         let row = rows
             .iter()
             .position(|row| row.split_whitespace().next() == Some(selected.as_str()))
@@ -122,26 +122,24 @@ fn the_selection_stays_visible_when_the_list_is_taller_than_the_panel() -> Resul
             .collect())
     };
     let top = [
-        "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
-        "revert", "lint",
+        "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci",
     ];
     assert_eq!(shown(&mut session)?, top);
     press(&mut session, KeyCode::Up);
     assert_eq!(
         shown(&mut session)?,
         [
-            "refactor", "perf", "test", "docs", "chore", "build", "ci", "style", "revert", "lint",
-            "deps", "release"
+            "docs", "chore", "build", "ci", "style", "revert", "lint", "deps", "release"
         ]
     );
     press(&mut session, KeyCode::Down);
     assert_eq!(shown(&mut session)?, top);
     press(&mut session, KeyCode::Up);
-    assert_eq!(shown(&mut session)?[0], "refactor");
+    assert_eq!(shown(&mut session)?[0], "docs");
     press(&mut session, KeyCode::Up);
     assert_eq!(
         shown(&mut session)?[0],
-        "refactor",
+        "docs",
         "moving up inside the view does not scroll"
     );
     Ok(())
@@ -193,8 +191,8 @@ fn type_rows_show_descriptions_and_highlight_the_selection() -> Result<(), Box<d
     let panel_rows = (0..30)
         .filter(|y| [theme().band, theme().cursor].contains(&buffer[(0, *y)].bg))
         .collect::<Vec<_>>();
-    assert_eq!(panel_rows, (1..16).collect::<Vec<_>>(), "15 panel rows");
-    for (x, y) in [(0, 1), (99, 1), (0, 15), (99, 15)] {
+    assert_eq!(panel_rows, (1..29).collect::<Vec<_>>(), "full body panel");
+    for (x, y) in [(0, 1), (99, 1), (0, 28), (99, 28)] {
         assert_eq!(buffer[(x, y)].bg, theme().band, "panel at ({x}, {y})");
     }
 
@@ -359,7 +357,7 @@ fn a_taller_terminal_scrolls_the_type_list_back_to_fill_it() -> Result<(), Box<d
     let short = rendered_buffer(&mut session, 100, 18)?;
     assert_eq!(
         picker_rows(&short, 100, 4..5)[0].split_whitespace().next(),
-        Some("refactor")
+        Some("docs")
     );
     let tall = rendered_buffer(&mut session, 100, 30)?;
     let rows = picker_rows(&tall, 100, 4..18);

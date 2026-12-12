@@ -1,7 +1,8 @@
 mod author;
+mod panel;
 mod status_tree;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use gitserious_app::{
@@ -12,8 +13,7 @@ use ratatui::Frame;
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind,
 };
-use ratatui::layout::{Constraint, Layout, Margin, Rect, Size};
-use ratatui::style::Style;
+use ratatui::layout::{Constraint, Layout, Rect, Size};
 use ratatui::widgets::{Paragraph, Wrap};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -21,16 +21,14 @@ use crate::driver::clock::Clock;
 use crate::shell::{InputMode, PaletteItem};
 use crate::ui::chrome::frame::{FooterBadge, FooterState, Hint, ROOT_HINTS};
 use crate::ui::components::confirmation_dialog::ConfirmationDialog;
-use crate::ui::format::paths::{home_relative, path_lines};
+use crate::ui::format::paths::home_relative;
 use crate::ui::format::work_tree::guidance;
-use crate::ui::theme::{command_hints, theme};
-
-/// The project policy file at the repository root.
-const POLICY_FILE: &str = "gitserious.toml";
+use crate::ui::theme::command_hints;
 
 #[cfg(test)]
 pub(crate) use author::built_in_context;
 use author::{AuthoringOutcome, AuthoringSession, Stage};
+use panel::{DetailKind, StatusAction, commit_panel, staged_count};
 use status_tree::{PanelHeader, StatusTree};
 
 /// What Commit asks the root to do.
@@ -70,10 +68,10 @@ enum Setup {
 }
 
 impl Setup {
-    const fn action(self) -> &'static str {
+    const fn hint(self) -> Hint {
         match self {
-            Self::Gitserious => "[enter] initialize gitserious",
-            Self::GitAndGitserious => "[enter] initialize git and gitserious",
+            Self::Gitserious => Hint::new("enter", "initialize gitserious"),
+            Self::GitAndGitserious => Hint::new("enter", "initialize git and gitserious"),
         }
     }
 
@@ -120,8 +118,7 @@ pub(crate) struct CommitView {
     can_stage: bool,
     /// Whether `gitserious.toml` exists but does not load, so `e` opens it.
     can_edit_policy: bool,
-    /// The directory Commit started in and what its project lacks, from the last overview.
-    directory: Option<PathBuf>,
+    /// What `enter` sets up when the project is missing.
     setup: Option<Setup>,
     /// What to do instead when the directory has no usable work tree or no project.
     guidance: Option<String>,
@@ -160,7 +157,6 @@ impl CommitView {
             result_scroll: None,
             can_stage: false,
             can_edit_policy: false,
-            directory: None,
             setup: None,
             guidance: None,
             drafts: Drafts::default(),
@@ -434,14 +430,12 @@ impl CommitView {
     /// Reads what the project in Commit's directory lacks, which decides what `enter` sets up
     /// and what the page says instead of the bare error.
     pub(crate) fn observe(&mut self, overview: &ProjectOverview) {
-        (self.directory, self.setup, self.guidance) = match overview {
-            ProjectOverview::NoRepository { directory } => (
-                Some(directory.clone()),
+        (self.setup, self.guidance) = match overview {
+            ProjectOverview::NoRepository { .. } => (
                 Some(Setup::GitAndGitserious),
                 Some(guidance(&MissingWorkTree::NotRepository)),
             ),
-            ProjectOverview::Uninitialized { root } => (
-                Some(root.as_path().to_path_buf()),
+            ProjectOverview::Uninitialized { .. } => (
                 Some(Setup::Gitserious),
                 Some(
                     "gitserious.toml is missing, so this repository has no commit policy yet."
@@ -449,13 +443,11 @@ impl CommitView {
                 ),
             ),
             ProjectOverview::Unavailable {
-                directory,
                 missing: Some(missing),
                 ..
-            } => (Some(directory.clone()), None, Some(guidance(missing))),
-            ProjectOverview::Unavailable { directory, .. } => (Some(directory.clone()), None, None),
-            ProjectOverview::Initialized { root, .. } => {
-                (Some(root.as_path().to_path_buf()), None, None)
+            } => (None, Some(guidance(missing))),
+            ProjectOverview::Unavailable { .. } | ProjectOverview::Initialized { .. } => {
+                (None, None)
             }
         };
     }
@@ -656,45 +648,6 @@ impl CommitView {
         );
     }
 
-    /// The repository and branch, or the whole directory when no repository is usable,
-    /// broken after separators to fit `width`.
-    fn summary(&self, width: usize) -> Vec<String> {
-        let Some(snapshot) = &self.snapshot else {
-            let directory = self
-                .directory
-                .as_ref()
-                .map(|directory| visible(&directory.to_string_lossy()))
-                .unwrap_or_default();
-            return std::iter::once("Directory:".to_owned())
-                .chain(path_lines(&directory, width))
-                .collect();
-        };
-        let branch = match &snapshot.branch {
-            BranchState::Named(name) => visible(name),
-            BranchState::Unborn(name) => format!("{} (unborn)", visible(name)),
-            BranchState::Detached(oid) => format!(
-                "detached HEAD ({})",
-                oid.chars().take(12).collect::<String>()
-            ),
-        };
-        let policy_untracked = snapshot
-            .entries
-            .iter()
-            .any(|entry| entry.untracked && entry.path == Path::new(POLICY_FILE));
-        vec![
-            format!(
-                "Repository: {}",
-                visible(&snapshot.root.as_path().to_string_lossy())
-            ),
-            format!("Branch: {branch}"),
-            if policy_untracked {
-                "gitserious.toml is untracked. Commit it on its own to share the policy.".to_owned()
-            } else {
-                "Git commits the staged index. Use `git add -p` to stage part of a file.".to_owned()
-            },
-        ]
-    }
-
     pub(crate) fn refresh(&mut self, commit: &dyn CommitWorkspace) {
         match commit.repository_status() {
             Ok(snapshot) => {
@@ -808,34 +761,21 @@ impl CommitView {
 
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect) {
         if let Some(Authoring::Editing(session)) = &mut self.authoring {
+            let branch = self
+                .snapshot
+                .as_ref()
+                .map(|snapshot| branch_label(&snapshot.branch));
             author::render(
                 frame,
                 area,
                 session,
-                &commit_target(self.snapshot.as_ref()),
+                branch.as_deref(),
+                staged_count(self.snapshot.as_ref()),
                 index_refusal(self.snapshot.as_ref()).as_deref(),
             );
             return;
         }
-        let kept = self.kept().is_some();
-        let summary_lines = if kept {
-            Vec::new()
-        } else {
-            self.summary(usize::from(area.width))
-        };
-        let top = u16::try_from(summary_lines.len()).unwrap_or(u16::MAX);
-        let status_height = if kept { 1 } else { 4 };
-        let room = area
-            .height
-            .saturating_sub(top.saturating_add(status_height));
-        let [summary, panel, _, status] = Layout::vertical([
-            Constraint::Length(top),
-            Constraint::Length(self.tree.panel_height().min(room)),
-            Constraint::Min(0),
-            Constraint::Length(status_height),
-        ])
-        .areas(area);
-        frame.render_widget(Paragraph::new(summary_lines.join("\n")), summary);
+        let panel = commit_panel(frame, area, None);
         let header = self.snapshot.as_ref().map(|snapshot| PanelHeader {
             worktree: visible(&home_relative(
                 snapshot.root.as_path(),
@@ -843,62 +783,91 @@ impl CommitView {
             )),
             branch: branch_label(&snapshot.branch),
         });
-        self.tree.render(frame, panel, header);
-        let detail = if self.notice.is_empty() {
-            self.blocker.as_ref().map_or_else(
-                || {
-                    self.drafts.offered.as_ref().filter(|_| !kept).map_or_else(
-                        || self.tree.detail().map_or_else(String::new, str::to_owned),
-                        saved_draft_line,
-                    )
-                },
-                |blocker| self.guidance.clone().unwrap_or_else(|| blocker.clone()),
+        self.tree.render(frame, panel.content, header);
+        let kept = self.kept().is_some();
+        let (detail, kind) = if !self.notice.is_empty() {
+            (self.notice.clone(), DetailKind::Notice)
+        } else if let Some(blocker) = &self.blocker {
+            (
+                self.guidance.clone().unwrap_or_else(|| blocker.clone()),
+                DetailKind::Blocker,
             )
+        } else if let Some(draft) = self.drafts.offered.as_ref().filter(|_| !kept) {
+            let kind = if draft.1 {
+                DetailKind::Warning
+            } else {
+                DetailKind::Plain
+            };
+            (saved_draft_line(draft), kind)
         } else {
-            self.notice.clone()
+            (
+                self.tree.detail().map_or_else(String::new, str::to_owned),
+                DetailKind::Path,
+            )
         };
         if kept {
-            frame.render_widget(
-                Paragraph::new(detail).style(Style::new().fg(theme().dim)),
-                status.inner(Margin::new(1, 0)),
+            panel.render_status(
+                frame,
+                &detail,
+                kind,
+                StatusAction::Hints(&[Hint::new("ctrl+g", "back to message")]),
             );
             return;
         }
-        let action = if self.has_pending_review() && self.blocker.is_none() {
-            "[c] start new commit  [enter] resume review"
+        let mut hints: Option<Vec<Hint>> = if self.has_pending_review() && self.blocker.is_none() {
+            Some(vec![
+                Hint::new("c", "start new commit"),
+                Hint::new("enter", "resume review"),
+            ])
         } else if self.has_pending_review() {
-            "[enter] resume review"
+            Some(vec![Hint::new("enter", "resume review")])
         } else if self.blocker.is_none() && self.drafts.offered.is_some() {
-            "[enter] resume draft  [c] start new commit"
+            Some(vec![
+                Hint::new("enter", "resume draft"),
+                Hint::new("c", "start new commit"),
+            ])
         } else if let (Some(_), Some(setup)) = (&self.blocker, self.setup) {
-            setup.action()
+            Some(vec![setup.hint()])
         } else if self.blocker.is_some() && self.can_edit_policy {
-            "[e] edit gitserious.toml  [r] check again"
+            Some(vec![
+                Hint::new("e", "edit gitserious.toml"),
+                Hint::new("r", "check again"),
+            ])
         } else if self.blocker.is_some() {
-            "Start commit unavailable"
+            None
         } else if self.stages_tracked()
             && !self
                 .snapshot
                 .as_ref()
                 .is_some_and(RepositoryStatus::has_staged_changes)
         {
-            "[a] stage all tracked changes  [enter] start commit"
+            Some(vec![
+                Hint::new("a", "stage all tracked changes"),
+                Hint::new("enter", "start commit"),
+            ])
         } else {
-            "[enter] start commit"
+            Some(vec![Hint::new("enter", "start commit")])
         };
-        frame.render_widget(
-            Paragraph::new(format!(
-                "{action}{}\n{detail}",
-                if self.notice.is_empty() {
-                    ""
-                } else {
-                    "  [o] result"
-                }
-            ))
-            .style(Style::default())
-            .wrap(Wrap { trim: false }),
-            status,
-        );
+        if !self.notice.is_empty() {
+            if let Some(hints) = &mut hints {
+                hints.push(Hint::new("o", "result"));
+            } else {
+                hints = Some(vec![Hint::new("o", "result")]);
+            }
+        }
+        match &hints {
+            Some(hints) => {
+                panel.render_status(frame, &detail, kind, StatusAction::Hints(hints));
+            }
+            None => {
+                panel.render_status(
+                    frame,
+                    &detail,
+                    kind,
+                    StatusAction::Text("Start commit unavailable"),
+                );
+            }
+        }
     }
 }
 
@@ -952,16 +921,6 @@ fn index_refusal(snapshot: Option<&RepositoryStatus>) -> Option<String> {
     (!snapshot.has_staged_changes()).then(|| "Nothing is staged.".to_owned())
 }
 
-/// Where Git puts the commit, as the review's commit row reads.
-fn commit_target(snapshot: Option<&RepositoryStatus>) -> String {
-    match snapshot.map(|snapshot| &snapshot.branch) {
-        Some(BranchState::Named(name)) => format!("commit to {}", visible(name)),
-        Some(BranchState::Unborn(name)) => format!("commit to {} (first commit)", visible(name)),
-        Some(BranchState::Detached(_)) => "commit on detached HEAD".to_owned(),
-        None => "commit".to_owned(),
-    }
-}
-
 fn branch_label(branch: &BranchState) -> String {
     match branch {
         BranchState::Named(name) => visible(name),
@@ -996,7 +955,7 @@ fn truncate(text: &str, width: usize) -> String {
 mod tests {
     use super::*;
     use crate::driver::clock::FakeClock;
-    use crate::ui::theme::{ACCENT, popup_selected_style};
+    use crate::ui::theme::{ACCENT, popup_selected_style, theme};
     use gitserious_app::{GitOperation, RepositoryRoot, StatusEntry};
     use ratatui::style::{Color, Modifier};
     use ratatui::{Terminal, backend::TestBackend};
@@ -1154,10 +1113,11 @@ mod tests {
         press(&mut view, KeyCode::Down);
         let open = drawn(&mut view, 80, 24)?;
         assert_eq!(highlighted(&open), ["M a.rs"]);
-        assert_eq!(
-            row_text(&open, 21),
-            Path::new("src").join("a.rs").to_string_lossy(),
-            "the status line shows the selected path in the platform's form"
+        assert!(
+            row_text(&open, 22)
+                .starts_with(Path::new("src").join("a.rs").to_string_lossy().as_ref()),
+            "the status line shows the selected path in the platform's form: {}",
+            row_text(&open, 22)
         );
         press(&mut view, KeyCode::Left);
         press(&mut view, KeyCode::Right);
@@ -1177,7 +1137,11 @@ mod tests {
             ["? notes.txt"],
             "down stops at the last row"
         );
-        assert_eq!(row_text(&last, 21), "notes.txt");
+        assert!(
+            row_text(&last, 22).starts_with("notes.txt"),
+            "{}",
+            row_text(&last, 22)
+        );
         Ok(())
     }
 
@@ -1218,8 +1182,8 @@ mod tests {
 
         let tall = drawn(&mut view, 100, 40)?;
         assert_eq!(
-            row_text(&tall, 6),
-            "M file05.rs",
+            row_text(&tall, 3),
+            "M file01.rs",
             "a taller panel scrolls back up rather than leave blank rows below the last"
         );
         let row = row_at(&tall, "Unstaged  0").ok_or("missing unstaged heading")?;
@@ -1257,24 +1221,17 @@ mod tests {
                 }
             }
         }
-        let header = row_text(&buffer, 4);
+        let header = row_text(&buffer, 1);
         assert!(
             header.starts_with("worktree ") && header.ends_with("  branch main"),
             "{header}"
         );
         assert_eq!(
-            (0..16)
-                .filter(|y| *y != 4)
+            (0..13)
+                .filter(|y| *y != 1)
                 .map(|y| row_text(&buffer, y))
                 .collect::<Vec<_>>(),
             [
-                format!(
-                    "Repository: {}",
-                    visible(&std::env::temp_dir().to_string_lossy())
-                ),
-                "Branch: main".to_owned(),
-                "Git commits the staged index. Use `git add -p` to stage part of a file."
-                    .to_owned(),
                 String::new(),
                 "─".repeat(96),
                 "Staged  1".to_owned(),
@@ -1290,25 +1247,25 @@ mod tests {
             ]
         );
         assert_eq!(highlighted(&buffer), ["Staged  1"]);
-        for y in (3..16).filter(|y| *y != 6) {
+        for y in (0..30).filter(|y| *y != 3) {
             assert_eq!(buffer[(0, y)].bg, theme().band, "panel row {y}");
         }
-        assert_ne!(buffer[(0, 16)].bg, theme().band, "the panel fits its rows");
         let style = |x: u16, y: u16| (buffer[(x, y)].fg, buffer[(x, y)].modifier);
         let (text, dim) = (theme().text, theme().dim);
-        assert_eq!(style(2, 10), (text, Modifier::BOLD), "heading");
-        assert_eq!(style(12, 10), (dim, Modifier::empty()), "heading count");
-        assert_eq!(style(4, 7), (dim, Modifier::empty()), "directory mark");
-        assert_eq!(style(6, 7), (text, Modifier::empty()), "directory name");
-        assert_eq!(style(6, 8), (theme().done, Modifier::empty()), "staged");
-        assert_eq!(style(8, 8), (text, Modifier::empty()), "staged name");
-        for (x, y) in [(4, 11), (6, 11), (4, 14), (6, 14)] {
+        assert_eq!(style(2, 7), (text, Modifier::BOLD), "heading");
+        assert_eq!(style(12, 7), (dim, Modifier::empty()), "heading count");
+        assert_eq!(style(4, 4), (dim, Modifier::empty()), "directory mark");
+        assert_eq!(style(6, 4), (text, Modifier::empty()), "directory name");
+        assert_eq!(style(6, 5), (theme().done, Modifier::empty()), "staged");
+        assert_eq!(style(8, 5), (text, Modifier::empty()), "staged name");
+        for (x, y) in [(4, 8), (6, 8), (4, 11), (6, 11)] {
             assert_eq!(style(x, y), (dim, Modifier::empty()), "({x}, {y})");
         }
+        assert_eq!(row_text(&buffer, 27), "─".repeat(96), "bottom status rule");
         assert_eq!(
-            row_text(&buffer, 26),
-            "[enter] start commit",
-            "the plain page keeps its status line"
+            row_text(&buffer, 28),
+            "enter start commit",
+            "the panel status row carries the action"
         );
         Ok(())
     }
@@ -1326,7 +1283,7 @@ mod tests {
         for width in [100, 66] {
             let buffer = drawn(&mut view, width, 30)?;
             let row = (0..width)
-                .map(|x| buffer[(x, 4)].symbol())
+                .map(|x| buffer[(x, 1)].symbol())
                 .collect::<String>();
             let gap = usize::from(width) - 4 - "worktree ".len() - worktree.len() - 11;
             assert_eq!(
@@ -1341,10 +1298,10 @@ mod tests {
                 (branch, theme().dim),
                 (branch + 7, theme().text),
             ] {
-                assert_eq!(buffer[(x, 4)].fg, fg, "{width}: column {x}");
+                assert_eq!(buffer[(x, 1)].fg, fg, "{width}: column {x}");
             }
-            assert_eq!(buffer[(width - 3, 5)].symbol(), "─", "{width}: rule edge");
-            assert_eq!(buffer[(width - 2, 5)].symbol(), " ", "{width}: rule edge");
+            assert_eq!(buffer[(width - 3, 2)].symbol(), "─", "{width}: rule edge");
+            assert_eq!(buffer[(width - 2, 2)].symbol(), " ", "{width}: rule edge");
         }
         Ok(())
     }
@@ -1361,14 +1318,14 @@ mod tests {
         )?;
         snapshot.branch = BranchState::Named("marky/a-branch-that-is-never-cut".into());
         let buffer = drawn(&mut view, 66, 30)?;
-        let row = row_text(&buffer, 4);
+        let row = row_text(&buffer, 1);
         assert!(row.starts_with("worktree …"), "{row}");
         assert!(
             row.ends_with("project  branch marky/a-branch-that-is-never-cut"),
             "{row}"
         );
         assert_eq!(
-            buffer[(63, 4)].symbol(),
+            buffer[(63, 1)].symbol(),
             "t",
             "the branch ends at the rule's edge"
         );
@@ -1390,9 +1347,36 @@ mod tests {
         ] {
             let mut view = tree_view(&[])?;
             view.snapshot.as_mut().ok_or("no snapshot")?.branch = branch;
-            let row = row_text(&drawn(&mut view, 100, 30)?, 4);
+            let row = row_text(&drawn(&mut view, 100, 30)?, 1);
             assert!(row.ends_with(shown), "{row}");
         }
+        Ok(())
+    }
+
+    #[test]
+    fn narrow_status_row_keeps_action_whole_and_truncates_path_or_alert()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let long_path = "crates/gitserious-tui/src/pages/commit/deeply/nested/backoff.rs";
+        let mut view = tree_view(&[(long_path, 'M', '.', false)])?;
+        for _ in 0..8 {
+            press(&mut view, KeyCode::Down);
+        }
+        // Body inside a 70x23 terminal is 66x17.
+        let buffer = drawn(&mut view, 66, 17)?;
+        let status = row_text(&buffer, 15);
+        assert!(status.ends_with("enter start commit"), "{status}");
+        assert!(status.starts_with('…'), "{status}");
+        assert!(status.contains("backoff.rs"), "{status}");
+
+        view.blocker =
+            Some("gitserious.toml is missing, so this repository has no commit policy yet.".into());
+        view.setup = Some(Setup::Gitserious);
+        let buffer = drawn(&mut view, 66, 17)?;
+        let status = row_text(&buffer, 15);
+        assert!(status.ends_with("enter initialize gitserious"), "{status}");
+        assert!(status.starts_with("gitserious.toml is"), "{status}");
+        assert!(status.contains("… "), "{status}");
+        assert_eq!(buffer[(2, 15)].fg, theme().blocks);
         Ok(())
     }
 }
