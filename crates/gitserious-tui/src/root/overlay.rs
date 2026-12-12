@@ -4,7 +4,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
 use ratatui::widgets::{Block, Clear};
 
-use super::commands::{Palette, Step};
+use super::palette::{Palette, Step};
 use super::{Action, Capabilities, Root};
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, DISCARD_AND_QUIT,
@@ -44,7 +44,7 @@ impl Root {
                 Some(Answer::Keep | Answer::Alternate) => self.quit_dialog.invalidate(),
                 None => self.overlay = Some(Overlay::QuitConfirm),
             },
-            Overlay::Palette(mut palette) => match palette.event(event, self.commands()) {
+            Overlay::Palette(mut palette) => match palette.event(event, self.palette_items()) {
                 Step::Keep => self.overlay = Some(Overlay::Palette(palette)),
                 Step::Close => {}
                 Step::Run(action) => return self.execute(action, capabilities),
@@ -67,7 +67,7 @@ impl Root {
             self.quit_dialog.render(frame, &quit_question());
             return;
         }
-        let commands = self.commands();
+        let items = self.palette_items();
         if self.overlay.is_none() && !self.commit.modal() {
             return;
         }
@@ -83,7 +83,7 @@ impl Root {
         match &mut self.overlay {
             None => self.commit.render_modal(frame, inner),
             Some(Overlay::QuitConfirm) => {}
-            Some(Overlay::Palette(palette)) => palette.render(frame, inner, commands),
+            Some(Overlay::Palette(palette)) => palette.render(frame, inner, items),
         }
     }
 }
