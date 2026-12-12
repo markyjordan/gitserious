@@ -74,7 +74,7 @@ fn every_page_and_its_editors_and_modals_fit_the_minimum_terminal()
     fits(
         "Commit",
         &mut on_commit_page(&Ready),
-        &["Staged  2", "[enter] start commit", "q quit"],
+        &["Staged  2", "enter start commit", "q quit"],
     )?;
     fits(
         "Commit's palette",

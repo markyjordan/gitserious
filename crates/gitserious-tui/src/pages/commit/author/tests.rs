@@ -131,7 +131,8 @@ fn draw(frame: &mut Frame<'_>, session: &mut AuthoringSession) {
         frame,
         Rect::new(0, 1, area.width, area.height.saturating_sub(2)),
         session,
-        "commit to main",
+        Some("main"),
+        1,
         None,
     );
     crate::ui::chrome::frame::normalize_background(frame, area);
@@ -597,19 +598,19 @@ fn compose_review_and_final_encoding_share_the_80_column_boundary() -> Result<()
     let compose = screen(&mut session, 120, 32)?;
     let heading = compose
         .iter()
-        .position(|row| row.ends_with("▎● decision:                                                                                                   required"))
+        .position(|row| row.trim_end().ends_with("required") && row.contains("▎● decision:"))
         .ok_or("missing focused decision field")?;
     let intent_heading = compose
         .iter()
-        .position(|row| row.starts_with(" ✓ intent:"))
+        .position(|row| row.starts_with("  ✓ intent:"))
         .ok_or("missing intent field")?;
     assert!(intent_heading < heading);
     assert_eq!(
         compose[intent_heading + 1],
-        format!("   {}", "x".repeat(width - 1)),
+        format!("    {}", "x".repeat(width - 1)),
         "the field wraps where the message does"
     );
-    assert_eq!(compose[intent_heading + 2], "   x");
+    assert_eq!(compose[intent_heading + 2], "    x");
 
     control(&mut session, 's');
     let expected = format!(
@@ -620,10 +621,10 @@ fn compose_review_and_final_encoding_share_the_80_column_boundary() -> Result<()
 
     let review = rendered_buffer(&mut session, 120, 32)?;
     let intent_label = find_ascii(&review, 120, 32, "intent:").ok_or("missing intent label")?;
-    assert_eq!(intent_label.0, 1);
+    assert_eq!(intent_label.0, 2);
     assert_eq!(
         find_ascii_on_row_from_right(&review, 120, intent_label.1 + 2, "x"),
-        Some(1)
+        Some(2)
     );
 
     let outcome = session
@@ -725,24 +726,24 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     assert!(text.contains("feat: compose durable message"));
     let review_buffer = rendered_buffer(&mut review, 100, 24)?;
     assert_rows_untouched(&review_buffer, 100, 24);
+    assert!(row_text(&review_buffer, 100, 2).starts_with("  type feat "));
+    assert!(row_text(&review_buffer, 100, 2).ends_with(" branch main  "));
+    assert_eq!(row_text(&review_buffer, 100, 3).trim(), "─".repeat(96));
     assert_eq!(
         find_ascii(&review_buffer, 100, 24, "feat: compose durable message"),
-        Some((1, 1)),
+        Some((2, 4)),
     );
     assert!(find_ascii(&review_buffer, 100, 24, "Final Git Commit Message").is_none());
-    assert_no_box_drawing(&review_buffer, 100, 24);
-    assert_eq!(row_text(&review_buffer, 100, 9).trim(), "");
-    assert_eq!(
-        row_text(&review_buffer, 100, 10),
-        format!("  commit to main{}enter  ", " ".repeat(77))
-    );
-    for column in 0..100 {
-        let cell = &review_buffer[(column, 10)];
-        if (1..99).contains(&column) {
-            assert_eq!((cell.fg, cell.bg), (theme().ground, theme().cursor));
-            assert!(cell.modifier.contains(Modifier::BOLD));
-        } else {
-            assert_ne!(cell.bg, theme().cursor);
+    for frame in ["┌", "┐", "└", "┘", "│"] {
+        assert_eq!(find_symbol(&review_buffer, 100, 24, frame), None, "{frame}");
+    }
+    assert_eq!(row_text(&review_buffer, 100, 20).trim(), "─".repeat(96));
+    let status = row_text(&review_buffer, 100, 21);
+    assert!(status.starts_with("  1 staged "), "{status}");
+    assert!(status.ends_with(" enter commit  "), "{status}");
+    for y in 1..23 {
+        for x in 0..100 {
+            assert_ne!(review_buffer[(x, y)].bg, theme().cursor, "no commit bar");
         }
     }
     assert_eq!(

@@ -279,21 +279,18 @@ fn the_commit_list_shows_the_sha_and_subject() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// The columns of `row` drawn on a panel, banded or highlighted.
-fn panel_columns(buffer: &Buffer, width: u16, row: u16) -> Option<(u16, u16)> {
-    let on_panel = |column: &u16| {
-        let bg = buffer[(*column, row)].bg;
-        bg == theme().band || bg == theme().cursor
-    };
-    let first = (0..width).find(on_panel)?;
-    let last = (0..width).rev().find(on_panel)?;
+/// The columns of `row` highlighted by a picker cursor.
+fn cursor_columns(buffer: &Buffer, width: u16, row: u16) -> Option<(u16, u16)> {
+    let highlighted = |column: &u16| buffer[(*column, row)].bg == theme().cursor;
+    let first = (0..width).find(highlighted)?;
+    let last = (0..width).rev().find(highlighted)?;
     Some((first, last))
 }
 
 /// The selected row of a picker panel.
 #[derive(Debug)]
 struct SelectedRow {
-    /// The first and last column the panel covers.
+    /// The first and last column the highlight covers.
     columns: (u16, u16),
     /// The column the selected text starts at.
     text: u16,
@@ -309,7 +306,7 @@ fn selected_row(
     text: &str,
 ) -> Result<SelectedRow, Box<dyn Error>> {
     let (column, row) = find_ascii(buffer, width, height, text).ok_or("missing selected text")?;
-    let columns = panel_columns(buffer, width, row).ok_or("the selected row has no panel")?;
+    let columns = cursor_columns(buffer, width, row).ok_or("the selected row has no highlight")?;
     for x in 0..width {
         let highlighted = buffer[(x, row)].bg == theme().cursor;
         assert_eq!(
@@ -349,7 +346,6 @@ fn the_citation_panel_is_banded_inset_and_highlights_its_whole_row() -> Result<(
 
         let (_, readme) =
             find_ascii(&buffer, width, height, "README.md").ok_or("missing readme")?;
-        assert_eq!(panel_columns(&buffer, width, readme), Some(columns));
         for x in columns.0..=columns.1 {
             assert_eq!(buffer[(x, readme)].bg, theme().band, "({x}, {readme})");
         }
@@ -439,16 +435,6 @@ fn both_pickers_draw_the_same_band_inset_and_highlight() -> Result<(), Box<dyn E
     Ok(())
 }
 
-/// The rows the citation panel covers, read from its band at `column`.
-fn panel_rows(buffer: &Buffer, column: u16, height: u16) -> Vec<u16> {
-    (0..height)
-        .filter(|row| {
-            let bg = buffer[(column, *row)].bg;
-            bg == theme().band || bg == theme().cursor
-        })
-        .collect()
-}
-
 #[test]
 fn the_citation_panel_keeps_its_height_as_the_query_narrows() -> Result<(), Box<dyn Error>> {
     let paths = [
@@ -460,21 +446,19 @@ fn the_citation_panel_keeps_its_height_as_the_query_narrows() -> Result<(), Box<
     ];
     let mut session = citing(&paths);
     press(&mut session, KeyCode::Char('@'));
-    let rows = |session: &mut AuthoringSession| -> Result<Vec<u16>, Box<dyn Error>> {
-        Ok(panel_rows(&rendered_buffer(session, 80, 24)?, 2, 24))
+    let sources_row = |session: &mut AuthoringSession| -> Result<u16, Box<dyn Error>> {
+        let buffer = rendered_buffer(session, 80, 24)?;
+        Ok(find_ascii(&buffer, 80, 24, "Files")
+            .ok_or("missing citation panel")?
+            .1)
     };
-    let full = rows(&mut session)?;
-    assert_eq!(
-        full.len(),
-        11,
-        "five rows, the source row, the query row, and padding"
-    );
+    let top = sources_row(&mut session)?;
     typed(&mut session, "src");
-    assert_eq!(rows(&mut session)?, full, "three matches");
+    assert_eq!(sources_row(&mut session)?, top, "three matches");
     typed(&mut session, "/a");
-    assert_eq!(rows(&mut session)?, full, "one match");
+    assert_eq!(sources_row(&mut session)?, top, "one match");
     typed(&mut session, "zz");
-    assert_eq!(rows(&mut session)?, full, "no match");
+    assert_eq!(sources_row(&mut session)?, top, "no match");
     Ok(())
 }
 
@@ -494,11 +478,11 @@ fn no_composer_text_shows_through_the_citation_panel() -> Result<(), Box<dyn Err
     }
     press(&mut session, KeyCode::Char('@'));
     let buffer = rendered_buffer(&mut session, 80, 24)?;
-    let rows = panel_rows(&buffer, 2, 24);
-    assert!(!rows.is_empty());
-    let (first, last) = panel_columns(&buffer, 80, rows[0]).ok_or("missing panel")?;
-    for row in &rows {
-        let text: String = (first..=last).map(|x| buffer[(x, *row)].symbol()).collect();
+    let (_, sources) = find_ascii(&buffer, 80, 24, "Files").ok_or("missing panel")?;
+    let panel_top = sources.saturating_sub(1);
+    let panel_height = 6 + 3; // FIXED_ROWS + 3 options
+    for row in panel_top..panel_top + panel_height {
+        let text: String = (1..79).map(|x| buffer[(x, row)].symbol()).collect();
         assert!(!text.contains('q'), "row {row}: {text}");
     }
     assert!(
@@ -517,7 +501,7 @@ fn the_citation_panel_follows_the_caret_after_the_composer_scrolls() -> Result<(
     let open_at = |session: &mut AuthoringSession,
                    ups: usize,
                    caret_text: &str|
-     -> Result<(u16, Vec<u16>, u16), Box<dyn Error>> {
+     -> Result<(u16, u16), Box<dyn Error>> {
         for _ in 0..ups {
             press(session, KeyCode::Up);
         }
@@ -531,15 +515,17 @@ fn the_citation_panel_follows_the_caret_after_the_composer_scrolls() -> Result<(
         let (_, caret) = find_ascii(&buffer, 80, 24, caret_text).ok_or("missing caret line")?;
         let (_, sources) = find_ascii(&buffer, 80, 24, "Files").ok_or("missing panel")?;
         press(session, KeyCode::Esc);
-        Ok((caret, panel_rows(&buffer, 2, 24), sources))
+        Ok((caret, sources))
     };
-    let (caret, panel, _) = open_at(&mut session, 12, "line 27")?;
+    let (caret, sources) = open_at(&mut session, 12, "line 27")?;
+    // Panel height for 1 option is 7 (top pad, sources, blank, option, blank, query, bottom pad);
+    // sources is at panel.y + 1, so panel's last row is sources + 5.
     assert_eq!(
-        panel.last(),
-        Some(&(caret - 2)),
+        sources + 5,
+        caret - 2,
         "above, one blank row over the caret"
     );
-    let (caret, _, sources) = open_at(&mut session, 8, "line 19")?;
+    let (caret, sources) = open_at(&mut session, 8, "line 19")?;
     assert_eq!(sources, caret + 3, "under, one blank row below the caret");
     Ok(())
 }

@@ -17,7 +17,7 @@ fn a_repository_without_gitserious_toml_initializes_from_commit_and_comes_back()
     let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
     let mut root = commit_on(&workspace);
     let text = page(&mut root)?;
-    assert!(text.contains("[enter] initialize gitserious"), "{text}");
+    assert!(text.contains("enter initialize gitserious"), "{text}");
     assert!(text.contains("gitserious.toml is missing"), "{text}");
 
     root.handle_event(key(KeyCode::Enter), of(&workspace));
@@ -28,7 +28,7 @@ fn a_repository_without_gitserious_toml_initializes_from_commit_and_comes_back()
     assert!(workspace.created.borrow().is_some(), "gitserious init ran");
     assert_eq!(root.section, Section::Commit);
     assert_eq!(root.commit.blocker(), None);
-    assert!(page(&mut root)?.contains("[enter] start commit"));
+    assert!(page(&mut root)?.contains("enter start commit"));
     Ok(())
 }
 
@@ -41,10 +41,10 @@ fn no_repository_offers_git_and_gitserious_and_esc_comes_back_without_writing()
     let mut root = commit_on(&workspace);
     let text = page(&mut root)?;
     assert!(
-        text.contains("[enter] initialize git and gitserious"),
+        text.contains("enter initialize git and gitserious"),
         "{text}"
     );
-    assert!(text.contains("Directory:"), "{text}");
+    assert!(!text.contains("Repository:"), "{text}");
 
     root.handle_event(key(KeyCode::Enter), of(&workspace));
     assert!(root.home.editing());
@@ -52,7 +52,7 @@ fn no_repository_offers_git_and_gitserious_and_esc_comes_back_without_writing()
 
     assert_eq!(root.section, Section::Commit);
     assert!(workspace.created.borrow().is_none());
-    assert!(page(&mut root)?.contains("[enter] initialize git and gitserious"));
+    assert!(page(&mut root)?.contains("enter initialize git and gitserious"));
     Ok(())
 }
 
@@ -82,7 +82,9 @@ fn a_directory_git_cannot_commit_from_says_why_and_offers_nothing()
             missing: Some(missing.clone()),
         });
         let mut root = commit_on(&workspace);
-        let text = page(&mut root)?;
+        let mut wide = Terminal::new(TestBackend::new(180, 24))?;
+        wide.draw(|frame| root.render(frame))?;
+        let text = rendered(&wide);
         assert!(
             text.contains("Start commit unavailable"),
             "{missing:?}: {text}"
@@ -161,8 +163,13 @@ impl CommitWorkspace for BrokenPolicy {
 fn e_hands_a_broken_policy_to_the_editor_only_where_it_is_offered()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut broken = new_root(InitialPage::Commit, of(&BrokenPolicy), Vec::new());
-    let text = page(&mut broken)?;
-    assert!(text.contains("[e] edit gitserious.toml"), "{text}");
+    let mut wide = Terminal::new(TestBackend::new(140, 24))?;
+    wide.draw(|frame| broken.render(frame))?;
+    let text = rendered(&wide);
+    assert!(
+        text.contains("e edit gitserious.toml  r check again"),
+        "{text}"
+    );
     assert!(text.contains("at line 3, column 1"), "{text}");
     assert!(
         broken

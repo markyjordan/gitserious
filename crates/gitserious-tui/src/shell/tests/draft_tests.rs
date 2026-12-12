@@ -115,7 +115,10 @@ fn quitting_mid_draft_keeps_it_and_the_next_commit_offers_it_back_intact()
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| next.render(frame))?;
     let page = rendered(&terminal);
-    assert!(page.contains("[enter] resume draft"), "{page}");
+    assert!(
+        page.contains("enter resume draft  c start new commit"),
+        "{page}"
+    );
     assert!(
         page.contains("Saved draft: feat(tui): keep drafts"),
         "{page}"

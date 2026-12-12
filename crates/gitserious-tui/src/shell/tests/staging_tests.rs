@@ -212,7 +212,7 @@ fn a_stages_tracked_changes_only_when_some_exist() -> Result<(), Box<dyn std::er
         terminal
     });
     assert!(
-        page.contains("[a] stage all tracked changes  [enter] start commit"),
+        page.contains("a stage all tracked changes  enter start commit"),
         "{page}"
     );
     assert!(hinted(&root).contains(&"a"));
@@ -346,13 +346,15 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
             "{footer:?}"
         );
         assert!(footer.trim_end().ends_with(right), "{footer:?}");
-        let status = last_body_row(30);
+        let status = last_body_row(30) - 1;
+        let text = rendered(&terminal);
+        let status_row = text.lines().nth(usize::from(status)).unwrap_or_default();
         assert!(
-            shows_row(&terminal, &format!(" {path}")),
-            "{}",
-            rendered(&terminal)
+            status_row.starts_with(&format!("    {path} "))
+                && status_row.ends_with(" ctrl+g back to message    "),
+            "{text}"
         );
-        let cell = &terminal.backend().buffer()[(3, status)];
+        let cell = &terminal.backend().buffer()[(4, status)];
         assert_eq!(
             (cell.symbol(), cell.fg),
             (&path[..1], crate::ui::theme::theme().dim),

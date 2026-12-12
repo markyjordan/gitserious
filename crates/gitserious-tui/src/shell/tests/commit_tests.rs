@@ -200,7 +200,7 @@ fn a_created_commit_names_itself_on_the_page() -> Result<(), Box<dyn std::error:
         text.contains("Committed 1a2b3c4 feat: open the commit page"),
         "{text}"
     );
-    assert!(text.contains("[enter] start commit  [o] result"), "{text}");
+    assert!(text.contains("enter start commit  o result"), "{text}");
     assert!(!text.contains("Start commit unavailable"), "{text}");
     assert!(!text.contains("Commit created."), "{text}");
     Ok(())
@@ -212,7 +212,12 @@ fn a_failed_review_survives_navigation_refresh_and_cancelling_new_authoring()
     let mut root = rejected_review_with(&Ready);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
-    assert!(rendered(&terminal).contains("The reviewed message is retained."));
+    let text = rendered(&terminal);
+    assert!(text.contains("Commit failed: hook rejected"), "{text}");
+    assert!(
+        text.contains("c start new commit  enter resume review  o result"),
+        "{text}"
+    );
 
     for expected in [
         Section::Config,
@@ -290,17 +295,25 @@ fn assert_ground_gap(terminal: &Terminal<TestBackend>) {
 }
 
 #[test]
-fn every_authoring_stage_starts_on_row_3_under_a_ground_row()
+fn every_authoring_stage_starts_inside_the_full_body_panel()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     let terminal = draw(&mut root)?;
     assert_ground_gap(&terminal);
     let text = rendered(&terminal);
-    assert_eq!(row_of(&text, "feat: retry sooner"), Some(3), "{text}");
+    let rows: Vec<_> = text.lines().collect();
+    assert!(
+        rows[4].starts_with("    type feat ")
+            && rows[4].ends_with("branch main (no commits yet)    "),
+        "{text}"
+    );
+    assert_eq!(rows[5].trim(), "─".repeat(92), "{text}");
+    assert_eq!(row_of(&text, "feat: retry sooner"), Some(6), "{text}");
+    assert_eq!(rows[24].trim(), "─".repeat(92), "{text}");
     assert_eq!(
         row_of(&text, "to go"),
-        Some(26),
-        "the composer's document spans rows 3 to 25\n{text}"
+        Some(25),
+        "the composer's status row sits on row 25 inside the panel\n{text}"
     );
 
     assert_eq!(root.handle_event(key(KeyCode::Down), of(&Ready)), None);
@@ -366,6 +379,11 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     assert!(rows[3].trim().is_empty(), "{text}");
     assert_eq!(terminal.backend().buffer()[(2, 3)].bg, theme().band);
     assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
+    assert_eq!(rows[24].trim(), "─".repeat(92), "{text}");
+    assert!(
+        rows[25].starts_with("    2 staged ") && rows[25].ends_with(" enter choose    "),
+        "{text}"
+    );
     assert!(!text.contains("Commit / "), "no breadcrumb takeover");
     assert!(
         text.contains("feat"),
@@ -389,11 +407,13 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
         assert_eq!(cell.bg, theme().text);
         assert!(cell.modifier.contains(Modifier::BOLD));
     }
-    let (x, y) = position(&terminal, "enter choose").ok_or("missing hint")?;
-    assert!(buffer[(x, y)].modifier.contains(Modifier::BOLD));
-    assert_eq!(buffer[(x, y)].fg, theme().text);
-    assert_eq!(buffer[(x + 6, y)].fg, theme().dim);
-    assert_eq!(buffer[(x + 6, y)].bg, theme().ground);
+    let footer_row = 28;
+    let x = footer.find("enter choose").ok_or("missing footer hint")?;
+    let x = u16::try_from(footer[..x].chars().count())?;
+    assert!(buffer[(x, footer_row)].modifier.contains(Modifier::BOLD));
+    assert_eq!(buffer[(x, footer_row)].fg, theme().text);
+    assert_eq!(buffer[(x + 6, footer_row)].fg, theme().dim);
+    assert_eq!(buffer[(x + 6, footer_row)].bg, theme().ground);
     Ok(())
 }
 
@@ -486,17 +506,27 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     let rows: Vec<_> = text.lines().collect();
     assert_ground_gap(&terminal);
     assert!(
-        rows[3].starts_with("   feat: open the commit page"),
+        rows[4].starts_with("    type feat ")
+            && rows[4].ends_with("branch main (no commits yet)    "),
+        "{text}"
+    );
+    assert_eq!(rows[5].trim(), "─".repeat(92), "{text}");
+    assert!(
+        rows[6].starts_with("    feat: open the commit page"),
         "{text}"
     );
     assert!(!text.contains("Gitserious-"), "{text}");
-    let commit = rows
-        .iter()
-        .position(|row| row.starts_with("    commit to main (first commit) "))
-        .ok_or("missing commit row")?;
-    assert!(rows[commit].ends_with(" enter    "), "{text}");
-    assert!(rows[commit - 1].trim().is_empty(), "{text}");
-    assert!(rows[commit - 2].contains("reviewed decision"), "{text}");
+    assert_eq!(rows[24].trim(), "─".repeat(92), "{text}");
+    assert!(
+        rows[25].starts_with("    2 staged ") && rows[25].ends_with(" enter commit    "),
+        "{text}"
+    );
+    let buffer = terminal.backend().buffer();
+    for y in 3..27 {
+        for x in 2..98 {
+            assert_ne!(buffer[(x, y)].bg, theme().cursor, "no reversed commit bar");
+        }
+    }
     let footer = footer(&terminal);
     assert!(
         footer.starts_with("   EDIT  enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
@@ -676,8 +706,10 @@ fn a_rejected_review_waits_behind_a_message_kept_for_staging()
     let text = rendered(&page);
     assert!(shows_staging(&page), "{text}");
     assert!(text.contains("  o result  "), "{text}");
+    let status = text.lines().nth(25).unwrap_or_default();
     assert!(
-        shows_row(&page, " Commit failed: hook rejected"),
+        status.starts_with("    Commit failed: hook rejected")
+            && status.ends_with(" ctrl+g back to message    "),
         "the status row shows the notice in place of the path\n{text}"
     );
     assert_eq!(
