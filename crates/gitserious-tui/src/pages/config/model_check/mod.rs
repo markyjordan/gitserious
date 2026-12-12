@@ -16,7 +16,7 @@ mod properties;
 mod seeds;
 mod snapshot;
 
-use engine::explore;
+use engine::{explore, explore_at};
 use seeds::SEEDS;
 
 #[test]
@@ -30,6 +30,40 @@ fn every_bounded_key_sequence_keeps_the_config_editor_properties() {
                 seed.name, seed.depth, coverage.states, coverage.transitions, coverage.elapsed
             ),
             Err(failure) => failures.push(failure),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+#[test]
+#[expect(clippy::print_stderr, reason = "coverage shows under --nocapture")]
+fn wide_and_narrow_viewports_keep_the_config_editor_properties() {
+    const VIEWPORT_SEEDS: &[&str] = &[
+        "team at Taxonomies",
+        "a saved empty taxonomy in NAV",
+        "team summary conditional with an empty condition in EDIT on its Condition",
+    ];
+    let mut failures = Vec::new();
+    for (label, size) in [("wide", (140, 40)), ("narrow", (80, 24))] {
+        for seed in SEEDS
+            .iter()
+            .filter(|seed| VIEWPORT_SEEDS.contains(&seed.name))
+        {
+            match explore_at(seed, size) {
+                Ok(coverage) => eprintln!(
+                    "{label} {}x{} {}: depth {}, {} states, {} transitions, {:.1?}",
+                    size.0,
+                    size.1,
+                    seed.name,
+                    seed.depth,
+                    coverage.states,
+                    coverage.transitions,
+                    coverage.elapsed
+                ),
+                Err(failure) => {
+                    failures.push(format!("{label} ({}x{}): {failure}", size.0, size.1))
+                }
+            }
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));

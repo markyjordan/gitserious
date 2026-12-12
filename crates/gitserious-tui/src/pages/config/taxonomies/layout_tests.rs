@@ -359,3 +359,72 @@ fn type_rows_omit_property_previews_and_expand_to_real_properties() -> Result {
     }
     Ok(())
 }
+
+#[test]
+fn taxonomy_layout_adapts_across_wide_narrow_and_minimum_viewports() -> Result {
+    use crate::ui::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH};
+    let (mut view, mut library) = fixture();
+    view.act(LibraryAction::Create, &mut library)?;
+    let empty = view.selected(&library).ok_or("new taxonomy")?.id().clone();
+    library.edit(&empty, DraftEdit::Text(DraftField::Name, "empty-tax"))?;
+    library.edit(
+        &empty,
+        DraftEdit::Text(DraftField::Description, "A taxonomy without types."),
+    )?;
+    view.finish_edit();
+    let library = library
+        .saved_on("2026-11-08".parse()?)
+        .map_err(|problems| format!("{problems:?}"))?;
+
+    for (label, width, height, side_by_side) in [
+        ("wide", 140, 40, true),
+        ("narrow", 80, 24, false),
+        ("minimum", MINIMUM_WIDTH, MINIMUM_HEIGHT, false),
+    ] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height))?;
+        terminal.draw(|frame| {
+            view.render(frame, frame.area(), 0, Some(&library), true);
+        })?;
+        let buffer = terminal.backend().buffer();
+        if side_by_side {
+            assert!(
+                view.outline_area.width <= 64,
+                "{label}: outline width {}",
+                view.outline_area.width
+            );
+            assert!(
+                view.outline_area.right() < view.inspector_area.x,
+                "{label}: expected side-by-side panes, got outline {:?} and inspector {:?}",
+                view.outline_area,
+                view.inspector_area
+            );
+            assert_eq!(
+                rule_row(buffer),
+                None,
+                "{label}: no horizontal rule when wide"
+            );
+        } else {
+            assert!(
+                view.outline_area.bottom() < view.inspector_area.y,
+                "{label}: expected stacked panes, got outline {:?} and inspector {:?}",
+                view.outline_area,
+                view.inspector_area
+            );
+            assert!(
+                rule_row(buffer).is_some(),
+                "{label}: expected horizontal rule"
+            );
+        }
+        let inspector = text_in(buffer, view.inspector_area)
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            inspector.contains("Add a type before this taxonomy can be included in a project."),
+            "{label}: missing wrapped banner in {inspector:?}"
+        );
+    }
+    Ok(())
+}
