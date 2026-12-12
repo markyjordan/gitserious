@@ -964,3 +964,159 @@ fn config_browses_with_the_root_keys_takes_every_key_while_confirming_and_every_
     assert!(root.config.modal(), "the hidden form took nothing");
     Ok(())
 }
+
+/// A root on Config with the removal of `team` waiting on its confirmation.
+fn confirming_removal(mut root: Root, workspace: &Team) -> Root {
+    root.execute(Action::Select(Section::Config), of(workspace));
+    let built_ins = gitserious_core::built_in_taxonomies().len();
+    let keys = std::iter::once(KeyCode::Char('2'))
+        .chain(std::iter::repeat_n(KeyCode::Down, built_ins))
+        .chain([KeyCode::Char('d')]);
+    for code in keys {
+        root.handle_event(key(code), of(workspace));
+    }
+    root
+}
+
+/// Where the popup frame landed on `terminal`, from its top-left to its bottom-right corner.
+fn popup_frame(terminal: &Terminal<TestBackend>) -> Option<Rect> {
+    let (x, y) = position(terminal, "╔")?;
+    let (right, bottom) = position(terminal, "╝")?;
+    Some(Rect::new(x, y, right + 1 - x, bottom + 1 - y))
+}
+
+/// Whether every tab label in the nav bar is dimmed.
+fn nav_bar_dimmed(terminal: &Terminal<TestBackend>) -> bool {
+    let buffer = terminal.backend().buffer();
+    let row = rendered(terminal)
+        .lines()
+        .nth(1)
+        .unwrap_or_default()
+        .to_owned();
+    ["Home", "Commit", "Config", "Help"].iter().all(|label| {
+        row.find(label).is_some_and(|x| {
+            buffer[(u16::try_from(x).unwrap_or(u16::MAX), 1)]
+                .modifier
+                .contains(Modifier::DIM)
+        })
+    })
+}
+
+#[test]
+fn every_popup_takes_the_shared_frame_in_the_middle_and_dims_the_nav_bar()
+-> Result<(), Box<dyn std::error::Error>> {
+    let quit = || {
+        let mut root = rejected_review_on(Section::Home);
+        root.handle_event(key(KeyCode::Char('q')), of(&Services));
+        assert!(matches!(root.overlay, Some(Overlay::QuitConfirm)));
+        root
+    };
+    let palette = || {
+        let mut root = new_root(InitialPage::Home, of(&Services), Vec::new());
+        root.handle_event(key(KeyCode::Char('/')), of(&Services));
+        root
+    };
+    let result = || {
+        let mut root = rejected_review_with(&Ready);
+        run(&mut root, &Ready, "View last Git result");
+        assert!(root.commit.modal());
+        root
+    };
+    // The type picker and composer take keys against the rows the last frame laid out.
+    let discard = || {
+        let mut root = on_commit_page(&Ready);
+        let _ = draw(&mut root);
+        for event in [
+            key(KeyCode::Enter),
+            key(KeyCode::Enter),
+            Event::Paste(": draft".into()),
+            key(KeyCode::Esc),
+        ] {
+            root.handle_event(event, of(&Ready));
+            let _ = draw(&mut root);
+        }
+        root
+    };
+    let removal = || confirming_removal(new_root(InitialPage::Home, of(&Team), Vec::new()), &Team);
+    let popups: [(&str, &dyn Fn() -> Root, &str); 5] = [
+        (
+            "the quit prompt",
+            &quit,
+            "Discard unapplied changes and quit?",
+        ),
+        ("the palette", &palette, "Open Home"),
+        ("Git's result", &result, "hook rejected"),
+        (
+            "the discard prompt",
+            &discard,
+            "Discard this draft and choose another type?",
+        ),
+        ("the remove prompt", &removal, "Delete taxonomy \"team\""),
+    ];
+    for (name, open, shows) in popups {
+        let mut root = open();
+        let terminal = draw(&mut root)?;
+        let text = rendered(&terminal);
+        assert!(text.contains(shows), "{name}\n{text}");
+        let frame = popup_frame(&terminal).ok_or(name)?;
+        let (left, right) = (frame.x, 100 - frame.right());
+        let (above, below) = (frame.y, 30 - frame.bottom());
+        assert!(
+            left.abs_diff(right) <= 1,
+            "{name} sits off center: {frame:?}"
+        );
+        assert!(
+            above.abs_diff(below) <= 1,
+            "{name} sits off center: {frame:?}"
+        );
+        let corner = &terminal.backend().buffer()[(frame.x, frame.y)];
+        assert_eq!(corner.fg, theme().pending, "{name}");
+        assert!(nav_bar_dimmed(&terminal), "{name}\n{text}");
+    }
+    let mut root = new_root(InitialPage::Home, of(&Services), Vec::new());
+    let terminal = draw(&mut root)?;
+    assert_eq!(popup_frame(&terminal), None);
+    assert!(!nav_bar_dimmed(&terminal));
+    Ok(())
+}
+
+#[test]
+fn the_quit_prompt_stacks_over_a_page_modal_and_hands_it_back()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut root = confirming_removal(rejected_review_with(&Team), &Team);
+    let removal = "Delete taxonomy \"team\" from the Library?";
+    assert!(rendered(&draw(&mut root)?).contains(removal));
+
+    assert_eq!(root.handle_event(key(KeyCode::Char('/')), of(&Team)), None);
+    assert_eq!(root.handle_event(key(KeyCode::Char('q')), of(&Team)), None);
+    assert!(root.overlay.is_none(), "the page modal keeps / and q");
+
+    assert_eq!(
+        root.handle_event(
+            modified(KeyCode::Char('c'), KeyModifiers::CONTROL),
+            of(&Team)
+        ),
+        None
+    );
+    assert!(matches!(root.overlay, Some(Overlay::QuitConfirm)));
+    let terminal = draw(&mut root)?;
+    let text = rendered(&terminal);
+    assert!(
+        text.contains("Discard unapplied changes and quit?"),
+        "{text}"
+    );
+    assert!(
+        !text.contains(removal),
+        "the quit prompt covers the remove prompt\n{text}"
+    );
+    assert!(footer(&terminal).contains("y discard and quit"));
+
+    assert_eq!(root.handle_event(key(KeyCode::Esc), of(&Team)), None);
+    assert!(root.overlay.is_none());
+    let terminal = draw(&mut root)?;
+    let text = rendered(&terminal);
+    assert!(text.contains(removal), "the remove prompt is back\n{text}");
+    assert!(footer(&terminal).contains("y remove"));
+    assert_eq!(root.section, Section::Config);
+    Ok(())
+}
