@@ -210,7 +210,7 @@ impl HelpView {
         self.rows.clear();
         for (index, (label, y)) in labels
             .into_iter()
-            .zip(sidebar.y + 1..sidebar.bottom())
+            .zip(sidebar.y..sidebar.bottom())
             .enumerate()
         {
             let row = Rect::new(sidebar.x, y, sidebar.width, 1);

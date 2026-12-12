@@ -133,7 +133,7 @@ fn installed_definitions_use_the_library_layout_even_without_a_readable_library(
             assert!(observed.inspector_area.y > observed.outline_area.bottom());
         } else {
             assert!(observed.inspector_area.x > observed.outline_area.right());
-            assert_eq!(observed.inspector_area.y, 4);
+            assert_eq!(observed.inspector_area.y, 3);
         }
     }
     // Library has a different default and keeps its built-in/custom origin labels.

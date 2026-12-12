@@ -1,10 +1,9 @@
 use ratatui::Frame;
-use ratatui::layout::{Margin, Rect};
+use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use super::content_padding;
 use crate::ui::format::paths::{home_relative, keep_end};
 use crate::ui::theme::{popup_selected_style, theme};
 use gitserious_app::ProjectSnapshot;
@@ -16,18 +15,12 @@ pub(super) fn render_empty(
     project: &ProjectSnapshot,
     home: Option<&std::path::Path>,
 ) -> Rect {
-    let content = area.inner(Margin::new(0, content_padding(frame.area())));
-    render_header(frame, content, project, home);
+    render_header(frame, area, project, home);
     frame.render_widget(
         Paragraph::new("No gitserious configuration found in this project."),
-        Rect::new(
-            content.x + 1,
-            content.y + 3,
-            content.width.saturating_sub(2),
-            1,
-        ),
+        Rect::new(area.x + 1, area.y + 3, area.width.saturating_sub(2), 1),
     );
-    let button = Rect::new(content.x, content.y + 5, content.width, 1).intersection(content);
+    let button = Rect::new(area.x, area.y + 5, area.width, 1).intersection(area);
     let label = " initialize gitserious";
     let key = "enter ";
     let gap = usize::from(button.width).saturating_sub(label.len() + key.len());

@@ -4,7 +4,6 @@ use ratatui::style::Style;
 use ratatui::text::Span;
 use ratatui::widgets::{Block, Borders, Paragraph};
 
-use super::super::content_padding;
 use crate::ui::layout::{divider_border, split_panes};
 use crate::ui::theme::theme;
 
@@ -30,16 +29,6 @@ impl Panes {
     /// `outline_rows` up to 60% of the rows below the header, rule included, above the Inspector.
     /// Side-by-side, the outline takes half the width, at most 64 columns.
     pub(super) fn new(area: Rect, terminal: Rect, lead: u16, outline_rows: usize) -> Self {
-        let pad = content_padding(terminal);
-        let padded = |column: Rect| {
-            let [_, inside, _] = Layout::vertical([
-                Constraint::Length(pad),
-                Constraint::Min(0),
-                Constraint::Length(pad),
-            ])
-            .areas(column);
-            inside
-        };
         let side_by_side = terminal.width >= SIDE_BY_SIDE_WIDTH
             && u32::from(terminal.width) >= SIDE_BY_SIDE_ASPECT * u32::from(terminal.height);
         if side_by_side {
@@ -49,18 +38,18 @@ impl Panes {
                 Constraint::Length((area.width / 2).min(OUTLINE_MAX_WIDTH)),
                 Constraint::Min(0),
             );
-            let [lead, outline] = Layout::vertical([Constraint::Length(lead), Constraint::Min(0)])
-                .areas(padded(left));
+            let [lead, outline] =
+                Layout::vertical([Constraint::Length(lead), Constraint::Min(0)]).areas(left);
             return Self {
                 lead,
                 outline,
-                inspector: padded(right),
+                inspector: right,
                 rule,
                 rule_side: divider_border(direction),
             };
         }
         let [lead, body] =
-            Layout::vertical([Constraint::Length(lead), Constraint::Min(0)]).areas(padded(area));
+            Layout::vertical([Constraint::Length(lead), Constraint::Min(0)]).areas(area);
         let share = u16::try_from(u32::from(body.height) * 3 / 5).unwrap_or(u16::MAX);
         let height = share
             .saturating_sub(1)

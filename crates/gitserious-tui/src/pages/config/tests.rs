@@ -16,16 +16,12 @@ use super::test_support::{
 use super::*;
 use crate::ui::theme::ACCENT;
 
-/// The Library outline's first row from 24 rows, below the top padding and the page header.
-const OUTLINE_TOP: u16 = BODY.1 + 4;
+/// The Library outline's first row, below the page header.
+const OUTLINE_TOP: u16 = BODY.1 + 3;
 
 /// The Library outline's first row on a terminal `height` rows tall.
-fn outline_top(height: u16) -> u16 {
-    if height < 24 {
-        OUTLINE_TOP - 1
-    } else {
-        OUTLINE_TOP
-    }
+const fn outline_top(_height: u16) -> u16 {
+    OUTLINE_TOP
 }
 
 /// The row of the Library's dim rule between the outline and the Inspector, when they are
@@ -144,7 +140,6 @@ fn an_unloadable_project_shows_its_sections_beside_the_error()
     assert!(home.contains("Files"));
     let buffer = terminal.backend().buffer();
     let (x0, y0) = BODY;
-    assert_eq!(row_text(&terminal, x0, y0, RAIL_WIDTH), " ".repeat(13));
     for y in y0..27 {
         assert_eq!(buffer[(x0 + RAIL_WIDTH, y)].symbol(), "│");
     }
@@ -164,15 +159,15 @@ fn an_unloadable_project_shows_its_sections_beside_the_error()
         )
         .starts_with("project load failed")
     );
-    assert_eq!(row_text(&terminal, x0, y0 + 1, RAIL_WIDTH), " 1  Project  ");
+    assert_eq!(row_text(&terminal, x0, y0, RAIL_WIDTH), " 1  Project  ");
     for x in x0..x0 + RAIL_WIDTH {
-        let cell = &buffer[(x, y0 + 1)];
+        let cell = &buffer[(x, y0)];
         assert_eq!(cell.fg, theme().ground, "the rail cursor at {x}");
         assert_eq!(cell.bg, theme().cursor, "the rail cursor at {x}");
         assert!(cell.modifier.contains(Modifier::BOLD));
     }
-    assert_eq!(row_text(&terminal, x0, y0 + 2, RAIL_WIDTH), " 2  Library  ");
-    assert_eq!(buffer[(x0 + 1, y0 + 2)].fg, theme().dim);
+    assert_eq!(row_text(&terminal, x0, y0 + 1, RAIL_WIDTH), " 2  Library  ");
+    assert_eq!(buffer[(x0 + 1, y0 + 1)].fg, theme().dim);
     assert_eq!(buffer[(2, 28)].symbol(), "←");
     assert_eq!(buffer[(5, 28)].symbol(), " ");
     for x in 2..5 {
@@ -576,17 +571,14 @@ fn the_library_opens_under_a_header_naming_its_file_from_home()
         terminal.draw(|frame| state.render(frame))?;
         let width = terminal_width - BODY.0 - CONTENT_X;
         let y = BODY.1;
-        assert_eq!(
-            row_text(&terminal, BODY.0, y + 1, RAIL_WIDTH),
-            " 1  Project  "
-        );
-        let title = row_text(&terminal, CONTENT_X, y + 1, width);
+        assert_eq!(row_text(&terminal, BODY.0, y, RAIL_WIDTH), " 1  Project  ");
+        let title = row_text(&terminal, CONTENT_X, y, width);
         assert!(
             title.starts_with(" Commit message taxonomy library "),
             "{title}"
         );
         assert_eq!(title.trim(), "Commit message taxonomy library");
-        let file = row_text(&terminal, CONTENT_X, y + 2, width);
+        let file = row_text(&terminal, CONTENT_X, y + 1, width);
         assert_eq!(
             file.trim_end(),
             format!(
@@ -594,15 +586,15 @@ fn the_library_opens_under_a_header_naming_its_file_from_home()
                 std::path::MAIN_SEPARATOR
             )
         );
-        assert_eq!(row_text(&terminal, CONTENT_X, y + 3, width).trim(), "");
+        assert_eq!(row_text(&terminal, CONTENT_X, y + 2, width).trim(), "");
         assert!(row_text(&terminal, CONTENT_X, OUTLINE_TOP, width).starts_with(" ▸ conventional"));
 
         let buffer = terminal.backend().buffer();
-        let library = &buffer[(CONTENT_X + 1, y + 1)];
+        let library = &buffer[(CONTENT_X + 1, y)];
         assert_eq!(library.fg, theme().text);
         assert!(library.modifier.contains(Modifier::BOLD));
-        assert_eq!(buffer[(terminal_width - 4, y + 1)].symbol(), " ");
-        assert_eq!(buffer[(CONTENT_X + 1, y + 2)].fg, theme().dim);
+        assert_eq!(buffer[(terminal_width - 4, y)].symbol(), " ");
+        assert_eq!(buffer[(CONTENT_X + 1, y + 1)].fg, theme().dim);
 
         assert!(!rows(&terminal).join("\n").contains("saves as you go"));
         state.handle_event(key(KeyCode::Char('1')), &workspace);
@@ -659,24 +651,19 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
             .map_or(0, |(at, _)| at)..];
         assert!(!content.contains(['┌', '┐', '┘']), "row {y}: {row}");
     }
-    assert_eq!(
-        screen[41].trim_end(),
-        " ".repeat(15) + "│",
-        "bottom padding"
-    );
-    // Below the header are 34 rows; the outline and the rule take 60% of them, 20.
-    let rule = OUTLINE_TOP + 19;
+    // Below the header are 36 rows; the outline and the rule take 60% of them, 21.
+    let rule = OUTLINE_TOP + 20;
     assert_eq!(rule_row(&terminal), Some(rule));
     assert!(screen[usize::from(rule) + 1].contains("│ Type fix "));
-    // Twenty-one rows: eighteen show, and the last row counts the two forks and the new
+    // Twenty-one rows: nineteen show, and the last row counts the remaining fork and the new
     // taxonomy row below.
     let last = usize::from(rule) - 1;
     assert!(
-        screen[last - 1].contains("▸ team-changes "),
+        screen[last - 1].contains("▸ draft-ideas "),
         "{}",
         screen[last - 1]
     );
-    assert!(screen[last].ends_with(" ↓ 3 more   "), "{}", screen[last]);
+    assert!(screen[last].ends_with(" ↓ 2 more   "), "{}", screen[last]);
     let buffer = terminal.backend().buffer();
     assert_eq!(buffer[(87, rule - 1)].fg, theme().dim);
 
@@ -712,7 +699,7 @@ fn wide_short_terminals_place_the_inspector_beside_an_outline_capped_at_64()
             assert_eq!(buffer[(rule, y)].fg, theme().dim);
         }
         assert_eq!(rule_row(&terminal), None);
-        let header = row_text(&terminal, CONTENT_X, BODY.1 + 1, outline);
+        let header = row_text(&terminal, CONTENT_X, BODY.1, outline);
         assert!(
             header.starts_with(" Commit message taxonomy library "),
             "{header}"
@@ -721,16 +708,12 @@ fn wide_short_terminals_place_the_inspector_beside_an_outline_capped_at_64()
         assert!(
             row_text(&terminal, CONTENT_X, OUTLINE_TOP, outline).starts_with(" ▸ conventional")
         );
-        let inspector = row_text(&terminal, rule + 1, BODY.1 + 1, width - BODY.0 - rule - 1);
+        let inspector = row_text(&terminal, rule + 1, BODY.1, width - BODY.0 - rule - 1);
         assert!(
             inspector.starts_with(" Taxonomy conventional "),
             "{inspector}"
         );
         assert!(inspector.trim_end().ends_with("◇ read-only"), "{inspector}");
-        assert_eq!(
-            row_text(&terminal, rule + 1, BODY.1, width - BODY.0 - rule - 1).trim(),
-            ""
-        );
     }
     Ok(())
 }
@@ -843,8 +826,7 @@ fn rail_is_thirteen_columns_ruled_off_without_a_box() -> Result<(), Box<dyn std:
                 "{width}x{height}"
             );
         }
-        // From 24 rows the rail and the Library header start below a blank row.
-        let [project, library] = [y0, y0 + 1].map(|row| row + u16::from(height >= 24));
+        let [project, library] = [y0, y0 + 1];
         assert_eq!(
             row_text(&terminal, x0, project, RAIL_WIDTH),
             " 1  Project  "

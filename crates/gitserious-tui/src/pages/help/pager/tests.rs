@@ -6,8 +6,8 @@ use ratatui::text::Line;
 use super::Pager;
 use crate::ui::theme::theme;
 
-/// Forty numbered lines in a pager ten text rows tall, below its one row of padding, so the
-/// last line reaches the bottom with `line 31` on top.
+/// Forty numbered lines in a pager ten text rows tall, so the last line reaches the bottom
+/// with `line 31` on top.
 struct Reading {
     pager: Pager,
     terminal: Terminal<TestBackend>,
@@ -17,7 +17,7 @@ impl Reading {
     fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let mut reading = Self {
             pager: Pager::default(),
-            terminal: Terminal::new(TestBackend::new(20, 11))?,
+            terminal: Terminal::new(TestBackend::new(20, 10))?,
         };
         reading.draw()?;
         Ok(reading)
@@ -40,7 +40,7 @@ impl Reading {
         self.pager.key(code.into());
         self.draw()?;
         let buffer = self.terminal.backend().buffer();
-        let row = (0..buffer.area.width).map(|x| buffer[(x, 1)].symbol());
+        let row = (0..buffer.area.width).map(|x| buffer[(x, 0)].symbol());
         Ok(row.collect::<String>().trim().to_owned())
     }
 }
@@ -156,19 +156,19 @@ fn matches_follow_the_lines_when_a_narrower_render_rewraps_them()
         pager.key(code.into());
     }
     draw(&mut wide, &mut pager)?;
-    assert_eq!(on(&wide, theme().dim), [(1, "catcat".to_owned())]);
-    assert_eq!(on(&wide, theme().pending), [(1, "cat".to_owned())]);
+    assert_eq!(on(&wide, theme().dim), [(0, "catcat".to_owned())]);
+    assert_eq!(on(&wide, theme().pending), [(0, "cat".to_owned())]);
 
     let mut narrow = Terminal::new(TestBackend::new(12, 6))?;
     draw(&mut narrow, &mut pager)?;
     assert_eq!(
         on(&narrow, theme().dim),
-        [(1, "cat".to_owned()), (3, "cat".to_owned())],
+        [(0, "cat".to_owned()), (2, "cat".to_owned())],
         "every match on its own wrapped line"
     );
     assert_eq!(
         on(&narrow, theme().pending),
-        [(2, "cat".to_owned())],
+        [(1, "cat".to_owned())],
         "the second match stays current"
     );
     Ok(())

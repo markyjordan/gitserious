@@ -325,7 +325,7 @@ pub(super) fn title(topic: Option<&str>) -> String {
 pub(super) fn page_scroll(terminal: &Terminal<TestBackend>) -> Option<usize> {
     rendered(terminal)
         .lines()
-        .skip(4)
+        .skip(3)
         .enumerate()
         .find_map(|(row, content)| {
             let line = content.split('│').nth(1)?.trim().strip_prefix("line ")?;
@@ -338,7 +338,7 @@ pub(super) fn page_scroll(terminal: &Terminal<TestBackend>) -> Option<usize> {
 pub(super) fn top(terminal: &Terminal<TestBackend>) -> Option<String> {
     rendered(terminal)
         .lines()
-        .nth(4)
+        .nth(3)
         .and_then(|row| row.split('│').nth(1))
         .and_then(|content| content.split_whitespace().next())
         .map(str::to_owned)

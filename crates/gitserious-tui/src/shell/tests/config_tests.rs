@@ -68,9 +68,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
         let dim = |x: u16, y: u16, symbol: &str| {
             buffer[(x, y)].symbol() == symbol && buffer[(x, y)].fg == theme().dim
         };
-        // The body under the root header, a blank row from 24 rows, then the Library's title
-        // and file level with the rail, and a blank row.
-        let title = 3 + u16::from(height >= 24);
+        let title = 3;
         assert_eq!(text(2, title, 15), " 1  Project  ", "{width}x{height}");
         let top = title + 3;
         assert!(text(content, title, width).starts_with(" Commit message taxonomy library "));

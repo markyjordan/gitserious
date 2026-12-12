@@ -5,7 +5,7 @@ use gitserious_app::ProjectConfiguration;
 use gitserious_core::Taxonomy;
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph, Wrap};
@@ -171,7 +171,7 @@ impl InitEditor {
                 .border_style(Style::new().fg(theme().dim)),
             rule,
         );
-        self.render_preview(frame, preview, direction == Direction::Horizontal);
+        self.render_preview(frame, preview);
     }
 
     /// The title above the taxonomy rows and the Initialize row and error below them.
@@ -188,13 +188,10 @@ impl InitEditor {
             |name| name.to_string_lossy().into_owned(),
         );
         let width = usize::from(width);
-        let mut head = vec![
-            Line::default(),
-            Line::styled(
-                format!(" initialize {name}"),
-                text.add_modifier(Modifier::BOLD),
-            ),
-        ];
+        let mut head = vec![Line::styled(
+            format!(" initialize {name}"),
+            text.add_modifier(Modifier::BOLD),
+        )];
         head.extend(
             path_lines(&root.display().to_string(), width.saturating_sub(2))
                 .into_iter()
@@ -302,11 +299,10 @@ impl InitEditor {
         lines
     }
 
-    /// `top_gap` aligns the title with the list's title when the panes sit side by side.
     /// On the Initialize row, what initializing writes; otherwise the selected taxonomy.
-    fn render_preview(&self, frame: &mut Frame<'_>, area: Rect, top_gap: bool) {
+    fn render_preview(&self, frame: &mut Frame<'_>, area: Rect) {
         if self.on_initialize_row() {
-            self.render_write_plan(frame, area, top_gap);
+            self.render_write_plan(frame, area);
             return;
         }
         let Some(row) = self.rows.get(self.previewed) else {
@@ -319,11 +315,7 @@ impl InitEditor {
             .horizontal_margin(1)
             .areas(area);
         let width = usize::from(area.width);
-        let mut lines = Vec::new();
-        if top_gap {
-            lines.push(Line::default());
-        }
-        lines.extend([
+        let mut lines = vec![
             Line::from(vec![
                 Span::styled("taxonomy ", dim),
                 Span::styled(taxonomy.id().to_string(), text.add_modifier(Modifier::BOLD)),
@@ -331,7 +323,7 @@ impl InitEditor {
             Line::default(),
             Line::styled(taxonomy.description().to_string(), dim),
             Line::default(),
-        ]);
+        ];
         for commit_type in taxonomy.commit_types() {
             let properties = commit_type
                 .properties()
@@ -349,7 +341,7 @@ impl InitEditor {
         render_wrapped(frame, area, lines);
     }
 
-    fn render_write_plan(&self, frame: &mut Frame<'_>, area: Rect, top_gap: bool) {
+    fn render_write_plan(&self, frame: &mut Frame<'_>, area: Rect) {
         let text = Style::new().fg(theme().text);
         let dim = Style::new().fg(theme().dim);
         let [area] = Layout::horizontal([Constraint::Fill(1)])
@@ -367,17 +359,13 @@ impl InitEditor {
             "gitserious.toml",
             format!("the project's taxonomies, {default} first"),
         ));
-        let mut lines = Vec::new();
-        if top_gap {
-            lines.push(Line::default());
-        }
-        lines.extend([
+        let mut lines = vec![
             Line::styled(
                 "gitserious will write the following:",
                 text.add_modifier(Modifier::BOLD),
             ),
             Line::default(),
-        ]);
+        ];
         let budget = usize::from(area.width)
             .saturating_sub(PATH_COLUMN_WIDTH)
             .max(1);
@@ -531,15 +519,15 @@ mod tests {
         let mut editor = InitEditor::new(built_in_taxonomies(), &[team_changes()?], false);
         let rows = screen(&editor, 87, 40)?;
         assert!(
-            rows[5].starts_with(" ✓ 1  conventional  default"),
+            rows[4].starts_with(" ✓ 1  conventional  default"),
             "{}",
-            rows[5]
+            rows[4]
         );
-        assert!(rows[5].ends_with("11 types  v1 "));
-        assert!(rows[6].starts_with(" ✓ 2  research"));
-        assert!(rows[7].starts_with(" ✓ 3  infra-ops"));
-        assert!(rows[8].starts_with(" ○ –  team-changes  custom"));
-        assert!(rows[8].trim_end().ends_with("3 types"));
+        assert!(rows[4].ends_with("11 types  v1 "));
+        assert!(rows[5].starts_with(" ✓ 2  research"));
+        assert!(rows[6].starts_with(" ✓ 3  infra-ops"));
+        assert!(rows[7].starts_with(" ○ –  team-changes  custom"));
+        assert!(rows[7].trim_end().ends_with("3 types"));
         assert_eq!(
             initialize(&mut editor)?,
             ["conventional-v1", "research-v1", "infra-ops-v1"]
@@ -559,11 +547,11 @@ mod tests {
         alt(&mut editor, KeyCode::Up);
         let rows = screen(&editor, 87, 40)?;
         assert!(
-            rows[7].starts_with(" ✓ 3  team-changes  custom"),
+            rows[6].starts_with(" ✓ 3  team-changes  custom"),
             "{}",
-            rows[7]
+            rows[6]
         );
-        assert!(rows[8].starts_with(" ✓ 4  infra-ops"));
+        assert!(rows[7].starts_with(" ✓ 4  infra-ops"));
 
         press(&mut editor, KeyCode::Up);
         press(&mut editor, KeyCode::Char(' '));
@@ -571,11 +559,11 @@ mod tests {
         press(&mut editor, KeyCode::Enter);
         let rows = screen(&editor, 87, 40)?;
         assert!(
-            rows[5].starts_with(" ✓ 1  team-changes  default"),
+            rows[4].starts_with(" ✓ 1  team-changes  default"),
             "{}",
-            rows[5]
+            rows[4]
         );
-        assert!(rows[7].starts_with(" ○ –  research"));
+        assert!(rows[6].starts_with(" ○ –  research"));
         assert_eq!(
             initialize(&mut editor)?,
             ["team-changes", "conventional-v1", "infra-ops-v1"]
@@ -757,7 +745,7 @@ mod tests {
         let mut editor = InitEditor::new(&built_in_taxonomies()[..1], &[], false);
         select_first(&mut editor);
         press(&mut editor, KeyCode::Char(' '));
-        assert!(screen(&editor, 87, 40)?[5].starts_with(" ✓ 1  conventional"));
+        assert!(screen(&editor, 87, 40)?[4].starts_with(" ✓ 1  conventional"));
         assert!(matches!(
             press(&mut editor, KeyCode::Esc),
             EditorOutcome::Back
@@ -782,7 +770,7 @@ mod tests {
                 .position(|row| row.contains("taxonomy conventional"))
                 .ok_or("missing preview")?;
             if wide {
-                assert_eq!(title, 1, "{width}x{height}");
+                assert_eq!(title, 0, "{width}x{height}");
                 assert!(rows[title].starts_with(" initialize fresh"));
                 assert!(rows.iter().all(|row| row.contains('│')), "{width}x{height}");
             } else {

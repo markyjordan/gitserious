@@ -267,23 +267,17 @@ fn repeated_rejections_remain_resumable_until_a_successful_retry() {
 fn assert_ground_gap(terminal: &Terminal<TestBackend>) {
     let text = rendered(terminal);
     let buffer = terminal.backend().buffer();
-    let width = buffer.area.width;
-    let body_bg = if text.contains("Terminal too small") {
-        theme().ground
-    } else {
-        theme().band
-    };
-    for column in 0..width {
-        let cell = &buffer[(column, 3)];
-        let expected_bg = if column < 2 || column >= width - 2 {
-            theme().ground
-        } else {
-            body_bg
-        };
-        assert_eq!(cell.symbol(), " ", "the body's first row is blank\n{text}");
+    for column in 0..buffer.area.width {
+        let cell = &buffer[(column, 2)];
         assert_eq!(
-            cell.bg, expected_bg,
-            "the body's first row has expected background\n{text}"
+            cell.symbol(),
+            " ",
+            "the spacing row under the header is blank\n{text}"
+        );
+        assert_eq!(
+            cell.bg,
+            theme().ground,
+            "the spacing row under the header is ground\n{text}"
         );
     }
     assert!(
@@ -296,17 +290,17 @@ fn assert_ground_gap(terminal: &Terminal<TestBackend>) {
 }
 
 #[test]
-fn every_authoring_stage_starts_on_row_4_under_a_ground_row()
+fn every_authoring_stage_starts_on_row_3_under_a_ground_row()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     let terminal = draw(&mut root)?;
     assert_ground_gap(&terminal);
     let text = rendered(&terminal);
-    assert_eq!(row_of(&text, "feat: retry sooner"), Some(4), "{text}");
+    assert_eq!(row_of(&text, "feat: retry sooner"), Some(3), "{text}");
     assert_eq!(
         row_of(&text, "to go"),
         Some(26),
-        "the composer's document spans rows 4 to 25\n{text}"
+        "the composer's document spans rows 3 to 25\n{text}"
     );
 
     assert_eq!(root.handle_event(key(KeyCode::Down), of(&Ready)), None);
@@ -369,9 +363,9 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     let rows: Vec<_> = text.lines().collect();
     assert!(rows[1].contains("Home  Commit  Config  Help"), "{text}");
     assert_ground_gap(&terminal);
-    assert!(rows[4].trim().is_empty(), "{text}");
-    assert_eq!(terminal.backend().buffer()[(2, 4)].bg, theme().band);
-    assert!(rows[5].trim_start().starts_with("conventional"), "{text}");
+    assert!(rows[3].trim().is_empty(), "{text}");
+    assert_eq!(terminal.backend().buffer()[(2, 3)].bg, theme().band);
+    assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
     assert!(!text.contains("Commit / "), "no breadcrumb takeover");
     assert!(
         text.contains("feat"),
@@ -429,9 +423,9 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
         terminal.draw(|frame| root.render(frame))?;
         let text = rendered(&terminal);
         let rows: Vec<_> = text.lines().collect();
-        assert!(rows[4].trim_end().is_empty(), "{text}");
-        assert!(rows[5].trim_start().starts_with("conventional"), "{text}");
-        assert_eq!(terminal.backend().buffer()[(3, 4)].bg, theme().band);
+        assert!(rows[3].trim_end().is_empty(), "{text}");
+        assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
+        assert_eq!(terminal.backend().buffer()[(3, 3)].bg, theme().band);
         assert!(!text.contains("(scope): description"), "{text}");
         for (offset, kind) in [
             "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
@@ -441,7 +435,7 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
         .enumerate()
         {
             assert!(
-                rows[7 + offset].trim_start().starts_with(kind),
+                rows[6 + offset].trim_start().starts_with(kind),
                 "{kind} at {width}x{height}\n{text}"
             );
         }
@@ -492,7 +486,7 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     let rows: Vec<_> = text.lines().collect();
     assert_ground_gap(&terminal);
     assert!(
-        rows[4].starts_with("   feat: open the commit page"),
+        rows[3].starts_with("   feat: open the commit page"),
         "{text}"
     );
     assert!(!text.contains("Gitserious-"), "{text}");
