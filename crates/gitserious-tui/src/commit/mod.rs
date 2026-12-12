@@ -18,7 +18,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::clock::Clock;
-use crate::root::InputMode;
+use crate::root::{InputMode, PaletteItem};
 use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
 use crate::theme::{command_hints, theme};
@@ -460,38 +460,59 @@ impl CommitView {
     }
 
     /// Commit's palette commands.
-    pub(crate) fn commands(&self) -> Vec<(&'static str, CommitRequest)> {
-        let mut commands = vec![("Refresh repository", CommitRequest::Refresh)];
+    pub(crate) fn palette_items(&self) -> Vec<PaletteItem<CommitRequest>> {
+        let mut items = vec![PaletteItem::new(
+            "Refresh repository",
+            CommitRequest::Refresh,
+        )];
         if !self.notice.is_empty() {
-            commands.push(("View last Git result", CommitRequest::ShowResult));
+            items.push(PaletteItem::new(
+                "View last Git result",
+                CommitRequest::ShowResult,
+            ));
         }
         let kept = self.kept().is_some();
         if self.blocker.is_none() && !kept {
-            commands.push(("Start commit", CommitRequest::Author));
+            items.push(PaletteItem::new("Start commit", CommitRequest::Author));
         } else if self.blocker.is_some()
             && let Some(setup) = self.setup
         {
-            commands.push((setup.command(), CommitRequest::Initialize));
+            items.push(PaletteItem::new(setup.command(), CommitRequest::Initialize));
         }
         if self.can_edit_policy {
-            commands.push(("Edit gitserious.toml", CommitRequest::EditPolicy));
+            items.push(PaletteItem::new(
+                "Edit gitserious.toml",
+                CommitRequest::EditPolicy,
+            ));
         }
         if self.has_pending_review() && !kept {
-            commands.push(("Resume review", CommitRequest::Resume));
+            items.push(PaletteItem::new("Resume review", CommitRequest::Resume));
         } else if self.blocker.is_none() && self.drafts.offered.is_some() && !kept {
-            commands.push(("Resume saved draft", CommitRequest::ResumeDraft));
+            items.push(PaletteItem::new(
+                "Resume saved draft",
+                CommitRequest::ResumeDraft,
+            ));
         }
         if self.stages_tracked() {
-            commands.push(("Stage all tracked changes", CommitRequest::StageTracked));
+            items.push(PaletteItem::new(
+                "Stage all tracked changes",
+                CommitRequest::StageTracked,
+            ));
         }
         match self.toggled_file() {
             Some(file) if file.staged => {
-                commands.push(("Unstage selected file", CommitRequest::ToggleFile));
+                items.push(PaletteItem::new(
+                    "Unstage selected file",
+                    CommitRequest::ToggleFile,
+                ));
             }
-            Some(_) => commands.push(("Stage selected file", CommitRequest::ToggleFile)),
+            Some(_) => items.push(PaletteItem::new(
+                "Stage selected file",
+                CommitRequest::ToggleFile,
+            )),
             None => {}
         }
-        commands
+        items
     }
 
     /// The open editor's keys behind its chip, or the tree's keys, behind STAGE while a message
