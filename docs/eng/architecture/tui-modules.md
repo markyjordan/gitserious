@@ -1,27 +1,30 @@
 # TUI module ownership
 
-This map records how `gitserious-tui` divides its modules at the end of the root refactor. Use it to find which module owns a key, a command, a dialog, or a drawing rule before changing one.
+This map records how `gitserious-tui` divides its modules across four layers (`driver`, `shell`, `pages`, and `ui`). Use it to find which module owns a host boundary, a key, a command, a dialog, or a drawing rule before changing one.
 
 ## Direction of execution
 
-`gitserious-tui` is an inbound adapter. The executable builds the application services and passes them in. The adapter runs the terminal session, the root coordinates pages, and each page calls its own application port.
+`gitserious-tui` is an inbound adapter. The executable builds the application services and passes them in. `driver` owns the terminal, clipboard, host environment, and clock, and runs each `SessionEffect`. `shell` coordinates pages, input precedence, overlays, and the outer frame. Each page under `pages` renders inside its body rectangle and calls its own application port. `ui` holds domain-free tokens, layout helpers, chrome, components, and formatters shared across pages.
 
 ```text
 gitserious (composition root)
     |
     v
-RatatuiInteractiveUi            driver/mod.rs
+RatatuiInteractiveUi            driver/ (terminal, clipboard, host, clock)
     |
     v
-Root                            shell/
+Root                            shell/  (navigation, input, overlay, palette, render)
     |
-    +--- HomeView   ---> ProjectWorkspace
-    +--- CommitView ---> CommitWorkspace
-    +--- ConfigView ---> ConfigurationWorkspace
-    +--- HelpView
+    +--- HomeView   ---> ProjectWorkspace       pages/home/
+    +--- CommitView ---> CommitWorkspace        pages/commit/
+    +--- ConfigView ---> ConfigurationWorkspace pages/config/
+    +--- HelpView                               pages/help/
+    |
+    v
+ui/ (theme, layout, chrome/frame, components, format)
 ```
 
-Application use cases stay in `gitserious-app`. No TUI module builds a workspace.
+Application use cases stay in `gitserious-app`. No TUI module builds a workspace. `boundary_tests.rs` fails if any production source under `shell/` or `pages/` names `DefaultTerminal`, `crate::driver::terminal`, `std::env`, or `Instant::now`.
 
 ## Module tree
 
@@ -113,8 +116,13 @@ crates/gitserious-tui/src/
 | [`pages/help/`](../../../crates/gitserious-tui/src/pages/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` draws the lines `gitserious_manpage::layout` gives, headings and terms bold. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
 | [`pages/help/pager/`](../../../crates/gitserious-tui/src/pages/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::pages::help`. |
 | [`ui/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/ui/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's remove prompt, and the root's quit prompt share, drawn inside the frame the overlay host gives it | When to ask, and the frame |
-| [`driver/terminal.rs`](../../../crates/gitserious-tui/src/driver/terminal.rs) | Terminal setup, restoration, and suspension | The event loop |
-| [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors: `centered_rect`, and `popup`, which clears a centered popup, draws the caller's frame around it, and returns the area inside | What a popup shows, and its frame's colors |
+| [`driver/terminal.rs`](../../../crates/gitserious-tui/src/driver/terminal.rs) | Terminal setup, restoration, SIGHUP guard, and suspension (`Suspend`) | The event loop |
+| [`driver/clipboard.rs`](../../../crates/gitserious-tui/src/driver/clipboard.rs) | `Clipboard` port and platform plus OSC 52 implementation | Terminal lifecycle |
+| [`driver/host.rs`](../../../crates/gitserious-tui/src/driver/host.rs) | `HostContext`, resolving `HOME` once at session start and holding the `Clock` | Formatting paths |
+| [`driver/clock.rs`](../../../crates/gitserious-tui/src/driver/clock.rs) | `Clock` trait, `SystemClock`, and test `FakeClock` for deterministic debouncing | Draft persistence policy |
+| [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors: `centered_rect`, `popup` (clears a centered popup, draws the caller's frame, and returns the inner area), `split_panes` (splits a primary pane, a one-cell divider, and a secondary pane horizontally or vertically), and `divider_border` | What a popup or pane shows, and frame colors |
+| [`ui/format/paths.rs`](../../../crates/gitserious-tui/src/ui/format/paths.rs) | Pure path formatting (`home_relative`, `keep_end`, `path_lines`) taking an injected `home` path | Reading `HOME` from the environment |
+| [`ui/format/work_tree.rs`](../../../crates/gitserious-tui/src/ui/format/work_tree.rs) | User-facing recovery guidance for `MissingWorkTree`, shared by Home and Commit | Repository discovery |
 | [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | `draw`, which lays a page out inside a margin of two columns and one row: the header, the body the page draws, and the footer it returns, one blank row apart. The header row, a tab per page laid out from the left and the version on the right, returning where each tab landed. `Hint`, `FooterBadge`, `FooterState`, and `Count`, and the one-row footer: an editor's chip, then the page's hints that fit, dropping paging and arrow keys first, and the root's hints and the edited field's count on the right. A dimmed header while a popup holds the keyboard, and `normalize_background`, which paints cells left on the terminal's own background jet black | Which keys a page offers, which each page decides |
 | [`ui/theme.rs`](../../../crates/gitserious-tui/src/ui/theme.rs) | Colors, styles such as the badges and the muted style for navigation behind a focused field, and the minimum size. Nothing that draws | Theme preferences |
 
