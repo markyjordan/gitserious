@@ -15,7 +15,7 @@ use gitserious_manpage::ManPage;
 use crate::commit::{CommitRequest, CommitView};
 use crate::config::{ConfigCommand, ConfigView};
 use crate::driver::host::HostContext;
-use crate::help::HelpView;
+use crate::pages::help::HelpView;
 use crate::pages::home::{HomeRequest, HomeView};
 use crate::ui::components::confirmation_dialog::ConfirmationDialog;
 pub(crate) use input::InputMode;

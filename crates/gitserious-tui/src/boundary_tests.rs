@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-const PAGES: [&str; 5] = ["root", "pages/home", "commit", "config", "help"];
+const PAGES: [&str; 5] = ["root", "pages/home", "commit", "config", "pages/help"];
 
 const ADAPTER_ONLY: [&str; 4] = [
     "DefaultTerminal",
