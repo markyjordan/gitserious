@@ -13,7 +13,7 @@ use gitserious_app::{
 };
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::{Margin, Rect};
+use ratatui::layout::{Margin, Rect, Size};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
@@ -218,6 +218,26 @@ impl TaxonomiesView {
 
     pub(super) const fn navigating(&self) -> bool {
         matches!(self.mode, Mode::Nav)
+    }
+
+    /// The popup the shell frames while the copy picker is open.
+    pub(super) fn picker_size(&self, library: &LibraryDraft) -> Option<Size> {
+        match &self.mode {
+            Mode::CopyTo { property, .. } => Some(picker::size(library, property)),
+            Mode::Nav | Mode::Edit { .. } => None,
+        }
+    }
+
+    /// Draws the open copy picker in `inner`, the area inside the shell's frame.
+    pub(super) fn render_picker(&self, frame: &mut Frame<'_>, inner: Rect, library: &LibraryDraft) {
+        if let Mode::CopyTo {
+            property,
+            cursor,
+            chosen,
+        } = &self.mode
+        {
+            picker::render(frame, inner, library, property, *cursor, chosen);
+        }
     }
 
     pub(super) fn picker_hints(&self) -> Option<Vec<Hint>> {
@@ -771,14 +791,6 @@ impl TaxonomiesView {
                 height: shown,
                 ..panes.inspector
             };
-        }
-        if let Mode::CopyTo {
-            property,
-            cursor,
-            chosen,
-        } = &self.mode
-        {
-            picker::render(frame, library, property, *cursor, chosen);
         }
         panes.lead
     }

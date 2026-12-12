@@ -12,13 +12,14 @@ use ratatui::Frame;
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind,
 };
-use ratatui::layout::{Constraint, Layout, Margin, Rect};
+use ratatui::layout::{Constraint, Layout, Margin, Rect, Size};
 use ratatui::style::Style;
 use ratatui::widgets::{Paragraph, Wrap};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::clock::Clock;
 use crate::root::{InputMode, PaletteItem};
+use crate::shared::components::confirmation_dialog::ConfirmationDialog;
 use crate::shared::paths::{home_relative, path_lines};
 use crate::shared::work_tree::guidance;
 use crate::theme::{command_hints, theme};
@@ -615,9 +616,26 @@ impl CommitView {
         }
     }
 
-    /// Draws the open popup inside the frame the root draws.
+    /// The popup the shell frames over Commit: Git's result, or the editor's discard
+    /// confirmation.
+    pub(crate) fn modal_size(&self) -> Option<Size> {
+        if self.result_scroll.is_some() {
+            return Some(Size::new(54, 13));
+        }
+        match &self.authoring {
+            Some(Authoring::Editing(session)) if session.stage == Stage::Confirm => {
+                Some(ConfirmationDialog::SIZE)
+            }
+            _ => None,
+        }
+    }
+
+    /// Draws the open popup in `inner`, the area inside the shell's frame.
     pub(crate) fn render_modal(&mut self, frame: &mut Frame<'_>, inner: Rect) {
         let Some(scroll) = &mut self.result_scroll else {
+            if let Some(Authoring::Editing(session)) = &mut self.authoring {
+                author::render_confirmation(frame, inner, session);
+            }
             return;
         };
         let [text, footer] =
