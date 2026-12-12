@@ -57,7 +57,7 @@ pub(super) fn render(
     .areas(area);
     frame.render_widget(message.scroll((review.scroll, 0)), text);
     let key = "enter ";
-    let label = crate::commit::truncate(
+    let label = crate::pages::commit::truncate(
         &format!(" {target}"),
         usize::from(commit.width).saturating_sub(key.len() + 1),
     );

@@ -5,7 +5,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::{PanelHeader, RowKind, StatusTree, TreeRow};
-use crate::commit::author::components::selection_panel::{SelectionPanel, rule, visible_offset};
+use crate::pages::commit::author::components::selection_panel::{
+    SelectionPanel, rule, visible_offset,
+};
 use crate::ui::format::paths::keep_end;
 use crate::ui::theme::theme;
 
@@ -18,11 +20,11 @@ enum PanelLine {
 }
 
 impl StatusTree {
-    pub(in crate::commit) fn panel_height(&self) -> u16 {
+    pub(in crate::pages::commit) fn panel_height(&self) -> u16 {
         panel_height(u16::try_from(self.lines().len()).unwrap_or(u16::MAX))
     }
 
-    pub(in crate::commit) fn render(
+    pub(in crate::pages::commit) fn render(
         &mut self,
         frame: &mut Frame<'_>,
         area: Rect,

@@ -7,7 +7,7 @@ use ratatui::widgets::Paragraph;
 
 use super::components::selection_panel::{INSET, SelectionPanel, rule, tab_style, visible_offset};
 use super::state::{AuthoringSession, CatalogTab};
-use crate::commit::truncate;
+use crate::pages::commit::truncate;
 use crate::ui::theme::theme;
 
 const PICKER_KEY_GAP: u16 = 4;
