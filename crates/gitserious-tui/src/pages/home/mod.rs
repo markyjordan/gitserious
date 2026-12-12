@@ -13,7 +13,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 mod init_editor;
 
-use crate::root::{InputMode, PaletteItem};
+use crate::shell::{InputMode, PaletteItem};
 use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
 use crate::ui::theme::theme;
 use init_editor::{EditorOutcome, InitEditor};

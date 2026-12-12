@@ -18,7 +18,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::driver::clock::Clock;
-use crate::root::{InputMode, PaletteItem};
+use crate::shell::{InputMode, PaletteItem};
 use crate::ui::chrome::frame::{FooterBadge, FooterState, Hint, ROOT_HINTS};
 use crate::ui::components::confirmation_dialog::ConfirmationDialog;
 use crate::ui::format::paths::{home_relative, path_lines};

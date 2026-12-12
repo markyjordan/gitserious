@@ -20,7 +20,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
-use crate::root::{InputMode, PaletteItem};
+use crate::shell::{InputMode, PaletteItem};
 use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
 use crate::ui::layout::centered_rect;
 use crate::ui::theme::{

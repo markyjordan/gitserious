@@ -15,8 +15,8 @@
 mod boundary_tests;
 mod driver;
 mod pages;
-mod root;
+mod shell;
 mod ui;
 
 pub use driver::RatatuiInteractiveUi;
-pub use root::{Capabilities, InitialPage};
+pub use shell::{Capabilities, InitialPage};

@@ -11,7 +11,7 @@ use gitserious_manpage::ManPage;
 use self::clipboard::{Clipboard, SystemClipboard};
 use self::host::HostContext;
 use self::terminal::Suspend;
-use crate::root::{Capabilities, InitialPage, Root, SessionEffect};
+use crate::shell::{Capabilities, InitialPage, Root, SessionEffect};
 
 /// Unified Home, Commit, Config, and Help terminal adapter.
 #[derive(Clone, Debug)]
