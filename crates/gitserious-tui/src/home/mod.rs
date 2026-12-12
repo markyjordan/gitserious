@@ -13,7 +13,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 mod init_editor;
 
-use crate::root::InputMode;
+use crate::root::{InputMode, PaletteItem};
 use crate::theme::theme;
 use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
 use init_editor::{EditorOutcome, InitEditor};
@@ -155,9 +155,12 @@ impl HomeView {
     }
 
     /// Home's palette commands.
-    pub(crate) fn commands(&self) -> Vec<(&'static str, HomeRequest)> {
+    pub(crate) fn palette_items(&self) -> Vec<PaletteItem<HomeRequest>> {
         if self.can_initialize() {
-            vec![("Initialize gitserious", HomeRequest::Initialize)]
+            vec![PaletteItem::new(
+                "Initialize gitserious",
+                HomeRequest::Initialize,
+            )]
         } else {
             Vec::new()
         }

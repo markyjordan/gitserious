@@ -21,6 +21,7 @@ use crate::shared::components::confirmation_dialog::ConfirmationDialog;
 pub(crate) use input::InputMode;
 use navigation::{Section, Tabs};
 use overlay::Overlay;
+pub(crate) use palette::PaletteItem;
 
 /// The page a unified session shows first.
 #[derive(Clone, Debug, Eq, PartialEq)]

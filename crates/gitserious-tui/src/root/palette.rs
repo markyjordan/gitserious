@@ -20,6 +20,14 @@ impl<A> PaletteItem<A> {
             action,
         }
     }
+
+    /// The same item, running `wrap` of its action, as the root does with a page's.
+    fn map<B>(self, wrap: impl FnOnce(A) -> B) -> PaletteItem<B> {
+        PaletteItem {
+            label: self.label,
+            action: wrap(self.action),
+        }
+    }
 }
 
 impl Root {
@@ -34,9 +42,9 @@ impl Root {
         if self.section == Section::Home {
             items.extend(
                 self.home
-                    .commands()
+                    .palette_items()
                     .into_iter()
-                    .map(|(label, request)| PaletteItem::new(label, Action::Home(request))),
+                    .map(|item| item.map(Action::Home)),
             );
         }
         if self.section == Section::Commit {
