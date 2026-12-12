@@ -317,13 +317,13 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
     let page = rendered(&terminal);
     let rows: Vec<_> = page.lines().collect();
     assert_eq!(rows[3].trim(), "", "{page}");
-    assert!(rows[5].starts_with("    worktree "), "{page}");
+    assert!(rows[4].starts_with("    worktree "), "{page}");
     assert!(
-        rows[5].ends_with("branch main (no commits yet)    "),
+        rows[4].ends_with("branch main (no commits yet)    "),
         "{page}"
     );
-    assert_eq!(rows[6].trim(), "─".repeat(92), "{page}");
-    assert_eq!(rows[7].trim(), "Staged  1", "{page}");
+    assert_eq!(rows[5].trim(), "─".repeat(92), "{page}");
+    assert_eq!(rows[6].trim(), "Staged  1", "{page}");
     assert_eq!(
         footer(&terminal).trim_end(),
         format!(

@@ -808,11 +808,9 @@ impl CommitView {
 
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>, area: Rect) {
         if let Some(Authoring::Editing(session)) = &mut self.authoring {
-            let [_, editor] =
-                Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
             author::render(
                 frame,
-                editor,
+                area,
                 session,
                 &commit_target(self.snapshot.as_ref()),
                 index_refusal(self.snapshot.as_ref()).as_deref(),
@@ -821,7 +819,7 @@ impl CommitView {
         }
         let kept = self.kept().is_some();
         let summary_lines = if kept {
-            vec![String::new()]
+            Vec::new()
         } else {
             self.summary(usize::from(area.width))
         };

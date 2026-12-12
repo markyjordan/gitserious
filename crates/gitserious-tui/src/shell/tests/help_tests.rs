@@ -55,10 +55,7 @@ fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
     assert!(!text.contains("┌ Help"), "{text}");
     assert!(!text.contains("gitserious help"), "{text}");
     let (x, y) = position(&terminal, "GITSERIOUS(1)").ok_or("missing header")?;
-    assert_eq!(
-        y, 4,
-        "the page starts one row into the body, under the shell's header"
-    );
+    assert_eq!(y, 3, "the page starts on the first row of the body");
     let buffer = terminal.backend().buffer();
     assert_eq!(
         buffer[(x - 2, y)].symbol(),
@@ -221,14 +218,14 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         .into_iter()
         .enumerate()
     {
-        let y = 4 + u16::try_from(index)?;
+        let y = 3 + u16::try_from(index)?;
         assert_eq!(position(&terminal, label), Some((3, y)), "{text}");
     }
     // The margin, then the widest label and one column on each side.
     let rule = 2 + 1 + 11 + 1;
     let fifth: String = text
         .lines()
-        .nth(8)
+        .nth(7)
         .unwrap_or_default()
         .chars()
         .take(rule)
@@ -240,10 +237,10 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         assert_eq!(buffer[(rule, y)].symbol(), "│", "row {y}");
         assert_eq!(buffer[(rule, y)].fg, theme().dim, "row {y}");
     }
-    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 2, 4)));
+    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 2, 3)));
 
     for x in 2..rule {
-        let cell = &buffer[(x, 4)];
+        let cell = &buffer[(x, 3)];
         assert_eq!((cell.fg, cell.bg), (theme().ground, theme().text), "{x}");
         assert!(cell.modifier.contains(Modifier::BOLD), "{x}");
     }
@@ -335,24 +332,24 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
 
     assert_eq!(press(KeyCode::Right)?, Some(0), "reading starts at the top");
     assert_eq!(press(KeyCode::Down)?, Some(1));
-    // The body's 24 rows at 30 less the blank row the page starts with.
-    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 23));
+    // The body's 24 rows at 30.
+    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 24));
     assert_eq!(press(KeyCode::PageUp)?, Some(1));
     assert_eq!(press(KeyCode::Up)?, Some(0));
     assert_eq!(press(KeyCode::Up)?, Some(0), "the top stops scrolling");
     assert_eq!(press(KeyCode::Char('j'))?, Some(1));
     assert_eq!(press(KeyCode::Char('k'))?, Some(0));
-    assert_eq!(press(KeyCode::Char(' '))?, Some(23));
+    assert_eq!(press(KeyCode::Char(' '))?, Some(24));
     assert_eq!(press(KeyCode::Char('b'))?, Some(0));
-    // 105 page lines, from the header to the footer, less the 23 on screen.
-    assert_eq!(press(KeyCode::Char('G'))?, Some(82));
+    // 105 page lines, from the header to the footer, less the 24 on screen.
+    assert_eq!(press(KeyCode::Char('G'))?, Some(81));
     assert_eq!(
         press(KeyCode::Char('j'))?,
-        Some(82),
+        Some(81),
         "the last line stops scrolling"
     );
     assert_eq!(press(KeyCode::Char('g'))?, Some(0));
-    assert_eq!(press(KeyCode::End)?, Some(82));
+    assert_eq!(press(KeyCode::End)?, Some(81));
     assert_eq!(press(KeyCode::Home)?, Some(0));
 
     let buffer = terminal.backend().buffer();

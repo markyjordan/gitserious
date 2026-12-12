@@ -313,13 +313,6 @@ const BODY: (u16, u16) = (2, 3);
 /// Where the content starts on screen, right of the rail and its rule.
 #[cfg(test)]
 const CONTENT_X: u16 = BODY.0 + RAIL_WIDTH + 1;
-/// Terminals this tall pad the content with a blank row above and below.
-const PADDED_HEIGHT: u16 = 24;
-
-/// The blank rows above and below the rail and the Library on a `terminal` this size.
-fn content_padding(terminal: Rect) -> u16 {
-    u16::from(terminal.height >= PADDED_HEIGHT)
-}
 
 struct State {
     /// The working Library; it holds the configuration it was loaded from.
@@ -987,8 +980,7 @@ impl State {
         self.tab_areas = [Rect::default(); 2];
         let home = matches!(self.screen, Screen::Home);
         let focused = home && self.home_focus == HomeFocus::Menu;
-        let top = area.y + content_padding(frame.area());
-        for (category, y) in Category::ALL.into_iter().zip(top..area.bottom()) {
+        for (category, y) in Category::ALL.into_iter().zip(area.y..area.bottom()) {
             let row = Rect::new(area.x, y, area.width, 1);
             frame.render_widget(category.rail_row(category == self.category, focused), row);
             if home {
