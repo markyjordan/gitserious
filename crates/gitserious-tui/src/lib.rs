@@ -17,7 +17,7 @@ mod commit;
 mod config;
 mod driver;
 mod help;
-mod home;
+mod pages;
 mod root;
 mod ui;
 

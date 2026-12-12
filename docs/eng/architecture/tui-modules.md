@@ -42,7 +42,8 @@ crates/gitserious-tui/src/
 │   ├── palette.rs
 │   ├── render.rs
 │   └── tests/
-├── home/
+├── pages/
+│   └── home/
 ├── commit/
 │   ├── status_tree/
 │   │   ├── mod.rs
@@ -95,7 +96,7 @@ crates/gitserious-tui/src/
 | [`root/overlay.rs`](../../../crates/gitserious-tui/src/root/overlay.rs) | The overlay host: the palette and the quit confirmation, and one frame for every popup, a page's first and the root's over it, with whether one holds the keyboard | What a page's popup shows and which keys it takes |
 | [`root/palette.rs`](../../../crates/gitserious-tui/src/root/palette.rs) | `PaletteItem`, the palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
 | [`root/render.rs`](../../../crates/gitserious-tui/src/root/render.rs) | The background, the too-small message, every page drawn through `frame::draw` with the page's footer state (with the editor's SELECT or EDIT badge while Commit's editor is open, and STAGE while Commit's tree holds a kept message) or the quit prompt's choices, the header dimmed while a popup holds the keyboard, and the overlay host on top | Any page's drawing |
-| [`home/`](../../../crates/gitserious-tui/src/home/mod.rs) | The project overview, the initialization editor, which keys the editor captures, Enter's step, and Home's palette command | Reloading Config |
+| [`pages/home/`](../../../crates/gitserious-tui/src/pages/home/mod.rs) | The project overview, the initialization editor, which keys the editor captures, Enter's step, and Home's palette command | Reloading Config |
 | [`commit/`](../../../crates/gitserious-tui/src/commit/mod.rs) | `CommitView`: the repository summary and status line, the page's keys and hints, the Git result view, palette commands, the in-page editor, the message kept while the tree stages, and failed-review retention | Suspending the terminal for submission, which the adapter starts. The tree's rows |
 | `commit/status_tree/` | `StatusTree`: staged, unstaged, and untracked rows grouped by directory, which directories are closed, the selection, Up, Down, Left, and Right, clicks against the rows last drawn, and drawing the panel: the worktree and branch header, the rule, and the rows with a blank line between groups | The snapshot, which the page passes in |
 | `commit/author/state.rs` | The authoring stages, the type picker's selection, filter, and clicks, changing type with ctrl+t, review, discard confirmation, and giving an open citation picker the keys first | Field text layout and draft field parsing |
