@@ -110,9 +110,10 @@ pub(super) struct TaxonomiesView {
     outline_offset: usize,
     inspector_offset: u16,
     outline_area: Rect,
-    /// The Inspector's rows of text, without the row that counts the rows below; pgup and pgdn
-    /// page by its height.
+    /// The Inspector's rendered area (body plus any banner).
     inspector_area: Rect,
+    /// Scrollable body rows shown on one page; pgup and pgdn page by this height.
+    inspector_page: u16,
 }
 
 /// NAV moves through the outline. EDIT types into one field of the selected node; `cursor` is
@@ -198,7 +199,7 @@ impl TaxonomiesView {
     }
 
     fn inspector_page(&self) -> u16 {
-        self.inspector_area.height.max(1)
+        self.inspector_page.max(1)
     }
 
     pub(super) fn select(&mut self, node: NodeId) {
@@ -732,6 +733,7 @@ impl TaxonomiesView {
         let panes = panes::Panes::new(area, frame.area(), lead, rows.as_ref().map_or(1, Vec::len));
         panes.render_rule(frame);
         self.inspector_area = Rect::default();
+        self.inspector_page = 0;
         let (Some(library), Some(rows)) = (library, rows) else {
             self.outline_area = Rect::default();
             frame.render_widget(
@@ -779,7 +781,7 @@ impl TaxonomiesView {
                 }),
                 _ => None,
             };
-            let shown = inspector::render(
+            let (shown, page) = inspector::render(
                 frame,
                 panes.inspector,
                 &chips,
@@ -791,6 +793,7 @@ impl TaxonomiesView {
                 height: shown,
                 ..panes.inspector
             };
+            self.inspector_page = page;
         }
         panes.lead
     }

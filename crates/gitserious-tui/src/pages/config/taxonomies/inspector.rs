@@ -2,10 +2,10 @@ use std::ops::Range;
 
 use gitserious_app::{DraftField, NodeRef, Policy, ProblemSite, PropertyNode, TaxonomyOrigin};
 use ratatui::Frame;
-use ratatui::layout::Rect;
+use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::Paragraph;
+use ratatui::widgets::{Paragraph, Wrap};
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::super::hanging_wrap;
@@ -18,6 +18,8 @@ const CURSOR: Style = Style::new().add_modifier(Modifier::REVERSED);
 const PROBLEM: Style = Style::new().fg(theme().blocks);
 const PLACEHOLDER: Style = DIM.add_modifier(Modifier::ITALIC);
 const PLACEHOLDER_TEXT: &str = "when does this apply?";
+const INVALID_TAXONOMY_BANNER: &str =
+    "Add a type before this taxonomy can be included in a project.";
 
 /// The field a row is focused on and, while it is edited, the cursor's grapheme index.
 #[derive(Clone, Copy)]
@@ -35,9 +37,7 @@ struct Focused {
 }
 
 /// Describes `node` in words under a header with its badge, scrolled down by `offset` rows, and
-/// returns how many rows it shows. The focused field never sits below the view, and while it is
-/// edited it stays in view with its problems; browsing can scroll through the remaining
-/// details. When they overflow, the last row counts the rows below.
+/// returns the total rows shown (body plus any banner) and the scrollable body's page height.
 pub(super) fn render(
     frame: &mut Frame<'_>,
     area: Rect,
@@ -45,14 +45,55 @@ pub(super) fn render(
     node: NodeRef<'_>,
     focus: Option<Focus>,
     offset: &mut u16,
-) -> u16 {
+) -> (u16, u16) {
     let editing = focus.is_some_and(|focus| focus.cursor.is_some());
     let width = usize::from(area.width).saturating_sub(2);
-    let (lines, focused) = describe(chips, node, focus, width);
+    let (mut lines, focused) = describe(chips, node, focus, width);
+    let banner =
+        (matches!(node, NodeRef::Taxonomy(_)) && chips.of(node.id()).is_some()).then(|| {
+            Paragraph::new(Line::styled(INVALID_TAXONOMY_BANNER, PROBLEM)).wrap(Wrap { trim: true })
+        });
+    let (body_area, banner_area, shown) = match &banner {
+        Some(paragraph) if area.width > 1 => {
+            let banner_width = area.width.saturating_sub(2).max(1);
+            let banner_rows = u16::try_from(paragraph.line_count(banner_width)).unwrap_or(u16::MAX);
+            let body_max = area.height.saturating_sub(banner_rows.saturating_add(1));
+            if body_max >= 5 {
+                let total = u16::try_from(lines.len()).unwrap_or(u16::MAX);
+                let body_height = total.min(body_max);
+                let [body, _, banner_rect, _] = Layout::vertical([
+                    Constraint::Length(body_height),
+                    Constraint::Length(1),
+                    Constraint::Length(banner_rows),
+                    Constraint::Min(0),
+                ])
+                .areas(area);
+                (
+                    body,
+                    Some(Rect::new(
+                        banner_rect.x + 1,
+                        banner_rect.y,
+                        banner_width,
+                        banner_rect.height,
+                    )),
+                    banner_rect.bottom().saturating_sub(area.y),
+                )
+            } else {
+                lines.push(Line::default());
+                lines.extend(
+                    hanging_wrap(INVALID_TAXONOMY_BANNER, width.max(1))
+                        .into_iter()
+                        .map(|row| row.style(PROBLEM)),
+                );
+                (area, None, panes::shown(lines.len(), area.height))
+            }
+        }
+        _ => (area, None, panes::shown(lines.len(), area.height)),
+    };
     let total = u16::try_from(lines.len()).unwrap_or(u16::MAX);
     let inner = Rect {
-        height: panes::shown(lines.len(), area.height),
-        ..area
+        height: panes::shown(lines.len(), body_area.height),
+        ..body_area
     };
     if let Some(Focused { view, cursor, .. }) = &focused {
         let (start, end) = (
@@ -78,7 +119,7 @@ pub(super) fn render(
     *offset = (*offset).min(total.saturating_sub(inner.height));
     panes::render_more_below(
         frame,
-        area,
+        body_area,
         usize::from(total.saturating_sub(offset.saturating_add(inner.height))),
     );
     let lines = lines
@@ -100,7 +141,10 @@ pub(super) fn render(
         })
         .collect::<Vec<_>>();
     frame.render_widget(Paragraph::new(lines).scroll((*offset, 0)), inner);
-    inner.height
+    if let (Some(paragraph), Some(banner_area)) = (banner, banner_area) {
+        frame.render_widget(paragraph, banner_area);
+    }
+    (shown, inner.height)
 }
 
 /// The lines and the rows the focused field takes. A focus means EDIT: a type or property lays
@@ -240,17 +284,6 @@ fn describe(
             }
             if !creating && let Some(version) = library.version(id) {
                 fact(&mut lines, "Version", &version.to_string());
-            }
-            if chip.is_some() {
-                let sentence = "Add a type before this taxonomy can be included in a project."
-                    .graphemes(true)
-                    .collect::<Vec<_>>();
-                lines.push(Line::default());
-                lines.extend(
-                    wrap(&sentence, width.max(1))
-                        .into_iter()
-                        .map(|(start, end)| Line::styled(sentence[start..end].concat(), PROBLEM)),
-                );
             }
         }
         NodeRef::Type { commit_type, .. } => {
