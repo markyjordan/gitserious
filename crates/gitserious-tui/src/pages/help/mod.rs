@@ -3,7 +3,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, Mous
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Paragraph};
+use ratatui::widgets::{Block, Borders, Padding, Paragraph};
 
 use crate::shell::InputMode;
 use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
@@ -211,14 +211,17 @@ impl HelpView {
         ])
         .areas(area);
 
+        let sidebar_inner = Block::new()
+            .padding(Padding::new(0, 0, 1, 1))
+            .inner(sidebar);
         let pad = " ".repeat(SIDEBAR_PADDING);
         self.rows.clear();
         for (index, (label, y)) in labels
             .into_iter()
-            .zip(sidebar.y..sidebar.bottom())
+            .zip(sidebar_inner.y..sidebar_inner.bottom())
             .enumerate()
         {
-            let row = Rect::new(sidebar.x, y, sidebar.width, 1);
+            let row = Rect::new(sidebar_inner.x, y, sidebar_inner.width, 1);
             let selected = index == self.page;
             let line = match (selected, self.focus) {
                 (true, HelpFocus::Pages) => Paragraph::new(format!("{pad}{label}")).style(

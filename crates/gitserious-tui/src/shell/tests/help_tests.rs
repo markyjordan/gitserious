@@ -55,7 +55,7 @@ fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
     assert!(!text.contains("┌ Help"), "{text}");
     assert!(!text.contains("gitserious help"), "{text}");
     let (x, y) = position(&terminal, "GITSERIOUS(1)").ok_or("missing header")?;
-    assert_eq!(y, 3, "the page starts on the first row of the body");
+    assert_eq!(y, 4, "the page starts one row below the top of the body");
     let buffer = terminal.backend().buffer();
     assert_eq!(
         buffer[(x - 3, y)].symbol(),
@@ -219,14 +219,14 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         .into_iter()
         .enumerate()
     {
-        let y = 3 + u16::try_from(index)?;
+        let y = 4 + u16::try_from(index)?;
         assert_eq!(position(&terminal, label), Some((4, y)), "{text}");
     }
     // The margin, then the widest label and two columns on each side.
     let rule = 2 + 2 + 11 + 2;
     let fifth: String = text
         .lines()
-        .nth(7)
+        .nth(8)
         .unwrap_or_default()
         .chars()
         .take(rule)
@@ -238,12 +238,18 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         assert_eq!(buffer[(rule, y)].symbol(), "│", "row {y}");
         assert_eq!(buffer[(rule, y)].fg, theme().rule, "row {y}");
     }
-    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 3, 3)));
+    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 3, 4)));
 
     for x in 2..rule {
-        let cell = &buffer[(x, 3)];
+        let top = &buffer[(x, 3)];
+        assert_eq!(top.symbol(), " ", "sidebar top padding at {x}");
+        assert_eq!(top.bg, theme().band, "sidebar top padding at {x}");
+        let cell = &buffer[(x, 4)];
         assert_eq!((cell.fg, cell.bg), (theme().ground, theme().text), "{x}");
         assert!(cell.modifier.contains(Modifier::BOLD), "{x}");
+    }
+    for x in (rule + 1)..(MINIMUM_WIDTH - 2) {
+        assert_eq!(buffer[(x, 3)].symbol(), " ", "pager top padding at {x}");
     }
     let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
     assert_eq!(
@@ -333,24 +339,24 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
 
     assert_eq!(press(KeyCode::Right)?, Some(0), "reading starts at the top");
     assert_eq!(press(KeyCode::Down)?, Some(1));
-    // The body's 24 rows at 30.
-    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 24));
+    // The body's 24 rows at 30, minus 1 row top and bottom padding.
+    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 22));
     assert_eq!(press(KeyCode::PageUp)?, Some(1));
     assert_eq!(press(KeyCode::Up)?, Some(0));
     assert_eq!(press(KeyCode::Up)?, Some(0), "the top stops scrolling");
     assert_eq!(press(KeyCode::Char('j'))?, Some(1));
     assert_eq!(press(KeyCode::Char('k'))?, Some(0));
-    assert_eq!(press(KeyCode::Char(' '))?, Some(24));
+    assert_eq!(press(KeyCode::Char(' '))?, Some(22));
     assert_eq!(press(KeyCode::Char('b'))?, Some(0));
-    // 105 page lines, from the header to the footer, less the 24 on screen.
-    assert_eq!(press(KeyCode::Char('G'))?, Some(81));
+    // 105 page lines, from the header to the footer, less the 22 on screen.
+    assert_eq!(press(KeyCode::Char('G'))?, Some(83));
     assert_eq!(
         press(KeyCode::Char('j'))?,
-        Some(81),
+        Some(83),
         "the last line stops scrolling"
     );
     assert_eq!(press(KeyCode::Char('g'))?, Some(0));
-    assert_eq!(press(KeyCode::End)?, Some(81));
+    assert_eq!(press(KeyCode::End)?, Some(83));
     assert_eq!(press(KeyCode::Home)?, Some(0));
 
     let buffer = terminal.backend().buffer();
@@ -402,7 +408,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
         root.handle_event(key(KeyCode::PageDown), of(&services));
         terminal.draw(|frame| root.render(frame))?;
     }
-    let last = last_body_row(MINIMUM_HEIGHT);
+    let last = last_body_row(MINIMUM_HEIGHT) - 1;
     assert_eq!(position(&terminal, "line 40"), Some((left, last - 2)));
     assert_eq!(
         position(&terminal, "2026-12-03").map(|(_, y)| y),
@@ -645,7 +651,7 @@ fn dragging_past_the_bottom_scrolls_and_keeps_selecting() -> Result<(), Box<dyn 
     assert!(
         rendered(&terminal)
             .lines()
-            .nth(usize::from(last_body_row(MINIMUM_HEIGHT)))
+            .nth(usize::from(last_body_row(MINIMUM_HEIGHT) - 1))
             .is_some_and(|row| row.contains(last.as_str())),
         "the selection reaches the last row of text: {rows:?}"
     );
@@ -776,7 +782,7 @@ fn a_search_highlights_every_match_and_n_and_shift_n_move_the_current_one_around
     search(&mut root, "line 1");
     terminal.draw(|frame| root.render(frame))?;
 
-    let every = vec!["line 1"; 10];
+    let every = vec!["line 1"; 9];
     assert_eq!(on(&terminal, theme().dim), every, "{}", rendered(&terminal));
     assert_eq!(on(&terminal, theme().pending), ["line 1"]);
     assert_eq!(
@@ -899,8 +905,8 @@ fn slash_opens_the_palette_from_the_pages_and_a_search_while_reading()
     let (x, _) = position(&terminal, "LINES").ok_or("missing page")?;
     assert_eq!(
         position(&terminal, "/ "),
-        Some((x, last_body_row(30))),
-        "the query sits on the page's bottom row"
+        Some((x, last_body_row(30) - 1)),
+        "the query sits on the pager's bottom inner row"
     );
 
     root.handle_event(key(KeyCode::Esc), of(&services));
