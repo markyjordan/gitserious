@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use crate::shared::paths::path_lines;
-use crate::shared::work_tree::guidance;
+use crate::ui::format::paths::path_lines;
+use crate::ui::format::work_tree::guidance;
 use gitserious_app::{ConfigurationWorkspace, ProjectOverview, ProjectWorkspace};
 use gitserious_core::{TaxonomyReference, built_in_taxonomies};
 use ratatui::Frame;

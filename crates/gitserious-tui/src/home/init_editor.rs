@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::shared::paths::path_lines;
+use crate::ui::format::paths::path_lines;
 use gitserious_app::ProjectConfiguration;
 use gitserious_core::Taxonomy;
 use ratatui::Frame;

@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::content_padding;
-use crate::shared::paths::{home_relative, keep_end};
+use crate::ui::format::paths::{home_relative, keep_end};
 use crate::ui::theme::{popup_selected_style, theme};
 use gitserious_app::ProjectSnapshot;
 
