@@ -1,6 +1,6 @@
 use std::cell::{Cell, RefCell};
 
-use crate::config::library_lookup::LibraryLookup;
+use crate::pages::config::library_lookup::LibraryLookup;
 use gitserious_app::{GlobalConfiguration, RepositoryRoot};
 use gitserious_core::{
     CommitTypeDefinition, CommitTypeId, ConditionId, Description, PropertyCondition,

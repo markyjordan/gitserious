@@ -2,7 +2,7 @@ use gitserious_app::{NodeRef, TaxonomyOrigin};
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
 use super::outline::{self, Row};
-use crate::config::ConfigCommand;
+use crate::pages::config::ConfigCommand;
 use crate::root::PaletteItem;
 use crate::ui::chrome::frame::Hint;
 

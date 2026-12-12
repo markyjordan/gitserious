@@ -70,7 +70,7 @@ The fixtures do not clear `GIT_CONFIG_PARAMETERS` or `GIT_CONFIG_COUNT`. A value
 
 ## The Config model check
 
-`crates/gitserious-tui/src/config/model_check/` drives the real Config `State` through every key sequence from 17 seeds, up to each seed's depth. It checks 14 properties on every transition and each seed's reach goals after its exploration.
+`crates/gitserious-tui/src/pages/config/model_check/` drives the real Config `State` through every key sequence from 17 seeds, up to each seed's depth. It checks 14 properties on every transition and each seed's reach goals after its exploration.
 
 | File | Lines | Contents |
 |---|---|---|

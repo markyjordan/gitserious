@@ -9,10 +9,10 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::snapshot::Snapshot;
-use crate::config::library_lookup::LibraryLookup;
-use crate::config::naming::problem_sentence;
-use crate::config::taxonomies::{self, ObservedMode as Mode};
-use crate::config::{Category, HomeFocus, RAIL_WIDTH, Screen};
+use crate::pages::config::library_lookup::LibraryLookup;
+use crate::pages::config::naming::problem_sentence;
+use crate::pages::config::taxonomies::{self, ObservedMode as Mode};
+use crate::pages::config::{Category, HomeFocus, RAIL_WIDTH, Screen};
 use crate::ui::components::confirmation_dialog::{self, Answer, ConfirmationDialog, REMOVE};
 
 /// Judges one transition. `after` is `None` when the input quit the editor.

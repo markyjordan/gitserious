@@ -503,7 +503,7 @@ fn hint(key: &'static str, label: &'static str) -> Line<'static> {
 
 #[cfg(test)]
 mod tests {
-    use crate::config::library_lookup::LibraryLookup;
+    use crate::pages::config::library_lookup::LibraryLookup;
 
     use super::wrap;
 

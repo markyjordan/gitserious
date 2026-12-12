@@ -1,4 +1,4 @@
-use crate::config::library_lookup::LibraryLookup;
+use crate::pages::config::library_lookup::LibraryLookup;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::layout::{Constraint, Layout, Rect};
