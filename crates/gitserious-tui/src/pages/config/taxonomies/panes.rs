@@ -5,6 +5,7 @@ use ratatui::text::Span;
 use ratatui::widgets::{Block, Borders, Paragraph};
 
 use super::super::content_padding;
+use crate::ui::layout::{divider_border, split_panes};
 use crate::ui::theme::theme;
 
 /// Side-by-side panes need both room for two columns and a wide terminal shape.
@@ -39,15 +40,15 @@ impl Panes {
             .areas(column);
             inside
         };
-        if terminal.width >= SIDE_BY_SIDE_WIDTH
-            && u32::from(terminal.width) >= SIDE_BY_SIDE_ASPECT * u32::from(terminal.height)
-        {
-            let [left, rule, right] = Layout::horizontal([
+        let side_by_side = terminal.width >= SIDE_BY_SIDE_WIDTH
+            && u32::from(terminal.width) >= SIDE_BY_SIDE_ASPECT * u32::from(terminal.height);
+        if side_by_side {
+            let (direction, [left, rule, right]) = split_panes(
+                area,
+                true,
                 Constraint::Length((area.width / 2).min(OUTLINE_MAX_WIDTH)),
-                Constraint::Length(1),
                 Constraint::Min(0),
-            ])
-            .areas(area);
+            );
             let [lead, outline] = Layout::vertical([Constraint::Length(lead), Constraint::Min(0)])
                 .areas(padded(left));
             return Self {
@@ -55,7 +56,7 @@ impl Panes {
                 outline,
                 inspector: padded(right),
                 rule,
-                rule_side: Borders::LEFT,
+                rule_side: divider_border(direction),
             };
         }
         let [lead, body] =
@@ -64,18 +65,14 @@ impl Panes {
         let height = share
             .saturating_sub(1)
             .min(u16::try_from(outline_rows).unwrap_or(u16::MAX));
-        let [outline, rule, inspector] = Layout::vertical([
-            Constraint::Length(height),
-            Constraint::Length(1),
-            Constraint::Min(0),
-        ])
-        .areas(body);
+        let (direction, [outline, rule, inspector]) =
+            split_panes(body, false, Constraint::Length(height), Constraint::Min(0));
         Self {
             lead,
             outline,
             inspector,
             rule,
-            rule_side: Borders::TOP,
+            rule_side: divider_border(direction),
         }
     }
 
