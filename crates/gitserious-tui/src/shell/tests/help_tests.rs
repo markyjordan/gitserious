@@ -236,7 +236,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
     let buffer = terminal.backend().buffer();
     for y in 3..=last_body_row(MINIMUM_HEIGHT) {
         assert_eq!(buffer[(rule, y)].symbol(), "│", "row {y}");
-        assert_eq!(buffer[(rule, y)].fg, theme().dim, "row {y}");
+        assert_eq!(buffer[(rule, y)].fg, theme().rule, "row {y}");
     }
     assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 3, 3)));
 

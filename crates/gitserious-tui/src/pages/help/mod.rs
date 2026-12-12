@@ -239,7 +239,12 @@ impl HelpView {
             frame.render_widget(line, row);
             self.rows.push(row);
         }
-        frame.render_widget(Block::new().borders(Borders::LEFT).border_style(dim), rule);
+        frame.render_widget(
+            Block::new()
+                .borders(Borders::LEFT)
+                .border_style(Style::new().fg(theme().rule)),
+            rule,
+        );
 
         let page = self.pages.get(self.page);
         self.pager.render(frame, content, |width| {

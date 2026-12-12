@@ -835,6 +835,11 @@ fn rail_pads_widest_label_by_two_columns_without_a_box() -> Result<(), Box<dyn s
                 "│",
                 "{width}x{height}"
             );
+            assert_eq!(
+                buffer[(x0 + RAIL_WIDTH, y)].fg,
+                theme().rule,
+                "{width}x{height}"
+            );
         }
         let [project, library] = [y0, y0 + 1];
         assert_eq!(
