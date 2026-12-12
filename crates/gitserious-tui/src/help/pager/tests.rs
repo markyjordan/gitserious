@@ -4,7 +4,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::text::Line;
 
 use super::Pager;
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// Forty numbered lines in a pager ten text rows tall, below its one row of padding, so the
 /// last line reaches the bottom with `line 31` on top.

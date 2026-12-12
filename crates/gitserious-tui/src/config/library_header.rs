@@ -7,7 +7,7 @@ use ratatui::text::Span;
 use ratatui::widgets::Paragraph;
 
 use crate::shared::paths::{home_relative, keep_end};
-use crate::theme::theme;
+use crate::ui::theme::theme;
 
 /// The title, the file, and a blank row.
 pub(super) const HEIGHT: u16 = 3;

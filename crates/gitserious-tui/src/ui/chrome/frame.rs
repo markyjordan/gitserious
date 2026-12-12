@@ -3,7 +3,7 @@ use ratatui::layout::{Constraint, Flex, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::theme::{
+use crate::ui::theme::{
     EDIT_BADGE, JET_BLACK, MUTED, SELECT_BADGE, footer_key_style, footer_label_style, theme,
 };
 

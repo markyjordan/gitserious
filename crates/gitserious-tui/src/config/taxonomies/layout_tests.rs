@@ -1,5 +1,5 @@
 use crate::config::library_lookup::LibraryLookup;
-use crate::theme::theme;
+use crate::ui::theme::theme;
 use gitserious_app::{GlobalConfiguration, LibraryDraft};
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer};
 

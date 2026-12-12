@@ -6,8 +6,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 
 use crate::root::InputMode;
-use crate::theme::theme;
 use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
+use crate::ui::theme::theme;
 use gitserious_manpage::ManPage;
 
 mod page;

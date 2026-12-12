@@ -21,12 +21,12 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
 use crate::root::{InputMode, PaletteItem};
-use crate::theme::{
+use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
+use crate::ui::layout::centered_rect;
+use crate::ui::theme::{
     MINIMUM_HEIGHT, MINIMUM_WIDTH, MUTED, block_title, focus_frame_style, frame_style,
     section_heading_style, selected_style, theme,
 };
-use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
-use crate::ui::layout::centered_rect;
 
 #[cfg(test)]
 mod alert_tests;
@@ -878,8 +878,12 @@ impl State {
         if !self.too_small
             && let Some(size) = self.modal_size()
         {
-            let inner =
-                crate::ui::layout::popup(frame, frame.area(), size, crate::theme::popup_block());
+            let inner = crate::ui::layout::popup(
+                frame,
+                frame.area(),
+                size,
+                crate::ui::theme::popup_block(),
+            );
             self.render_modal(frame, inner);
         }
     }
@@ -1022,7 +1026,7 @@ impl State {
             height,
         );
         frame.render_widget(Clear, popup);
-        frame.render_widget(crate::theme::popup_block(), popup);
+        frame.render_widget(crate::ui::theme::popup_block(), popup);
         frame.render_widget(
             lines.style(style),
             Rect::new(

@@ -4,9 +4,9 @@ use ratatui::widgets::{Block, Paragraph};
 
 use super::Root;
 use super::navigation::{Section, Tabs};
-use crate::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, theme};
 use crate::ui::chrome::frame;
 use crate::ui::layout::centered_rect;
+use crate::ui::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, theme};
 
 impl Root {
     pub(crate) fn render(&mut self, frame: &mut Frame<'_>) {

@@ -9,9 +9,9 @@ use super::{Action, Capabilities, Root};
 use crate::shared::components::confirmation_dialog::{
     self, Answer, Confirmation, ConfirmationDialog, DISCARD_AND_QUIT,
 };
-use crate::theme::popup_block;
 use crate::ui::chrome::frame::FooterState;
 use crate::ui::layout::popup;
+use crate::ui::theme::popup_block;
 
 fn quit_question() -> Confirmation<'static> {
     Confirmation {

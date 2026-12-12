@@ -14,7 +14,7 @@ use super::test_support::{
     Workspace, create_taxonomy, footer_row, key, palette_labels, run_palette,
 };
 use super::*;
-use crate::theme::ACCENT;
+use crate::ui::theme::ACCENT;
 
 /// The Library outline's first row from 24 rows, below the top padding and the page header.
 const OUTLINE_TOP: u16 = BODY.1 + 4;

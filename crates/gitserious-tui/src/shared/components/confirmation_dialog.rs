@@ -5,8 +5,8 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
-use crate::theme::{popup_heading_style, theme};
 use crate::ui::chrome::frame::Hint;
+use crate::ui::theme::{popup_heading_style, theme};
 
 /// What a confirmation's choice does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -210,8 +210,8 @@ fn button_width(label: &str) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{popup_block, theme};
     use crate::ui::layout::popup;
+    use crate::ui::theme::{popup_block, theme};
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
     use ratatui::crossterm::event::{KeyEvent, KeyModifiers, MouseEvent};

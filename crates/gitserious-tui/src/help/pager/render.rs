@@ -6,7 +6,7 @@ use ratatui::widgets::{Block, Padding, Paragraph};
 
 use super::Pager;
 use super::search::Search;
-use crate::theme::{search_current_style, search_match_style};
+use crate::ui::theme::{search_current_style, search_match_style};
 
 impl Pager {
     /// Draws the lines `lines` lays out at the text's width, scrolled, with every match of a
