@@ -2,7 +2,7 @@ use ratatui::Frame;
 use ratatui::crossterm::event::Event;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
-use ratatui::widgets::{Block, Clear};
+use ratatui::widgets::Block;
 
 use super::palette::{Palette, Step};
 use super::{Action, Capabilities, Root};
@@ -11,7 +11,7 @@ use crate::shared::components::confirmation_dialog::{
 };
 use crate::theme::{JET_BLACK, frame_style};
 use crate::ui::chrome::frame::FooterState;
-use crate::ui::layout::centered_rect;
+use crate::ui::layout::popup;
 
 fn quit_question() -> Confirmation<'static> {
     Confirmation {
@@ -61,29 +61,29 @@ impl Root {
         })
     }
 
+    /// Draws the open overlay over the page: the quit prompt, the palette, or Commit's modal,
+    /// each framed in the middle of `area`.
     pub(super) fn render_overlay(&mut self, frame: &mut Frame<'_>, area: Rect) {
         self.quit_dialog.invalidate();
-        if matches!(self.overlay, Some(Overlay::QuitConfirm)) {
-            self.quit_dialog.render(frame, &quit_question());
-            return;
-        }
         let items = self.palette_items();
-        if self.overlay.is_none() && !self.commit.modal() {
-            return;
-        }
-        let popup = centered_rect(54, 13.min(area.height), area);
-        frame.render_widget(Clear, popup);
-        frame.render_widget(
-            Block::bordered()
-                .border_style(frame_style())
-                .style(Style::default().fg(Color::White).bg(JET_BLACK)),
-            popup,
-        );
-        let inner = Block::bordered().inner(popup);
         match &mut self.overlay {
-            None => self.commit.render_modal(frame, inner),
-            Some(Overlay::QuitConfirm) => {}
-            Some(Overlay::Palette(palette)) => palette.render(frame, inner, items),
+            Some(Overlay::QuitConfirm) => self.quit_dialog.render(frame, &quit_question()),
+            Some(Overlay::Palette(palette)) => {
+                let inner = popup(frame, area, 54, 13, overlay_block());
+                palette.render(frame, inner, items);
+            }
+            None if self.commit.modal() => {
+                let inner = popup(frame, area, 54, 13, overlay_block());
+                self.commit.render_modal(frame, inner);
+            }
+            None => {}
         }
     }
+}
+
+/// The frame around the palette and Commit's modal.
+fn overlay_block() -> Block<'static> {
+    Block::bordered()
+        .border_style(frame_style())
+        .style(Style::default().fg(Color::White).bg(JET_BLACK))
 }
