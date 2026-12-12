@@ -272,16 +272,16 @@ mod tests {
         Ok(found)
     }
 
-    /// The pager moves to `shared/components/` once a second feature reads with it, which
+    /// The pager moves to `ui/components/` once a second feature reads with it, which
     /// stays a plain move only while it names nothing in Help.
     #[test]
     fn the_pager_uses_nothing_from_help() -> Result<(), Box<dyn std::error::Error>> {
-        let pager = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/help/pager");
+        let pager = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/pages/help/pager");
         let sources = sources(&pager)?;
         assert!(sources.contains(&pager.join("mod.rs")), "{sources:?}");
         for source in sources {
             let text = std::fs::read_to_string(&source)?;
-            let mut paths = vec!["crate::help", "super::super"];
+            let mut paths = vec!["crate::pages::help", "super::super"];
             if source == pager.join("mod.rs") {
                 paths.push("super::");
             }

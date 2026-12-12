@@ -16,7 +16,6 @@ mod boundary_tests;
 mod commit;
 mod config;
 mod driver;
-mod help;
 mod pages;
 mod root;
 mod ui;

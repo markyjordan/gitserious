@@ -43,7 +43,15 @@ crates/gitserious-tui/src/
 │   ├── render.rs
 │   └── tests/
 ├── pages/
-│   └── home/
+│   ├── home/
+│   └── help/
+│       ├── mod.rs
+│       ├── page.rs
+│       └── pager/
+│           ├── mod.rs
+│           ├── render.rs
+│           ├── search.rs
+│           └── selection.rs
 ├── commit/
 │   ├── status_tree/
 │   │   ├── mod.rs
@@ -63,14 +71,6 @@ crates/gitserious-tui/src/
 │           ├── layout.rs
 │           └── render.rs
 ├── config/
-├── help/
-│   ├── mod.rs
-│   ├── page.rs
-│   └── pager/
-│       ├── mod.rs
-│       ├── render.rs
-│       ├── search.rs
-│       └── selection.rs
 └── ui/
     ├── theme.rs
     ├── layout.rs
@@ -110,8 +110,8 @@ crates/gitserious-tui/src/
 | `commit/author/composer/layout.rs` | Wrapped rows, vertical cursor movement, message columns, and `ComposerLayout`: the wrap width, scroll offset, and cursor row the last frame measured, which up and down and the citation picker read | Terminal drawing |
 | `commit/author/composer/render.rs` | Field markers, requirement words, guidance, counters, validation feedback, and scrolling | Draft validation rules |
 | [`config/`](../../../crates/gitserious-tui/src/config/mod.rs) | Library editing, the read-only Project view, its palette commands (`ConfigView::palette_items`, which the root's palette runs through `ConfigView::run`), what its confirmation and copy picker show (`ConfigView::modal_size` and `render_modal`, which the overlay host frames), which keys it gives the root (`ConfigView::input_mode`), and its footer state, which the outline fits to the footer's width (`ConfigView::footer_state`). It draws only its rail, rule, and pane in the body it is given | Opening Home's editor |
-| [`help/`](../../../crates/gitserious-tui/src/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` draws the lines `gitserious_manpage::layout` gives, headings and terms bold. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
-| [`help/pager/`](../../../crates/gitserious-tui/src/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::help`. |
+| [`pages/help/`](../../../crates/gitserious-tui/src/pages/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` draws the lines `gitserious_manpage::layout` gives, headings and terms bold. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
+| [`pages/help/pager/`](../../../crates/gitserious-tui/src/pages/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::pages::help`. |
 | [`ui/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/ui/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's remove prompt, and the root's quit prompt share, drawn inside the frame the overlay host gives it | When to ask, and the frame |
 | [`driver/terminal.rs`](../../../crates/gitserious-tui/src/driver/terminal.rs) | Terminal setup, restoration, and suspension | The event loop |
 | [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors: `centered_rect`, and `popup`, which clears a centered popup, draws the caller's frame around it, and returns the area inside | What a popup shows, and its frame's colors |
