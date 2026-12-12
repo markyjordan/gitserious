@@ -11,21 +11,17 @@
     clippy::unused_self
 )]
 
-mod adapter;
 #[cfg(test)]
 mod boundary_tests;
-mod clipboard;
-mod clock;
 mod commit;
 mod config;
+mod driver;
 mod help;
 mod home;
-mod host;
 mod root;
-mod runtime;
 mod shared;
 mod theme;
 mod ui;
 
-pub use adapter::RatatuiInteractiveUi;
+pub use driver::RatatuiInteractiveUi;
 pub use root::{Capabilities, InitialPage};

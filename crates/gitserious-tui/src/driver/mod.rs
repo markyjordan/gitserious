@@ -1,12 +1,17 @@
+pub(crate) mod clipboard;
+pub(crate) mod clock;
+pub(crate) mod host;
+pub(crate) mod terminal;
+
 use std::io::{self, IsTerminal};
 use std::ops::ControlFlow;
 
 use gitserious_manpage::ManPage;
 
-use crate::clipboard::{Clipboard, SystemClipboard};
-use crate::host::HostContext;
+use self::clipboard::{Clipboard, SystemClipboard};
+use self::host::HostContext;
+use self::terminal::Suspend;
 use crate::root::{Capabilities, InitialPage, Root, SessionEffect};
-use crate::runtime::Suspend;
 
 /// Unified Home, Commit, Config, and Help terminal adapter.
 #[derive(Clone, Debug)]
@@ -31,7 +36,7 @@ impl RatatuiInteractiveUi {
         }
         let host = HostContext::system();
         let mut clipboard = SystemClipboard;
-        crate::runtime::run(|terminal| {
+        terminal::run(|terminal| {
             let mut root = Root::new(self.start, capabilities, self.help, host);
             loop {
                 terminal.draw(|frame| root.render(frame))?;

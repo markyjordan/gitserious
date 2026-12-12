@@ -10,7 +10,7 @@ This map records how `gitserious-tui` divides its modules at the end of the root
 gitserious (composition root)
     |
     v
-RatatuiInteractiveUi            adapter.rs
+RatatuiInteractiveUi            driver/mod.rs
     |
     v
 Root                            root/
@@ -28,7 +28,12 @@ Application use cases stay in `gitserious-app`. No TUI module builds a workspace
 ```text
 crates/gitserious-tui/src/
 ├── lib.rs
-├── adapter.rs
+├── driver/
+│   ├── mod.rs
+│   ├── terminal.rs
+│   ├── clipboard.rs
+│   ├── host.rs
+│   └── clock.rs
 ├── root/
 │   ├── mod.rs
 │   ├── navigation.rs
@@ -72,17 +77,16 @@ crates/gitserious-tui/src/
 │   ├── layout.rs
 │   └── chrome/
 │       └── frame.rs
-├── runtime.rs
 └── theme.rs
 ```
 
-`lib.rs` exports `RatatuiInteractiveUi` from `adapter`, and `Capabilities` and `InitialPage` from `root`. The TUI takes the CLI's pages as `gitserious_manpage::ManPage` values, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
+`lib.rs` exports `RatatuiInteractiveUi` from `driver`, and `Capabilities` and `InitialPage` from `root`. The TUI takes the CLI's pages as `gitserious_manpage::ManPage` values, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
 
 ## Ownership
 
 | Module | Owns | Does not own |
 |---|---|---|
-| [`adapter.rs`](../../../crates/gitserious-tui/src/adapter.rs) | `RatatuiInteractiveUi`, the event loop, and handing the Help pages to `Root` once. It runs each `SessionEffect` `Root` returns (submit, edit policy, copy, or quit), lends the terminal to Git for a submit or a policy edit, and hands Git's answer back to `Root`. Its interactive-terminal check is a backup for library callers. | Application services, which the executable builds. Whether to open the TUI, which the executable decides. Root's actions and page state. |
+| [`driver/mod.rs`](../../../crates/gitserious-tui/src/driver/mod.rs) | `RatatuiInteractiveUi`, the event loop, and handing the Help pages to `Root` once. It runs each `SessionEffect` `Root` returns (submit, edit policy, copy, or quit), lends the terminal to Git for a submit or a policy edit, and hands Git's answer back to `Root`. Its interactive-terminal check is a backup for library callers. | Application services, which the executable builds. Whether to open the TUI, which the executable decides. Root's actions and page state. |
 | [`root/mod.rs`](../../../crates/gitserious-tui/src/root/mod.rs) | `Root`'s state, `Capabilities`, `InitialPage`, page entry, and `execute`, which carries out every root action and page request | Page workflows |
 | [`root/navigation.rs`](../../../crates/gitserious-tui/src/root/navigation.rs) | `Section`, page order and wraparound, and which tab a click hits, from where the header last drew each tab | Entering a page |
 | [`root/input.rs`](../../../crates/gitserious-tui/src/root/input.rs) | Event precedence: key releases, root overlays, page modals, the too-small terminal, tab clicks, the root's keys, then the active page. Commit's open editor takes every key except tab and shift+tab before the root's keys. Home's editor and Help's pager take the keys they capture before the root's keys. | Any page's keys |
@@ -106,7 +110,7 @@ crates/gitserious-tui/src/
 | [`help/`](../../../crates/gitserious-tui/src/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` draws the lines `gitserious_manpage::layout` gives, headings and terms bold. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
 | [`help/pager/`](../../../crates/gitserious-tui/src/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::help`. |
 | [`shared/components/confirmation_dialog.rs`](../../../crates/gitserious-tui/src/shared/components/confirmation_dialog.rs) | The confirmation dialog that authoring's discard prompt, Config's remove prompt, and the root's quit prompt share, drawn inside the frame the overlay host gives it | When to ask, and the frame |
-| [`runtime.rs`](../../../crates/gitserious-tui/src/runtime.rs) | Terminal setup, restoration, and suspension | The event loop |
+| [`driver/terminal.rs`](../../../crates/gitserious-tui/src/driver/terminal.rs) | Terminal setup, restoration, and suspension | The event loop |
 | [`ui/layout.rs`](../../../crates/gitserious-tui/src/ui/layout.rs) | Geometry with no colors: `centered_rect`, and `popup`, which clears a centered popup, draws the caller's frame around it, and returns the area inside | What a popup shows, and its frame's colors |
 | [`ui/chrome/frame.rs`](../../../crates/gitserious-tui/src/ui/chrome/frame.rs) | `draw`, which lays a page out inside a margin of two columns and one row: the header, the body the page draws, and the footer it returns, one blank row apart. The header row, a tab per page laid out from the left and the version on the right, returning where each tab landed. `Hint`, `FooterBadge`, `FooterState`, and `Count`, and the one-row footer: an editor's chip, then the page's hints that fit, dropping paging and arrow keys first, and the root's hints and the edited field's count on the right. A dimmed header while a popup holds the keyboard, and `normalize_background`, which paints cells left on the terminal's own background jet black | Which keys a page offers, which each page decides |
 | [`theme.rs`](../../../crates/gitserious-tui/src/theme.rs) | Colors, styles such as the badges and the muted style for navigation behind a focused field, and the minimum size. Nothing that draws | Theme preferences |

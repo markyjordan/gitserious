@@ -1,5 +1,5 @@
 use super::*;
-use crate::clock::FakeClock;
+use crate::driver::clock::FakeClock;
 use gitserious_app::SavedDraft;
 use std::time::Duration;
 

@@ -17,7 +17,7 @@ use ratatui::style::Style;
 use ratatui::widgets::{Paragraph, Wrap};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::clock::Clock;
+use crate::driver::clock::Clock;
 use crate::root::{InputMode, PaletteItem};
 use crate::shared::components::confirmation_dialog::ConfirmationDialog;
 use crate::shared::paths::{home_relative, path_lines};
@@ -997,7 +997,7 @@ fn truncate(text: &str, width: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::clock::FakeClock;
+    use crate::driver::clock::FakeClock;
     use crate::theme::{ACCENT, popup_selected_style};
     use gitserious_app::{GitOperation, RepositoryRoot, StatusEntry};
     use ratatui::style::{Color, Modifier};

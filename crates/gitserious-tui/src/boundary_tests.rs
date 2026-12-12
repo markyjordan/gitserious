@@ -7,7 +7,7 @@ const PAGES: [&str; 5] = ["root", "home", "commit", "config", "help"];
 
 const ADAPTER_ONLY: [&str; 4] = [
     "DefaultTerminal",
-    "crate::runtime",
+    "crate::driver::terminal",
     "std::env",
     "Instant::now",
 ];

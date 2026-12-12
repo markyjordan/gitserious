@@ -1,7 +1,7 @@
 use super::*;
-use crate::adapter::execute;
-use crate::clipboard::Clipboard;
-use crate::runtime::Suspend;
+use crate::driver::clipboard::Clipboard;
+use crate::driver::execute;
+use crate::driver::terminal::Suspend;
 use std::cell::Cell;
 use std::io;
 use std::ops::ControlFlow;
