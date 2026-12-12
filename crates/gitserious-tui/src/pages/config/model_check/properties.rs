@@ -657,8 +657,9 @@ fn every_alert_is_a_whole_sentence(
         }
     }
     for text in field_problems(after) {
+        let start = usize::from(after.taxonomies.inspector_area.x.max(RAIL_WIDTH));
         let problem = not_a_sentence(&text).or_else(|| {
-            (!shows_in_order(&after.frame, &format!("▲ {text}")))
+            (!shows_in_order(&after.frame, start, &format!("▲ {text}")))
                 .then(|| "is not shown in full under its field".to_owned())
         });
         if let Some(problem) = problem {
@@ -702,14 +703,14 @@ fn field_problems(snapshot: &Snapshot) -> Vec<String> {
         .collect()
 }
 
-/// Whether the words of `text` follow one another in the frame right of the sidebar, read row by
-/// row with borders and the focus gutter dropped.
-fn shows_in_order(frame: &str, text: &str) -> bool {
+/// Whether the words of `text` follow one another in the frame from `start_col` onward, read
+/// row by row with borders and the focus gutter dropped.
+fn shows_in_order(frame: &str, start_col: usize, text: &str) -> bool {
     let words = frame
         .lines()
         .flat_map(|row| {
             row.chars()
-                .skip(usize::from(RAIL_WIDTH))
+                .skip(start_col)
                 .map(|character| match character {
                     '│' | '▌' => ' ',
                     other => other,

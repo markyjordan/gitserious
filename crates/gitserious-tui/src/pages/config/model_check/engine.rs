@@ -61,11 +61,11 @@ pub(super) const INPUTS: &[(&str, Event)] = &[
 const NAMED_ONLY: &[&str] = &["c"];
 
 /// Replays `keys` from a fresh workspace. Returns `None` when the last key quit the editor.
-fn replay(seed: &Seed, keys: &[usize]) -> Result<Option<Snapshot>, String> {
+fn replay(seed: &Seed, keys: &[usize], size: (u16, u16)) -> Result<Option<Snapshot>, String> {
     let workspace = (seed.workspace)()?;
     let mut state = State::new(&workspace);
-    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))
-        .map_err(|error| error.to_string())?;
+    let mut terminal =
+        Terminal::new(TestBackend::new(size.0, size.1)).map_err(|error| error.to_string())?;
     let mut draw = |state: &mut State| {
         terminal
             .draw(|frame| state.render(frame))
@@ -82,7 +82,11 @@ fn replay(seed: &Seed, keys: &[usize]) -> Result<Option<Snapshot>, String> {
     Ok(Some(Snapshot::of(&state, &workspace, &terminal)))
 }
 
-fn replay_all(seed: &Seed, jobs: &[Vec<usize>]) -> Vec<Result<Option<Snapshot>, String>> {
+fn replay_all(
+    seed: &Seed,
+    jobs: &[Vec<usize>],
+    size: (u16, u16),
+) -> Vec<Result<Option<Snapshot>, String>> {
     let claimed = AtomicUsize::new(0);
     let workers = thread::available_parallelism().map_or(1, NonZeroUsize::get);
     let mut outcomes = thread::scope(|scope| {
@@ -95,8 +99,9 @@ fn replay_all(seed: &Seed, jobs: &[Vec<usize>]) -> Vec<Result<Option<Snapshot>, 
                         let Some(keys) = jobs.get(index) else {
                             return done;
                         };
-                        let outcome = panic::catch_unwind(AssertUnwindSafe(|| replay(seed, keys)))
-                            .unwrap_or_else(|_| Err("The editor panicked.".into()));
+                        let outcome =
+                            panic::catch_unwind(AssertUnwindSafe(|| replay(seed, keys, size)))
+                                .unwrap_or_else(|_| Err("The editor panicked.".into()));
                         done.push((index, outcome));
                     }
                 })
@@ -127,49 +132,50 @@ fn advance(
     keys: &mut Vec<usize>,
     state: &mut Snapshot,
     label: &str,
+    size: (u16, u16),
 ) -> Result<(), String> {
     keys.extend(input_indices(seed, &[label])?);
-    let after = replay(seed, keys);
+    let after = replay(seed, keys, size);
     check(seed, keys.len() - 1, keys, state, &after)?;
     *state = after?.ok_or_else(|| format!("seed \"{}\" quit the editor", seed.name))?;
     Ok(())
 }
 
 /// Finds and checks the keys to the seed's start, and returns them with the state they reach.
-fn start(seed: &Seed) -> Result<(Vec<usize>, Snapshot), String> {
+fn start(seed: &Seed, size: (u16, u16)) -> Result<(Vec<usize>, Snapshot), String> {
     let mut keys = Vec::new();
-    let mut state = replay(seed, &[])?.ok_or("the editor quit before any key")?;
+    let mut state = replay(seed, &[], size)?.ok_or("the editor quit before any key")?;
     let ready = match seed.start {
         Start::Keys {
             keys: labels,
             ready,
         } => {
             for label in labels {
-                advance(seed, &mut keys, &mut state, label)?;
+                advance(seed, &mut keys, &mut state, label, size)?;
             }
             ready(&state)
         }
         Start::Outline { path, mode } => {
-            advance(seed, &mut keys, &mut state, "2")?;
+            advance(seed, &mut keys, &mut state, "2", size)?;
             for depth in 1..=path.len() {
                 if depth > 1 {
-                    advance(seed, &mut keys, &mut state, "enter")?;
+                    advance(seed, &mut keys, &mut state, "enter", size)?;
                 }
                 for _ in 0..64 {
                     let names = state.taxonomies.cursor_path.iter().map(String::as_str);
                     if names.take(depth).eq(path[..depth].iter().copied()) {
                         break;
                     }
-                    advance(seed, &mut keys, &mut state, "down")?;
+                    advance(seed, &mut keys, &mut state, "down", size)?;
                 }
             }
             if let StartMode::Edit(field) = mode {
-                advance(seed, &mut keys, &mut state, "e")?;
+                advance(seed, &mut keys, &mut state, "e", size)?;
                 for _ in 0..8 {
                     if editing(&state) == Some(field) {
                         break;
                     }
-                    advance(seed, &mut keys, &mut state, "enter")?;
+                    advance(seed, &mut keys, &mut state, "enter", size)?;
                 }
             }
             let reached = match mode {
@@ -201,6 +207,10 @@ fn input_indices(seed: &Seed, labels: &[&str]) -> Result<Vec<usize>, String> {
 }
 
 pub(super) fn explore(seed: &Seed) -> Result<Coverage, String> {
+    explore_at(seed, (MINIMUM_WIDTH, MINIMUM_HEIGHT))
+}
+
+pub(super) fn explore_at(seed: &Seed, size: (u16, u16)) -> Result<Coverage, String> {
     let started = Instant::now();
     let alphabet = match seed.alphabet {
         Alphabet::Every => (0..INPUTS.len())
@@ -208,7 +218,7 @@ pub(super) fn explore(seed: &Seed) -> Result<Coverage, String> {
             .collect(),
         Alphabet::Only(labels) => input_indices(seed, labels)?,
     };
-    let (prefix, before) = start(seed)?;
+    let (prefix, before) = start(seed, size)?;
     let seed_keys = prefix.len();
     let start_keys = labels(&prefix);
     let mut visited = HashSet::from([format!("{before:?}")]);
@@ -232,7 +242,7 @@ pub(super) fn explore(seed: &Seed) -> Result<Coverage, String> {
                 keys
             })
             .collect::<Vec<_>>();
-        let outcomes = replay_all(seed, &jobs);
+        let outcomes = replay_all(seed, &jobs, size);
         for ((&(parent, _), keys), after) in edges.iter().zip(jobs).zip(outcomes) {
             transitions += 1;
             check(seed, seed_keys, &keys, &frontier[parent].1, &after)?;
