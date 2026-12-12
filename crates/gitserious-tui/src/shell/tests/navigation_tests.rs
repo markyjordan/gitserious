@@ -35,6 +35,43 @@ fn every_root_footer_is_one_row_with_the_nav_bar_hint() -> Result<(), Box<dyn st
 }
 
 #[test]
+fn every_page_body_uses_band_while_header_and_footer_stay_on_ground()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = new_root(
+        InitialPage::Home,
+        of(&services),
+        vec![numbered(None, 20), numbered(Some("config"), 10)],
+    );
+    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    for section in Section::ALL {
+        root.execute(Action::Select(section), of(&services));
+        terminal.draw(|frame| root.render(frame))?;
+        let buffer = terminal.backend().buffer();
+        for x in 2..98 {
+            assert_eq!(
+                buffer[(x, 1)].bg,
+                theme().ground,
+                "{section:?} header ({x}, 1)"
+            );
+            assert_eq!(
+                buffer[(x, 28)].bg,
+                theme().ground,
+                "{section:?} footer ({x}, 28)"
+            );
+            for y in 3..27 {
+                let bg = buffer[(x, y)].bg;
+                assert!(
+                    bg == theme().band || bg == theme().cursor,
+                    "{section:?} body ({x}, {y}) had unexpected bg {bg:?}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn root_wrap_palette_is_modal_and_help_scrolls_with_resize()
 -> Result<(), Box<dyn std::error::Error>> {
     let services = Services;

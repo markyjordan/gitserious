@@ -2,6 +2,7 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Flex, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
+use ratatui::widgets::Block;
 
 use crate::ui::theme::{
     EDIT_BADGE, JET_BLACK, MUTED, SELECT_BADGE, footer_key_style, footer_label_style, theme,
@@ -116,6 +117,7 @@ pub(crate) fn draw<const N: usize>(
     if dim_header {
         frame.buffer_mut().set_style(header, MUTED);
     }
+    frame.render_widget(Block::new().style(Style::new().bg(theme().band)), body);
     let state = render_body(frame, body);
     render_footer(frame, footer, &state);
     tabs

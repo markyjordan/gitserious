@@ -267,13 +267,23 @@ fn repeated_rejections_remain_resumable_until_a_successful_retry() {
 fn assert_ground_gap(terminal: &Terminal<TestBackend>) {
     let text = rendered(terminal);
     let buffer = terminal.backend().buffer();
-    for column in 0..buffer.area.width {
+    let width = buffer.area.width;
+    let body_bg = if text.contains("Terminal too small") {
+        theme().ground
+    } else {
+        theme().band
+    };
+    for column in 0..width {
         let cell = &buffer[(column, 3)];
+        let expected_bg = if column < 2 || column >= width - 2 {
+            theme().ground
+        } else {
+            body_bg
+        };
         assert_eq!(cell.symbol(), " ", "the body's first row is blank\n{text}");
         assert_eq!(
-            cell.bg,
-            theme().ground,
-            "the body's first row is ground\n{text}"
+            cell.bg, expected_bg,
+            "the body's first row has expected background\n{text}"
         );
     }
     assert!(

@@ -118,7 +118,7 @@ fn policy_words_are_plain_text_and_a_selected_required_row_reads() -> Result {
         }
         let conditional = outline_row(&state, buffer, "constraints ")?;
         for cell in conditional.cells("conditional")? {
-            assert_eq!((cell.fg, cell.bg), (theme().pending, theme().ground));
+            assert_eq!((cell.fg, cell.bg), (theme().pending, theme().band));
         }
 
         // Off the cursor, required uses coral without introducing a chip.
@@ -126,7 +126,7 @@ fn policy_words_are_plain_text_and_a_selected_required_row_reads() -> Result {
         let terminal = draw(&mut state, size)?;
         let buffer = terminal.backend().buffer();
         for cell in outline_row(&state, buffer, "intent ")?.cells("required")? {
-            assert_eq!((cell.fg, cell.bg), (theme().blocks, theme().ground));
+            assert_eq!((cell.fg, cell.bg), (theme().blocks, theme().band));
             assert!(!cell.modifier.contains(Modifier::BOLD));
         }
 
@@ -194,7 +194,7 @@ fn browsing_a_property_leads_with_its_policy_and_names_it_only_in_the_heading() 
         );
         for row in &rows {
             for cell in row.cells(&row.text)? {
-                assert_eq!(cell.bg, theme().ground, "a chip in {:?}", row.text);
+                assert_eq!(cell.bg, theme().band, "a chip in {:?}", row.text);
             }
         }
 
@@ -209,7 +209,7 @@ fn browsing_a_property_leads_with_its_policy_and_names_it_only_in_the_heading() 
             .find(|row| row.text.starts_with(" Policy "))
             .ok_or("Policy")?;
         for cell in policy.cells("required")? {
-            assert_eq!((cell.fg, cell.bg), (theme().blocks, theme().ground));
+            assert_eq!((cell.fg, cell.bg), (theme().blocks, theme().band));
         }
     }
     Ok(())
@@ -259,7 +259,7 @@ fn edit_lists_every_policy_with_the_current_one_bold_and_underlined() -> Result 
                 .find(|row| row.text.contains(word))
                 .ok_or(word)?;
             for cell in row.cells(word)? {
-                assert_eq!(cell.bg, theme().ground);
+                assert_eq!(cell.bg, theme().band);
                 let current = word == "conditional";
                 assert_eq!(cell.fg, policy_color(word));
                 assert_eq!(
@@ -307,7 +307,7 @@ fn heading_badges_are_plain_and_built_ins_end_with_the_fork_hint() -> Result {
                 Some(badge) => {
                     assert!(heading.text.trim_end().ends_with(badge), "{}", heading.text);
                     for cell in heading.cells(badge)? {
-                        assert_eq!((cell.fg, cell.bg), (color, theme().ground));
+                        assert_eq!((cell.fg, cell.bg), (color, theme().band));
                     }
                 }
                 None => assert_eq!(heading.text.trim(), format!("Taxonomy {}", path[0])),

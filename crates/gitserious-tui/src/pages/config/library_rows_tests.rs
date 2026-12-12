@@ -114,12 +114,12 @@ fn taxonomy_rows_name_their_origin_type_count_and_version() -> Result {
             );
         }
         let custom = frame.cell("▸ team ", "custom")?;
-        assert_eq!(colors(custom), (theme().text, theme().ground));
+        assert_eq!(colors(custom), (theme().text, theme().band));
         assert!(custom.modifier.contains(Modifier::BOLD));
         assert_eq!(frame.cell("▸ research ", "v1")?.fg, DIM);
         assert_eq!(frame.cell("▸ research ", "10 types")?.fg, DIM);
         let invalid = frame.cell("▸ draft-ideas ", "▲ invalid")?;
-        assert_eq!(colors(invalid), (theme().blocks, theme().ground));
+        assert_eq!(colors(invalid), (theme().blocks, theme().band));
         let (_, last) = frame.row("+ new taxonomy")?;
         assert_eq!(
             frame
@@ -190,7 +190,7 @@ fn add_rows_are_dim() -> Result {
         );
         assert!(frame.row(" └─ + add type")?.1.ends_with("+ add type"));
         for label in ["+ add property", "+ add type"] {
-            assert_eq!(colors(frame.cell(label, label)?), (DIM, theme().ground));
+            assert_eq!(colors(frame.cell(label, label)?), (DIM, theme().band));
             assert_eq!(frame.cell(label, "└─")?.fg, theme().dim);
         }
     }

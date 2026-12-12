@@ -224,7 +224,7 @@ fn outline_lists_every_taxonomy_and_the_inspector_describes_the_selection()
                 let x = line[..start].chars().count();
                 for dx in 0.."◇ read-only".chars().count() {
                     let cell = &buffer[(u16::try_from(x + dx)?, u16::try_from(y)?)];
-                    assert_eq!((cell.fg, cell.bg), (theme().dim, theme().ground));
+                    assert_eq!((cell.fg, cell.bg), (theme().dim, theme().band));
                 }
                 badges += 1;
             }
@@ -322,7 +322,7 @@ fn custom_origin_is_a_plain_word_in_the_outline_and_no_badge_in_the_inspector()
                     let (fg, bg) = if selected {
                         (theme().ground, theme().cursor)
                     } else {
-                        (theme().text, theme().ground)
+                        (theme().text, theme().band)
                     };
                     let cell = &buffer[(x + 1, y)];
                     assert_eq!((cell.fg, cell.bg), (fg, bg));
@@ -404,7 +404,7 @@ fn built_in_origin_stays_on_roots_and_read_only_stays_in_the_inspector()
                     let x = line[..start].chars().count();
                     for dx in 0.."◇ read-only".chars().count() {
                         let cell = &buffer[(u16::try_from(x + dx)?, u16::try_from(y)?)];
-                        assert_eq!((cell.fg, cell.bg), (theme().dim, theme().ground));
+                        assert_eq!((cell.fg, cell.bg), (theme().dim, theme().band));
                         assert_eq!(cell.modifier, Modifier::empty());
                     }
                 }
@@ -491,7 +491,7 @@ fn outline_expands_types_and_properties_and_the_inspector_follows()
             .count(),
     )? + 13;
     assert_eq!(buffer[(policy_x, policy_y)].fg, theme().pending);
-    assert_eq!(buffer[(policy_x, policy_y)].bg, theme().ground);
+    assert_eq!(buffer[(policy_x, policy_y)].bg, theme().band);
 
     state.handle_event(key(KeyCode::Char('e')), &workspace);
     assert!(matches!(state.screen, Screen::Home));
