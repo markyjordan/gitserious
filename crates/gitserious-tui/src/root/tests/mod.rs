@@ -13,7 +13,7 @@ use gitserious_app::{
 };
 
 use crate::commit;
-use crate::home::{self, HomeAction};
+use crate::pages::home::{self, HomeAction};
 use crate::ui::chrome::frame::Hint;
 use crate::ui::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, theme};
 use gitserious_core::TaxonomyVersion;

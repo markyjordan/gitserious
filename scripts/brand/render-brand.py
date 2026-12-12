@@ -4,7 +4,7 @@
 Usage: render-brand.py [--check]
 
 Writes the assets in ASSETS under assets/brand from WORDMARK in
-crates/gitserious-tui/src/home/mod.rs. With --check, writes nothing and exits
+crates/gitserious-tui/src/pages/home/mod.rs. With --check, writes nothing and exits
 nonzero if a committed asset differs from what it would write.
 """
 import argparse
@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import NamedTuple, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "crates/gitserious-tui/src/home/mod.rs"
+SOURCE = ROOT / "crates/gitserious-tui/src/pages/home/mod.rs"
 BRAND = ROOT / "assets/brand"
 
 DARK = "#161b22"
