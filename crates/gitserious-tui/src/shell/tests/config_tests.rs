@@ -41,8 +41,8 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
     let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Char('2')), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
-    // Content starts right of the frame's margin, the 13-column rail, and its rule.
-    let content = 2 + 14;
+    // Content starts right of the frame's margin, the 14-column rail, and its rule.
+    let content = 2 + 15;
     for (width, height, stacked) in [
         (87, 40, true),
         (125, 51, true),
@@ -69,7 +69,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
             buffer[(x, y)].symbol() == symbol && buffer[(x, y)].fg == theme().dim
         };
         let title = 3;
-        assert_eq!(text(2, title, 15), " 1  Project  ", "{width}x{height}");
+        assert_eq!(text(2, title, 16), "  1  Project  ", "{width}x{height}");
         let top = title + 3;
         assert!(text(content, title, width).starts_with(" Commit message taxonomy library "));
         assert!(text(content, top, width).starts_with(" ▸ conventional"));

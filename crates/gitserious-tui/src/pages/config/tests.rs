@@ -159,15 +159,18 @@ fn an_unloadable_project_shows_its_sections_beside_the_error()
         )
         .starts_with("project load failed")
     );
-    assert_eq!(row_text(&terminal, x0, y0, RAIL_WIDTH), " 1  Project  ");
+    assert_eq!(row_text(&terminal, x0, y0, RAIL_WIDTH), "  1  Project  ");
     for x in x0..x0 + RAIL_WIDTH {
         let cell = &buffer[(x, y0)];
         assert_eq!(cell.fg, theme().ground, "the rail cursor at {x}");
         assert_eq!(cell.bg, theme().cursor, "the rail cursor at {x}");
         assert!(cell.modifier.contains(Modifier::BOLD));
     }
-    assert_eq!(row_text(&terminal, x0, y0 + 1, RAIL_WIDTH), " 2  Library  ");
-    assert_eq!(buffer[(x0 + 1, y0 + 1)].fg, theme().dim);
+    assert_eq!(
+        row_text(&terminal, x0, y0 + 1, RAIL_WIDTH),
+        "  2  Library  "
+    );
+    assert_eq!(buffer[(x0 + 2, y0 + 1)].fg, theme().dim);
     assert_eq!(buffer[(2, 28)].symbol(), "←");
     assert_eq!(buffer[(5, 28)].symbol(), " ");
     for x in 2..5 {
@@ -226,7 +229,7 @@ fn outline_lists_every_taxonomy_and_the_inspector_describes_the_selection()
         }
         assert_eq!(badges, 1);
 
-        assert!(screen[usize::from(top) - 2].starts_with("   2  Library  │"));
+        assert!(screen[usize::from(top) - 2].starts_with("    2  Library  │"));
         let outline = |name: &str| {
             screen
                 .iter()
@@ -571,7 +574,7 @@ fn the_library_opens_under_a_header_naming_its_file_from_home()
         terminal.draw(|frame| state.render(frame))?;
         let width = terminal_width - BODY.0 - CONTENT_X;
         let y = BODY.1;
-        assert_eq!(row_text(&terminal, BODY.0, y, RAIL_WIDTH), " 1  Project  ");
+        assert_eq!(row_text(&terminal, BODY.0, y, RAIL_WIDTH), "  1  Project  ");
         let title = row_text(&terminal, CONTENT_X, y, width);
         assert!(
             title.starts_with(" Commit message taxonomy library "),
@@ -686,7 +689,7 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
 #[test]
 fn wide_short_terminals_place_the_inspector_beside_an_outline_capped_at_64()
 -> Result<(), Box<dyn std::error::Error>> {
-    for (width, outline) in [(100, 41), (140, 61), (160, 64)] {
+    for (width, outline) in [(100, 40), (140, 60), (160, 64)] {
         let workspace = crowded_workspace()?;
         let mut state = State::new(&workspace);
         state.handle_event(key(KeyCode::Char('2')), &workspace);
@@ -792,7 +795,7 @@ fn a_long_library_path_keeps_its_end_inside_the_content() -> Result<(), Box<dyn 
     assert_eq!(file, format!(" …{} ", &path[path.len() - (room - 1)..]));
     assert_eq!(
         row_text(&terminal, BODY.0, BODY.1 + 1, RAIL_WIDTH + 1),
-        " 2  Library  │"
+        "  2  Library  │"
     );
     let title = row_text(&terminal, CONTENT_X, BODY.1, width);
     assert_eq!(title.trim(), "Commit message taxonomy library");
@@ -800,7 +803,14 @@ fn a_long_library_path_keeps_its_end_inside_the_content() -> Result<(), Box<dyn 
 }
 
 #[test]
-fn rail_is_thirteen_columns_ruled_off_without_a_box() -> Result<(), Box<dyn std::error::Error>> {
+fn sidebar_width_pads_widest_label_by_two_columns_on_each_side() {
+    assert_eq!(sidebar_width(["1  Project", "2  Library"]), 14);
+    assert_eq!(sidebar_width(["1  Project", "2  Longer category"]), 22);
+    assert_eq!(sidebar_width(std::iter::empty::<&str>()), 4);
+}
+
+#[test]
+fn rail_pads_widest_label_by_two_columns_without_a_box() -> Result<(), Box<dyn std::error::Error>> {
     for (width, height) in [
         (MINIMUM_WIDTH, MINIMUM_HEIGHT),
         (87, 40),
@@ -829,11 +839,11 @@ fn rail_is_thirteen_columns_ruled_off_without_a_box() -> Result<(), Box<dyn std:
         let [project, library] = [y0, y0 + 1];
         assert_eq!(
             row_text(&terminal, x0, project, RAIL_WIDTH),
-            " 1  Project  "
+            "  1  Project  "
         );
         assert_eq!(
             row_text(&terminal, x0, library, RAIL_WIDTH),
-            " 2  Library  "
+            "  2  Library  "
         );
         assert!(
             row_text(&terminal, CONTENT_X, project, width - x0 - CONTENT_X)
@@ -856,7 +866,7 @@ fn rail_is_thirteen_columns_ruled_off_without_a_box() -> Result<(), Box<dyn std:
             );
             assert_eq!(
                 library.modifier.contains(Modifier::UNDERLINED),
-                (x0 + 1..x0 + 11).contains(&x),
+                (x0 + 2..x0 + 12).contains(&x),
                 "Library underlined from its number to its label, at {x}"
             );
         }
@@ -1378,7 +1388,7 @@ fn taxonomy_commands_target_selected_global_definition() -> Result<(), Box<dyn s
         .edit(&fork, DraftEdit::Text(DraftField::Name, "team"))?;
     state.handle_event(ctrl(KeyCode::Char('w')), &workspace);
     assert!(!state.taxonomies.editing());
-    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    let mut terminal = Terminal::new(TestBackend::new(102, 30))?;
     terminal.draw(|frame| state.render(frame))?;
     assert!(text(&terminal).contains("Forked from  conventional-v1"));
     let team = rows(&terminal)
