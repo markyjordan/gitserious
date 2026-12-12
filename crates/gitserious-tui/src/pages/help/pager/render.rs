@@ -18,7 +18,7 @@ impl Pager {
         area: Rect,
         lines: impl FnOnce(u16) -> Vec<Line<'a>>,
     ) {
-        let inner = Block::new().padding(Padding::new(1, 1, 0, 0)).inner(area);
+        let inner = Block::new().padding(Padding::new(2, 2, 0, 0)).inner(area);
         let searching = !matches!(self.search, Search::Closed);
         let [text, prompt] =
             Layout::vertical([Constraint::Min(0), Constraint::Length(u16::from(searching))])

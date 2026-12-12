@@ -22,6 +22,9 @@ const JUMP: [&str; 9] = ["1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "
 /// The widest a page wraps, however wide the frame.
 const PAGE_WIDTH: u16 = 80;
 
+/// Columns of padding on each side of the widest sidebar label.
+const SIDEBAR_PADDING: usize = 2;
+
 /// Where Help's keys go.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 enum HelpFocus {
@@ -199,7 +202,8 @@ impl HelpView {
             .map(|(index, page)| format!("{:>digits$}  {}", index + 1, title(page)))
             .collect();
         let widest = labels.iter().map(|label| Span::raw(label).width()).max();
-        let sidebar_width = u16::try_from(widest.unwrap_or(0) + 2).unwrap_or(u16::MAX);
+        let sidebar_width =
+            u16::try_from(widest.unwrap_or(0) + 2 * SIDEBAR_PADDING).unwrap_or(u16::MAX);
         let [sidebar, rule, content] = Layout::horizontal([
             Constraint::Length(sidebar_width),
             Constraint::Length(1),
@@ -207,6 +211,7 @@ impl HelpView {
         ])
         .areas(area);
 
+        let pad = " ".repeat(SIDEBAR_PADDING);
         self.rows.clear();
         for (index, (label, y)) in labels
             .into_iter()
@@ -216,20 +221,20 @@ impl HelpView {
             let row = Rect::new(sidebar.x, y, sidebar.width, 1);
             let selected = index == self.page;
             let line = match (selected, self.focus) {
-                (true, HelpFocus::Pages) => Paragraph::new(format!(" {label}")).style(
+                (true, HelpFocus::Pages) => Paragraph::new(format!("{pad}{label}")).style(
                     Style::new()
                         .fg(theme().ground)
                         .bg(theme().cursor)
                         .add_modifier(Modifier::BOLD),
                 ),
                 (true, HelpFocus::Reading) => Paragraph::new(Line::from(vec![
-                    Span::raw(" "),
+                    Span::raw(pad.clone()),
                     Span::styled(
                         label,
                         text.add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
                     ),
                 ])),
-                (false, _) => Paragraph::new(format!(" {label}")).style(dim),
+                (false, _) => Paragraph::new(format!("{pad}{label}")).style(dim),
             };
             frame.render_widget(line, row);
             self.rows.push(row);

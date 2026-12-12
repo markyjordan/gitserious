@@ -58,10 +58,11 @@ fn the_overview_opens_at_its_header_and_bolds_only_headings_and_names()
     assert_eq!(y, 3, "the page starts on the first row of the body");
     let buffer = terminal.backend().buffer();
     assert_eq!(
-        buffer[(x - 2, y)].symbol(),
+        buffer[(x - 3, y)].symbol(),
         "│",
-        "one column right of the rule"
+        "two columns right of the rule"
     );
+    assert_eq!(buffer[(x - 2, y)].symbol(), " ");
     assert_eq!(buffer[(x - 1, y)].symbol(), " ");
     assert_eq!(position(&terminal, "NAME"), Some((x, y + 2)));
     assert_eq!(
@@ -219,10 +220,10 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         .enumerate()
     {
         let y = 3 + u16::try_from(index)?;
-        assert_eq!(position(&terminal, label), Some((3, y)), "{text}");
+        assert_eq!(position(&terminal, label), Some((4, y)), "{text}");
     }
-    // The margin, then the widest label and one column on each side.
-    let rule = 2 + 1 + 11 + 1;
+    // The margin, then the widest label and two columns on each side.
+    let rule = 2 + 2 + 11 + 2;
     let fifth: String = text
         .lines()
         .nth(7)
@@ -237,7 +238,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         assert_eq!(buffer[(rule, y)].symbol(), "│", "row {y}");
         assert_eq!(buffer[(rule, y)].fg, theme().dim, "row {y}");
     }
-    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 2, 3)));
+    assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 3, 3)));
 
     for x in 2..rule {
         let cell = &buffer[(x, 3)];
