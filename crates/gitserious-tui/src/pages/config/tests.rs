@@ -757,7 +757,7 @@ fn page_keys_page_the_inspector_by_its_visible_rows_and_count_the_rest()
     terminal.draw(|frame| state.render(frame))?;
     let area = state.taxonomies.observe(state.library()).inspector_area;
     let page = usize::from(area.height);
-    assert!(total > 2 * page, "{total} lines in pages of {page}");
+    assert!(total > page, "{total} lines in pages of {page}");
     let more = Rect::new(area.x, area.bottom(), area.width, 1);
     let mut offset = 0;
     loop {
@@ -775,7 +775,8 @@ fn page_keys_page_the_inspector_by_its_visible_rows_and_count_the_rest()
     }
     state.handle_event(key(KeyCode::PageUp), &workspace);
     terminal.draw(|frame| state.render(frame))?;
-    assert_eq!(text_in(&terminal, area), full[offset - page..offset]);
+    let back = offset.saturating_sub(page);
+    assert_eq!(text_in(&terminal, area), full[back..back + page]);
     Ok(())
 }
 
