@@ -18,7 +18,7 @@ pub(super) fn render_empty(
     render_header(frame, area, project, home);
     frame.render_widget(
         Paragraph::new("No gitserious configuration found in this project."),
-        Rect::new(area.x + 1, area.y + 3, area.width.saturating_sub(2), 1),
+        Rect::new(area.x + 1, area.y + 3, area.width.saturating_sub(1), 1),
     );
     let button = Rect::new(area.x, area.y + 5, area.width, 1).intersection(area);
     let label = " initialize gitserious";

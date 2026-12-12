@@ -216,20 +216,33 @@ impl Category {
         }
     }
 
+    /// The text shown in the sidebar rail before horizontal padding.
+    fn rail_label(self) -> String {
+        let digits = Self::ALL.len().to_string().len();
+        format!("{:>digits$}  {}", self.index() + 1, self.label())
+    }
+
+    /// The rail width: the widest category label plus two columns of padding on each side.
+    fn rail_width() -> u16 {
+        let labels: Vec<String> = Self::ALL.into_iter().map(Self::rail_label).collect();
+        sidebar_width(labels.iter().map(String::as_str))
+    }
+
     /// The rail row: the location underlined, or the filled cursor while the rail has focus.
     fn rail_row(self, here: bool, focused: bool) -> Paragraph<'static> {
-        let label = format!(" {}  {}", self.index() + 1, self.label());
+        let pad = " ".repeat(SIDEBAR_PADDING);
+        let label = self.rail_label();
         let line = match (here, focused) {
             (true, false) => Line::from(vec![
-                Span::raw(" "),
+                Span::raw(pad),
                 Span::styled(
-                    label.trim_start().to_owned(),
+                    label,
                     Style::new()
                         .fg(theme().text)
                         .add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
                 ),
             ]),
-            _ => Line::from(label),
+            _ => Line::from(format!("{pad}{label}")),
         };
         Paragraph::new(line).style(match (here, focused) {
             (true, true) => Style::new()
@@ -305,8 +318,21 @@ enum Screen {
     ConfirmRemove(NodeId),
 }
 
-/// The Config rail's width at every terminal size, before the rule that ends it.
-const RAIL_WIDTH: u16 = 13;
+/// Columns of padding on each side of the widest sidebar label.
+const SIDEBAR_PADDING: usize = 2;
+
+/// The width of a sidebar padded by `SIDEBAR_PADDING` columns on each side of its widest label.
+fn sidebar_width<'a>(labels: impl IntoIterator<Item = &'a str>) -> u16 {
+    let widest = labels
+        .into_iter()
+        .map(|label| Span::raw(label).width())
+        .max();
+    u16::try_from(widest.unwrap_or(0) + 2 * SIDEBAR_PADDING).unwrap_or(u16::MAX)
+}
+
+/// The Config rail's width for its current categories, before the rule that ends it.
+#[cfg(test)]
+const RAIL_WIDTH: u16 = 14;
 /// Where the shell frame puts the body's first column and row.
 #[cfg(test)]
 const BODY: (u16, u16) = (2, 3);
@@ -920,7 +946,7 @@ impl State {
             return;
         }
         let [rail, rule, content] = Layout::horizontal([
-            Constraint::Length(RAIL_WIDTH),
+            Constraint::Length(Category::rail_width()),
             Constraint::Length(1),
             Constraint::Min(1),
         ])
