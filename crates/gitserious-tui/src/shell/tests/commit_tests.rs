@@ -435,8 +435,9 @@ fn the_picker_footer_says_select_and_the_composer_footer_says_edit()
 }
 
 #[test]
-fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std::error::Error>> {
-    for (width, height) in [(80, 24), (100, 30)] {
+fn the_type_picker_fits_the_page_at_minimum_width_and_100x30()
+-> Result<(), Box<dyn std::error::Error>> {
+    for (width, height) in [(MINIMUM_WIDTH, 24), (100, 30)] {
         let mut root = on_commit_page(&Ready);
         assert_eq!(root.handle_event(key(KeyCode::Enter), of(&Ready)), None);
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
@@ -471,13 +472,13 @@ fn the_type_picker_fits_the_page_at_80x24_and_100x30() -> Result<(), Box<dyn std
 }
 
 #[test]
-fn a_conditional_card_fits_its_footer_on_one_row_at_80_columns_dropping_the_arrows_first()
+fn a_conditional_card_fits_its_footer_on_one_row_at_minimum_width_dropping_the_arrows_first()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut root = editing("retry sooner");
     for _ in 0..3 {
         assert_eq!(root.handle_event(key(KeyCode::Down), of(&Ready)), None);
     }
-    let mut terminal = Terminal::new(TestBackend::new(80, 24))?;
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, 24))?;
     terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
     let footer = footer(&terminal);

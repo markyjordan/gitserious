@@ -295,8 +295,8 @@ fn narrow_rows_drop_the_count_then_the_version_before_the_name() -> Result {
         let library = state.global.as_mut().ok_or("Library")?;
         let draft = library.find_path(&["draft-ideas"]).ok_or("draft-ideas")?;
         library.edit(&draft, DraftEdit::Text(DraftField::Name, name))?;
-        // A body 66 columns wide.
-        let frame = Frame::draw(&mut state, (70, 45))?;
+        // Side-by-side at 122x30 gives the outline 51 columns.
+        let frame = Frame::draw(&mut state, (122, 30))?;
         let (_, row) = frame.row("▾ conventional ")?;
         assert!(row.ends_with(end), "{name}: {row:?}");
         assert!(!row.contains("types"), "{name}: {row:?}");

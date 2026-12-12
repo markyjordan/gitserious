@@ -2,7 +2,7 @@ use super::*;
 use gitserious_app::MissingWorkTree;
 
 fn page(root: &mut Root) -> Result<String, Box<dyn std::error::Error>> {
-    let mut terminal = Terminal::new(TestBackend::new(80, 24))?;
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, 24))?;
     terminal.draw(|frame| root.render(frame))?;
     Ok(rendered(&terminal))
 }
