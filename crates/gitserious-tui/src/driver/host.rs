@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::clock::{Clock, SystemClock};
+use super::clock::{Clock, SystemClock};
 
 pub(crate) struct HostContext {
     /// The user's home directory, which screens shorten to `~`.
@@ -27,7 +27,7 @@ impl Default for HostContext {
     fn default() -> Self {
         Self {
             home: None,
-            clock: Box::new(crate::clock::FakeClock::default()),
+            clock: Box::new(super::clock::FakeClock::default()),
         }
     }
 }
