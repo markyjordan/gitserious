@@ -13,7 +13,7 @@ use crate::config::library_lookup::LibraryLookup;
 use crate::config::naming::problem_sentence;
 use crate::config::taxonomies::{self, ObservedMode as Mode};
 use crate::config::{Category, HomeFocus, RAIL_WIDTH, Screen};
-use crate::shared::components::confirmation_dialog::{self, Answer, ConfirmationDialog, REMOVE};
+use crate::ui::components::confirmation_dialog::{self, Answer, ConfirmationDialog, REMOVE};
 
 /// Judges one transition. `after` is `None` when the input quit the editor.
 type Check = fn(&Snapshot, &Event, Option<&Snapshot>) -> Result<(), String>;
