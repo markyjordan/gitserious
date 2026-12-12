@@ -37,17 +37,28 @@ pub struct Run {
 pub type Line = Vec<Run>;
 
 /// The page as man lays it out `width` columns wide: the header, each section, and the footer,
-/// with a blank row between them.
+/// with a blank row between them, leaving `MARGIN` columns empty on the right.
 #[must_use]
 pub fn layout(page: &ManPage, width: usize) -> Vec<Line> {
+    layout_with_margin(page, width, MARGIN)
+}
+
+/// The page laid out `width` columns wide, leaving `right_margin` columns empty on the right.
+/// Pass `0` when the caller already pads the container horizontally.
+#[must_use]
+pub fn layout_with_margin(page: &ManPage, width: usize, right_margin: usize) -> Vec<Line> {
     let room = width
-        .saturating_sub(MARGIN)
+        .saturating_sub(right_margin)
         .min(MEASURE)
         .saturating_sub(INDENT);
     let frame = &page.frame;
     let title = frame.title();
     let mut lines = vec![
-        vec![plain(title_line(width, [&title, &frame.manual, &title]))],
+        vec![plain(title_line(
+            width,
+            right_margin,
+            [&title, &frame.manual, &title],
+        ))],
         Line::new(),
     ];
     for (index, section) in page.sections.iter().enumerate() {
@@ -103,6 +114,7 @@ pub fn layout(page: &ManPage, width: usize) -> Vec<Line> {
     lines.push(Line::new());
     lines.push(vec![plain(title_line(
         width,
+        right_margin,
         [&frame.source, &frame.date, &title],
     ))]);
     lines
@@ -122,11 +134,14 @@ fn body(run: Run) -> Line {
 }
 
 /// A man page's header or footer: the middle part centered in the window, and the others at the
-/// ends of the line, all at least a space apart.
-fn title_line(width: usize, [left, middle, right]: [&str; 3]) -> String {
+/// ends of the line, all at least a space apart, leaving `right_margin` columns empty on the right.
+fn title_line(width: usize, right_margin: usize, [left, middle, right]: [&str; 3]) -> String {
     let start = (width.saturating_sub(middle.width()) / 2).max(left.width() + 1);
     let end = start + middle.width();
-    let gap = width.saturating_sub(MARGIN + right.width()).max(end + 1) - end;
+    let gap = width
+        .saturating_sub(right_margin + right.width())
+        .max(end + 1)
+        - end;
     format!(
         "{left}{:pad$}{middle}{:gap$}{right}",
         "",
@@ -239,6 +254,28 @@ mod tests {
                 )],
             ]
         );
+    }
+
+    #[test]
+    fn zero_right_margin_aligns_header_and_footer_flush_with_width() -> Result<(), &'static str> {
+        let page = ManPage {
+            topic: Some("init".into()),
+            frame: frame("gitserious-init"),
+            sections: vec![],
+        };
+        let lines = layout_with_margin(&page, 67, 0);
+        let header: String = lines[0].iter().map(|run| run.text.as_str()).collect();
+        let footer: String = lines
+            .last()
+            .ok_or("footer")?
+            .iter()
+            .map(|run| run.text.as_str())
+            .collect();
+        assert_eq!(header.width(), 67, "{header:?}");
+        assert!(header.ends_with("GITSERIOUS-INIT(1)"), "{header:?}");
+        assert_eq!(footer.width(), 67, "{footer:?}");
+        assert!(footer.ends_with("GITSERIOUS-INIT(1)"), "{footer:?}");
+        Ok(())
     }
 
     #[test]

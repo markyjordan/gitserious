@@ -975,3 +975,34 @@ fn an_open_search_keeps_the_way_back_at_the_minimum_size() -> Result<(), Box<dyn
     assert!(hints.ends_with("tab nav bar  q quit  "), "{hints}");
     Ok(())
 }
+
+#[test]
+fn header_and_footer_span_the_pager_flush_with_its_right_padding()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    for width in [MINIMUM_WIDTH, 140] {
+        let mut root = new_root(
+            InitialPage::Help {
+                command: Some("init".into()),
+            },
+            of(&services),
+            pages(1),
+        );
+        let mut terminal = Terminal::new(TestBackend::new(width, MINIMUM_HEIGHT))?;
+        terminal.draw(|frame| root.render(frame))?;
+
+        let buffer = terminal.backend().buffer();
+        let right_edge = width - 5;
+        let (_, footer_y) = position(&terminal, "2026-12-03").ok_or("missing footer")?;
+        for y in [4, footer_y] {
+            assert_eq!(
+                buffer[(right_edge, y)].symbol(),
+                ")",
+                "width {width}, row {y}: right title ends flush at padded edge"
+            );
+            assert_eq!(buffer[(width - 4, y)].symbol(), " ", "width {width}");
+            assert_eq!(buffer[(width - 3, y)].symbol(), " ", "width {width}");
+        }
+    }
+    Ok(())
+}
