@@ -70,16 +70,16 @@ crates/gitserious-tui/src/
 │       ├── render.rs
 │       ├── search.rs
 │       └── selection.rs
-├── shared/
-│   ├── paths.rs
-│   └── work_tree.rs
 └── ui/
     ├── theme.rs
     ├── layout.rs
     ├── chrome/
     │   └── frame.rs
-    └── components/
-        └── confirmation_dialog.rs
+    ├── components/
+    │   └── confirmation_dialog.rs
+    └── format/
+        ├── paths.rs
+        └── work_tree.rs
 ```
 
 `lib.rs` exports `RatatuiInteractiveUi` from `driver`, and `Capabilities` and `InitialPage` from `root`. The TUI takes the CLI's pages as `gitserious_manpage::ManPage` values, as [the CLI guide](../../../crates/gitserious-cli/README.md#help-reaches-the-tui-once-as-plain-data) describes.
@@ -144,7 +144,7 @@ A component lives in the feature that uses it. A component that two parts of one
 - It reads no feature session or domain state.
 - A small, explicit render and input contract configures it.
 
-A component used inside one workflow stays there, however many smaller drawing helpers it has. `Pager` stays in `help/pager/` until a second feature reads with it. `the_pager_uses_nothing_from_help` fails if a file under `help/pager/` names `crate::help` or reaches above the pager through `super`, so that move stays a plain move. `src/shared/` holds only code more than one feature uses, and nothing in it imports a feature module. It has no folder until it has code to put there.
+A component used inside one workflow stays there, however many smaller drawing helpers it has. `Pager` stays in `help/pager/` until a second feature reads with it. `the_pager_uses_nothing_from_help` fails if a file under `help/pager/` names `crate::help` or reaches above the pager through `super`, so that move stays a plain move. `src/ui/` holds only code more than one feature uses, and nothing in it imports a feature module or `driver/`.
 
 ## Page requests
 

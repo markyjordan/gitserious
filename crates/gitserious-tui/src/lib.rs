@@ -19,7 +19,6 @@ mod driver;
 mod help;
 mod home;
 mod root;
-mod shared;
 mod ui;
 
 pub use driver::RatatuiInteractiveUi;

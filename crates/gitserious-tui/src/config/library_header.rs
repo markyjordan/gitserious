@@ -6,7 +6,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::Span;
 use ratatui::widgets::Paragraph;
 
-use crate::shared::paths::{home_relative, keep_end};
+use crate::ui::format::paths::{home_relative, keep_end};
 use crate::ui::theme::theme;
 
 /// The title, the file, and a blank row.
