@@ -12,7 +12,7 @@ use gitserious_app::{
     SubmitError,
 };
 
-use crate::commit;
+use crate::pages::commit;
 use crate::pages::home::{self, HomeAction};
 use crate::ui::chrome::frame::Hint;
 use crate::ui::theme::{MINIMUM_HEIGHT, MINIMUM_WIDTH, theme};

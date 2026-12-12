@@ -1,6 +1,6 @@
 use super::*;
-use crate::commit::author::state::{AuthoringSession, Stage};
-use crate::commit::author::tests::{
+use crate::pages::commit::author::state::{AuthoringSession, Stage};
+use crate::pages::commit::author::tests::{
     alt, control, find_ascii, modified_press, paste, press, rendered, rendered_buffer,
     reversed_positions, typed, write, write_valid_feat,
 };
@@ -276,7 +276,7 @@ fn a_conditional_needs_no_decision_and_an_empty_one_is_left_out_of_the_message()
     assert!(session.composer.to_go().is_empty());
     press(&mut session, KeyCode::Down);
     assert_eq!(
-        crate::commit::author::render::hints(&session)
+        crate::pages::commit::author::render::hints(&session)
             .iter()
             .map(|hint| (hint.key, hint.action))
             .collect::<Vec<_>>(),
@@ -432,7 +432,7 @@ fn long_body_scrolls_with_the_cursor_and_ready_status_survives() -> Result<(), B
 #[test]
 fn every_requirement_word_is_visible_and_only_required_fields_block_review()
 -> Result<(), Box<dyn Error>> {
-    let definition = crate::commit::author::tests::presentation_definition()?;
+    let definition = crate::pages::commit::author::tests::presentation_definition()?;
     let mut session = AuthoringSession::new(&[definition], Some(0));
     paste(&mut session, ": describe the change");
     let text = rendered(&mut session, 100, 30)?;

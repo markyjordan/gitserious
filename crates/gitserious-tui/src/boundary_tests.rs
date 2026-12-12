@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-const PAGES: [&str; 5] = ["root", "pages/home", "commit", "config", "pages/help"];
+const PAGES: [&str; 5] = ["root", "pages/home", "pages/commit", "config", "pages/help"];
 
 const ADAPTER_ONLY: [&str; 4] = [
     "DefaultTerminal",
@@ -58,7 +58,7 @@ fn no_page_reaches_the_terminal_runtime_the_environment_or_the_clock()
     }
     let files: Vec<&Path> = found.iter().map(|(file, _)| file.as_path()).collect();
     assert!(
-        files.contains(&source.join("commit/author/state.rs").as_path()),
+        files.contains(&source.join("pages/commit/author/state.rs").as_path()),
         "{files:?}"
     );
     assert!(

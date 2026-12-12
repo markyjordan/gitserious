@@ -44,6 +44,24 @@ crates/gitserious-tui/src/
 │   └── tests/
 ├── pages/
 │   ├── home/
+│   ├── commit/
+│   │   ├── status_tree/
+│   │   │   ├── mod.rs
+│   │   │   └── render.rs
+│   │   └── author/
+│   │       ├── state.rs
+│   │       ├── render.rs
+│   │       ├── review.rs
+│   │       ├── type_picker.rs
+│   │       ├── citation_picker.rs
+│   │       ├── components/
+│   │       │   └── selection_panel.rs
+│   │       └── composer/
+│   │           ├── mod.rs
+│   │           ├── field.rs
+│   │           ├── input.rs
+│   │           ├── layout.rs
+│   │           └── render.rs
 │   └── help/
 │       ├── mod.rs
 │       ├── page.rs
@@ -52,24 +70,6 @@ crates/gitserious-tui/src/
 │           ├── render.rs
 │           ├── search.rs
 │           └── selection.rs
-├── commit/
-│   ├── status_tree/
-│   │   ├── mod.rs
-│   │   └── render.rs
-│   └── author/
-│       ├── state.rs
-│       ├── render.rs
-│       ├── review.rs
-│       ├── type_picker.rs
-│       ├── citation_picker.rs
-│       ├── components/
-│       │   └── selection_panel.rs
-│       └── composer/
-│           ├── mod.rs
-│           ├── field.rs
-│           ├── input.rs
-│           ├── layout.rs
-│           └── render.rs
 ├── config/
 └── ui/
     ├── theme.rs
@@ -97,18 +97,18 @@ crates/gitserious-tui/src/
 | [`root/palette.rs`](../../../crates/gitserious-tui/src/root/palette.rs) | `PaletteItem`, the palette's command list, search, selection, and drawing | Which page command is available, which each page decides |
 | [`root/render.rs`](../../../crates/gitserious-tui/src/root/render.rs) | The background, the too-small message, every page drawn through `frame::draw` with the page's footer state (with the editor's SELECT or EDIT badge while Commit's editor is open, and STAGE while Commit's tree holds a kept message) or the quit prompt's choices, the header dimmed while a popup holds the keyboard, and the overlay host on top | Any page's drawing |
 | [`pages/home/`](../../../crates/gitserious-tui/src/pages/home/mod.rs) | The project overview, the initialization editor, which keys the editor captures, Enter's step, and Home's palette command | Reloading Config |
-| [`commit/`](../../../crates/gitserious-tui/src/commit/mod.rs) | `CommitView`: the repository summary and status line, the page's keys and hints, the Git result view, palette commands, the in-page editor, the message kept while the tree stages, and failed-review retention | Suspending the terminal for submission, which the adapter starts. The tree's rows |
-| `commit/status_tree/` | `StatusTree`: staged, unstaged, and untracked rows grouped by directory, which directories are closed, the selection, Up, Down, Left, and Right, clicks against the rows last drawn, and drawing the panel: the worktree and branch header, the rule, and the rows with a blank line between groups | The snapshot, which the page passes in |
-| `commit/author/state.rs` | The authoring stages, the type picker's selection, filter, and clicks, changing type with ctrl+t, review, discard confirmation, and giving an open citation picker the keys first | Field text layout and draft field parsing |
-| `commit/author/review.rs` | Drawing the reviewed message, the highlighted row Enter commits to, and the recommendations it leaves out, scrolled to fit | Review keys and recovery after a failed submission, which the session owns |
-| `commit/author/type_picker.rs` | Drawing the type picker: the subject filter, the taxonomy tabs and the rectangles clicks hit, the rule under the tabs, and the type rows with their descriptions | Which type is selected, which the session decides |
-| `commit/author/components/selection_panel.rs` | `SelectionPanel`: the band, the two-column inset, the selected row highlighted from edge to edge, the tab style, and the visible-offset rule that both pickers draw with | Where a panel goes, its height, what its rows say, and what choosing one does |
-| `commit/author/citation_picker.rs` | `CitationPickerState`: the list opened by `@`, its query, its Files or Commits source, its selection, the reference Enter inserts, and its drawing | Reading the worktree. The Commit page supplies the paths and commits |
-| `commit/author/composer/` | `MessageComposer`: the fixed subject type and editable tail, property fields and their requirements, per-field text histories, validation feedback, and draft construction | Taxonomy selection and Git submission |
-| `commit/author/composer/field.rs` | `MessageFieldId`, `BodyFieldState`, `FieldRequirementState`, `FieldMarker`, and `FieldFeedback` | Which field is focused, which the composer decides |
-| `commit/author/composer/input.rs` | The keys and pastes the composer takes: editing, and moving between rows and fields | Keys the session or the citation picker takes first |
-| `commit/author/composer/layout.rs` | Wrapped rows, vertical cursor movement, message columns, and `ComposerLayout`: the wrap width, scroll offset, and cursor row the last frame measured, which up and down and the citation picker read | Terminal drawing |
-| `commit/author/composer/render.rs` | Field markers, requirement words, guidance, counters, validation feedback, and scrolling | Draft validation rules |
+| [`pages/commit/`](../../../crates/gitserious-tui/src/pages/commit/mod.rs) | `CommitView`: the repository summary and status line, the page's keys and hints, the Git result view, palette commands, the in-page editor, the message kept while the tree stages, and failed-review retention | Suspending the terminal for submission, which the adapter starts. The tree's rows |
+| `pages/commit/status_tree/` | `StatusTree`: staged, unstaged, and untracked rows grouped by directory, which directories are closed, the selection, Up, Down, Left, and Right, clicks against the rows last drawn, and drawing the panel: the worktree and branch header, the rule, and the rows with a blank line between groups | The snapshot, which the page passes in |
+| `pages/commit/author/state.rs` | The authoring stages, the type picker's selection, filter, and clicks, changing type with ctrl+t, review, discard confirmation, and giving an open citation picker the keys first | Field text layout and draft field parsing |
+| `pages/commit/author/review.rs` | Drawing the reviewed message, the highlighted row Enter commits to, and the recommendations it leaves out, scrolled to fit | Review keys and recovery after a failed submission, which the session owns |
+| `pages/commit/author/type_picker.rs` | Drawing the type picker: the subject filter, the taxonomy tabs and the rectangles clicks hit, the rule under the tabs, and the type rows with their descriptions | Which type is selected, which the session decides |
+| `pages/commit/author/components/selection_panel.rs` | `SelectionPanel`: the band, the two-column inset, the selected row highlighted from edge to edge, the tab style, and the visible-offset rule that both pickers draw with | Where a panel goes, its height, what its rows say, and what choosing one does |
+| `pages/commit/author/citation_picker.rs` | `CitationPickerState`: the list opened by `@`, its query, its Files or Commits source, its selection, the reference Enter inserts, and its drawing | Reading the worktree. The Commit page supplies the paths and commits |
+| `pages/commit/author/composer/` | `MessageComposer`: the fixed subject type and editable tail, property fields and their requirements, per-field text histories, validation feedback, and draft construction | Taxonomy selection and Git submission |
+| `pages/commit/author/composer/field.rs` | `MessageFieldId`, `BodyFieldState`, `FieldRequirementState`, `FieldMarker`, and `FieldFeedback` | Which field is focused, which the composer decides |
+| `pages/commit/author/composer/input.rs` | The keys and pastes the composer takes: editing, and moving between rows and fields | Keys the session or the citation picker takes first |
+| `pages/commit/author/composer/layout.rs` | Wrapped rows, vertical cursor movement, message columns, and `ComposerLayout`: the wrap width, scroll offset, and cursor row the last frame measured, which up and down and the citation picker read | Terminal drawing |
+| `pages/commit/author/composer/render.rs` | Field markers, requirement words, guidance, counters, validation feedback, and scrolling | Draft validation rules |
 | [`config/`](../../../crates/gitserious-tui/src/config/mod.rs) | Library editing, the read-only Project view, its palette commands (`ConfigView::palette_items`, which the root's palette runs through `ConfigView::run`), what its confirmation and copy picker show (`ConfigView::modal_size` and `render_modal`, which the overlay host frames), which keys it gives the root (`ConfigView::input_mode`), and its footer state, which the outline fits to the footer's width (`ConfigView::footer_state`). It draws only its rail, rule, and pane in the body it is given | Opening Home's editor |
 | [`pages/help/`](../../../crates/gitserious-tui/src/pages/help/mod.rs) | `HelpView`: the pages, the page shown, focus, the numbered sidebar and its clicks, the 80-column page width, the Pages hints, and which root keys the footer shows in each focus. `page.rs` draws the lines `gitserious_manpage::layout` gives, headings and terms bold. | The words of a page, which the CLI writes. Which page opens first. Reading the page |
 | [`pages/help/pager/`](../../../crates/gitserious-tui/src/pages/help/pager/mod.rs) | `Pager`: the scroll, the areas and lines of the last render, the reading keys, mouse selection with drag-scroll, copy, search and its highlights, the keys it captures, and the Reading hints. `search.rs` holds `Search`, which is closed, typing a query, or open on its matches. | Pages, titles, and the sidebar. It names nothing from `crate::pages::help`. |

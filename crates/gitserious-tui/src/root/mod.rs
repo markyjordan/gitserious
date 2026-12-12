@@ -12,9 +12,9 @@ use gitserious_app::{
 };
 use gitserious_manpage::ManPage;
 
-use crate::commit::{CommitRequest, CommitView};
 use crate::config::{ConfigCommand, ConfigView};
 use crate::driver::host::HostContext;
+use crate::pages::commit::{CommitRequest, CommitView};
 use crate::pages::help::HelpView;
 use crate::pages::home::{HomeRequest, HomeView};
 use crate::ui::components::confirmation_dialog::ConfirmationDialog;
