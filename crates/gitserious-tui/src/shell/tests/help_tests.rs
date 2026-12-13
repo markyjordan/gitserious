@@ -177,7 +177,7 @@ fn pages_wrap_text_to_the_pager_width() -> Result<(), Box<dyn std::error::Error>
         }],
     }];
     // The pager fills its padded inner width at every terminal size.
-    for (width, widest) in [(MINIMUM_WIDTH, 56), (160, 136)] {
+    for (width, widest) in [(MINIMUM_WIDTH, 58), (160, 138)] {
         let mut root = new_root(InitialPage::Home, of(&services), help.clone());
         root.handle_event(key(KeyCode::BackTab), of(&services));
         let mut terminal = Terminal::new(TestBackend::new(width, MINIMUM_HEIGHT))?;
@@ -219,10 +219,10 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         .enumerate()
     {
         let y = 4 + u16::try_from(index)?;
-        assert_eq!(position(&terminal, label), Some((4, y)), "{text}");
+        assert_eq!(position(&terminal, label), Some((3, y)), "{text}");
     }
     // The margin, then the widest label and two columns on each side.
-    let rule = 2 + 2 + 11 + 2;
+    let rule = 1 + 2 + 11 + 2;
     let fifth: String = text
         .lines()
         .nth(8)
@@ -239,7 +239,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
     }
     assert_eq!(position(&terminal, "GITSERIOUS(1)"), Some((rule + 3, 4)));
 
-    for x in 2..rule {
+    for x in 1..rule {
         let top = &buffer[(x, 3)];
         assert_eq!(top.symbol(), " ", "sidebar top padding at {x}");
         assert_eq!(top.bg, theme().band, "sidebar top padding at {x}");
@@ -247,7 +247,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         assert_eq!((cell.fg, cell.bg), (theme().ground, theme().text), "{x}");
         assert!(cell.modifier.contains(Modifier::BOLD), "{x}");
     }
-    for x in (rule + 1)..(MINIMUM_WIDTH - 2) {
+    for x in (rule + 1)..(MINIMUM_WIDTH - 1) {
         assert_eq!(buffer[(x, 3)].symbol(), " ", "pager top padding at {x}");
     }
     let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
@@ -256,7 +256,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         (theme().dim, theme().band)
     );
     assert!(
-        footer(&terminal).starts_with("  → read  ↑↓ pages  1-4 jump "),
+        footer(&terminal).starts_with(" → read  ↑↓ pages  1-4 jump "),
         "{}",
         footer(&terminal)
     );
@@ -373,7 +373,7 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
     let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
     assert_eq!(buffer[(x, y)].fg, theme().dim);
     assert!(
-        footer(&terminal).starts_with("  ↑↓/jk scroll  b/space screen  g/G top/end  ← pages "),
+        footer(&terminal).starts_with(" ↑↓/jk scroll  b/space screen  g/G top/end  ← pages "),
         "{}",
         footer(&terminal)
     );
@@ -420,7 +420,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
         "{hints}"
     );
     assert!(
-        hints.ends_with("tab nav bar  q quit  "),
+        hints.ends_with("tab nav bar  q quit "),
         "/ searches: {hints}"
     );
 
@@ -452,7 +452,7 @@ fn a_help_entry_opens_help_in_the_sidebar_on_its_command_page()
         let (x, y) = position(&terminal, label).ok_or(label)?;
         assert_eq!(terminal.backend().buffer()[(x, y)].bg, theme().text);
         assert!(
-            footer(&terminal).starts_with("  → read  ↑↓ pages  1-4 jump "),
+            footer(&terminal).starts_with(" → read  ↑↓ pages  1-4 jump "),
             "{}",
             footer(&terminal)
         );
@@ -560,7 +560,7 @@ fn dragging_across_the_page_selects_its_text_but_not_the_rail()
 
     assert_eq!(highlighted(&terminal), ["ne 1", "    line 2", "    line"]);
     assert!(
-        footer(&terminal).starts_with("  ↑↓/jk scroll "),
+        footer(&terminal).starts_with(" ↑↓/jk scroll "),
         "pressing the page reads it: {}",
         footer(&terminal)
     );
@@ -798,7 +798,7 @@ fn a_search_highlights_every_match_and_n_and_shift_n_move_the_current_one_around
         hints.contains(" n/N match  esc close  ← pages  / search "),
         "{hints}"
     );
-    assert!(hints.ends_with("tab nav bar  q quit  "), "{hints}");
+    assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
 
     let mut current = |code| -> Result<Option<String>, Box<dyn std::error::Error>> {
         root.handle_event(key(code), of(&services));
@@ -914,7 +914,7 @@ fn slash_opens_the_palette_from_the_pages_and_a_search_while_reading()
     root.handle_event(key(KeyCode::Esc), of(&services));
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(root.section, Section::Help, "esc cancels the query");
-    assert!(footer(&terminal).starts_with("  ↑↓/jk scroll "));
+    assert!(footer(&terminal).starts_with(" ↑↓/jk scroll "));
     Ok(())
 }
 
@@ -971,7 +971,7 @@ fn an_open_search_keeps_the_way_back_at_the_minimum_size() -> Result<(), Box<dyn
         hints.contains("↑↓/jk scroll  n/N match  esc close  ← pages"),
         "{hints}"
     );
-    assert!(hints.ends_with("tab nav bar  q quit  "), "{hints}");
+    assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
     Ok(())
 }
 
@@ -991,7 +991,7 @@ fn header_and_footer_span_the_pager_flush_with_its_right_padding()
         terminal.draw(|frame| root.render(frame))?;
 
         let buffer = terminal.backend().buffer();
-        let right_edge = width - 5;
+        let right_edge = width - 4;
         let (_, footer_y) = position(&terminal, "2026-12-03").ok_or("missing footer")?;
         for y in [4, footer_y] {
             assert_eq!(
@@ -999,8 +999,8 @@ fn header_and_footer_span_the_pager_flush_with_its_right_padding()
                 ")",
                 "width {width}, row {y}: right title ends flush at padded edge"
             );
-            assert_eq!(buffer[(width - 4, y)].symbol(), " ", "width {width}");
             assert_eq!(buffer[(width - 3, y)].symbol(), " ", "width {width}");
+            assert_eq!(buffer[(width - 2, y)].symbol(), " ", "width {width}");
         }
     }
     Ok(())

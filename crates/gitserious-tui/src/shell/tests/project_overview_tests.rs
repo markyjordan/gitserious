@@ -28,13 +28,13 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
         assert!(
             rows[usize::from(button)]
                 .chars()
-                .skip(17)
+                .skip(16)
                 .collect::<String>()
                 .starts_with(" initialize gitserious")
         );
-        assert!(rows[usize::from(button)].ends_with("enter   "));
+        assert!(rows[usize::from(button)].ends_with("enter  "));
         let buffer = terminal.backend().buffer();
-        for x in 17..width - 2 {
+        for x in 16..width - 1 {
             assert_eq!(buffer[(x, button)].bg, theme().cursor);
             assert_eq!(buffer[(x, button)].fg, theme().ground);
             assert!(buffer[(x, button)].modifier.contains(Modifier::BOLD));
@@ -42,7 +42,7 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
         }
         let footer = rows[usize::from(height - 2)];
         assert!(
-            footer.starts_with("  enter initialize  ←/→ focus"),
+            footer.starts_with(" enter initialize  ←/→ focus"),
             "{footer}"
         );
         assert!(workspace.created.borrow().is_none());
@@ -114,7 +114,7 @@ fn project_enter_opens_the_same_editor_as_home_and_cancel_writes_nothing()
                 .ok_or("installed row missing")?;
             let row = row
                 .chars()
-                .skip(17)
+                .skip(16)
                 .take_while(|character| *character != '│')
                 .collect::<String>();
             assert!(

@@ -13,7 +13,7 @@ fn every_root_footer_is_one_row_with_the_nav_bar_hint() -> Result<(), Box<dyn st
             }
             terminal.draw(|frame| root.render(frame))?;
             let buffer = terminal.backend().buffer();
-            for x in [0, 1, width - 2, width - 1] {
+            for x in [0, width - 1] {
                 assert_eq!(buffer[(x, height - 2)].symbol(), " ", "{section:?}");
                 assert_eq!(buffer[(x, height - 2)].bg, theme().ground, "{section:?}");
             }
@@ -275,7 +275,7 @@ fn quit_confirmation_footer_shows_only_the_dialogs_choices()
     let footer = (0..100)
         .map(|x| buffer[(x, 28)].symbol())
         .collect::<String>();
-    assert_eq!(footer.trim_end(), "  y discard and quit  enter/esc/n stay");
+    assert_eq!(footer.trim_end(), " y discard and quit  enter/esc/n stay");
     assert_eq!(
         root.handle_event(key(KeyCode::Char('n')), of(&services)),
         None

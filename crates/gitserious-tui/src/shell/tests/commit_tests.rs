@@ -303,13 +303,13 @@ fn every_authoring_stage_starts_inside_the_full_body_panel()
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
     assert!(
-        rows[4].starts_with("    type feat ")
-            && rows[4].ends_with("branch main (no commits yet)    "),
+        rows[4].starts_with("   type feat ")
+            && rows[4].ends_with("branch main (no commits yet)   "),
         "{text}"
     );
-    assert_eq!(rows[5].trim(), "─".repeat(92), "{text}");
+    assert_eq!(rows[5].trim(), "─".repeat(94), "{text}");
     assert_eq!(row_of(&text, "feat: retry sooner"), Some(6), "{text}");
-    assert_eq!(rows[24].trim(), "─".repeat(92), "{text}");
+    assert_eq!(rows[24].trim(), "─".repeat(94), "{text}");
     assert_eq!(
         row_of(&text, "to go"),
         Some(25),
@@ -379,9 +379,9 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     assert!(rows[3].trim().is_empty(), "{text}");
     assert_eq!(terminal.backend().buffer()[(2, 3)].bg, theme().band);
     assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
-    assert_eq!(rows[24].trim(), "─".repeat(92), "{text}");
+    assert_eq!(rows[24].trim(), "─".repeat(94), "{text}");
     assert!(
-        rows[25].starts_with("    2 staged ") && rows[25].ends_with(" enter choose    "),
+        rows[25].starts_with("   2 staged ") && rows[25].ends_with(" enter choose   "),
         "{text}"
     );
     assert!(!text.contains("Commit / "), "no breadcrumb takeover");
@@ -393,7 +393,7 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     let footer = footer(&terminal);
     assert!(
         footer.starts_with(
-            "   SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
+            "  SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
         ),
         "{footer}"
     );
@@ -423,9 +423,9 @@ fn the_picker_footer_says_select_and_the_composer_footer_says_edit()
     let mut root = on_commit_page(&Ready);
     let control_t = Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::CONTROL));
     for (event, badge) in [
-        (key(KeyCode::Enter), "   SELECT  enter choose  "),
-        (key(KeyCode::Enter), "   EDIT  ctrl+s review  ctrl+t type  "),
-        (control_t, "   SELECT  enter choose  "),
+        (key(KeyCode::Enter), "  SELECT  enter choose  "),
+        (key(KeyCode::Enter), "  EDIT  ctrl+s review  ctrl+t type  "),
+        (control_t, "  SELECT  enter choose  "),
     ] {
         assert_eq!(root.handle_event(event, of(&Ready)), None);
         let footer = footer(&draw(&mut root)?);
@@ -485,8 +485,8 @@ fn a_conditional_card_fits_its_footer_on_one_row_at_minimum_width_dropping_the_a
     assert_eq!(
         footer.trim_end(),
         format!(
-            "   EDIT  ctrl+s review  ctrl+t type  ctrl+g stage  esc back{}tab nav bar",
-            " ".repeat(8)
+            "  EDIT  ctrl+s review  ctrl+t type  ctrl+g stage  esc back{}tab nav bar",
+            " ".repeat(10)
         ),
         "{text}"
     );
@@ -507,30 +507,30 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     let rows: Vec<_> = text.lines().collect();
     assert_ground_gap(&terminal);
     assert!(
-        rows[4].starts_with("    type feat ")
-            && rows[4].ends_with("branch main (no commits yet)    "),
+        rows[4].starts_with("   type feat ")
+            && rows[4].ends_with("branch main (no commits yet)   "),
         "{text}"
     );
-    assert_eq!(rows[5].trim(), "─".repeat(92), "{text}");
+    assert_eq!(rows[5].trim(), "─".repeat(94), "{text}");
     assert!(
-        rows[6].starts_with("    feat: open the commit page"),
+        rows[6].starts_with("   feat: open the commit page"),
         "{text}"
     );
     assert!(!text.contains("Gitserious-"), "{text}");
-    assert_eq!(rows[24].trim(), "─".repeat(92), "{text}");
+    assert_eq!(rows[24].trim(), "─".repeat(94), "{text}");
     assert!(
-        rows[25].starts_with("    2 staged ") && rows[25].ends_with(" enter commit    "),
+        rows[25].starts_with("   2 staged ") && rows[25].ends_with(" enter commit   "),
         "{text}"
     );
     let buffer = terminal.backend().buffer();
     for y in 3..27 {
-        for x in 2..98 {
+        for x in 1..99 {
             assert_ne!(buffer[(x, y)].bg, theme().cursor, "no reversed commit bar");
         }
     }
     let footer = footer(&terminal);
     assert!(
-        footer.starts_with("   EDIT  enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
+        footer.starts_with("  EDIT  enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
         "{footer}"
     );
     assert!(!footer.contains("cancel"), "{footer}");
@@ -667,7 +667,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     let terminal = draw(&mut root)?;
     assert!(shows_staging(&terminal), "{}", rendered(&terminal));
     root.handle_event(control_g(), of(&Ready));
-    assert!(footer(&draw(&mut root)?).starts_with("   SELECT  enter choose  "));
+    assert!(footer(&draw(&mut root)?).starts_with("  SELECT  enter choose  "));
     root.handle_event(key(KeyCode::Enter), of(&Ready));
     let text = rendered(&draw(&mut root)?);
     assert!(text.contains("fix(scope): description"), "{text}");
@@ -682,7 +682,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     );
     assert!(shows_staging(&draw(&mut root)?));
     root.handle_event(control_g(), of(&Ready));
-    assert!(footer(&draw(&mut root)?).starts_with("   EDIT  enter commit  "));
+    assert!(footer(&draw(&mut root)?).starts_with("  EDIT  enter commit  "));
     assert_eq!(
         root.handle_event(key(KeyCode::Enter), of(&Ready)),
         Some(Action::Commit(CommitRequest::Submit))
@@ -709,8 +709,8 @@ fn a_rejected_review_waits_behind_a_message_kept_for_staging()
     assert!(text.contains("  o result  "), "{text}");
     let status = text.lines().nth(25).unwrap_or_default();
     assert!(
-        status.starts_with("    Commit failed: hook rejected")
-            && status.ends_with(" ctrl+g back to message    "),
+        status.starts_with("   Commit failed: hook rejected")
+            && status.ends_with(" ctrl+g back to message   "),
         "the status row shows the notice in place of the path\n{text}"
     );
     assert_eq!(

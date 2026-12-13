@@ -335,7 +335,7 @@ fn sidebar_width<'a>(labels: impl IntoIterator<Item = &'a str>) -> u16 {
 const RAIL_WIDTH: u16 = 14;
 /// Where the shell frame puts the body's first column and row.
 #[cfg(test)]
-const BODY: (u16, u16) = (2, 3);
+const BODY: (u16, u16) = (1, 3);
 /// Where the content starts on screen, right of the rail and its rule.
 #[cfg(test)]
 const CONTENT_X: u16 = BODY.0 + RAIL_WIDTH + 1;
