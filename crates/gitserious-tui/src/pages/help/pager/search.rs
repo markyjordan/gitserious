@@ -15,6 +15,10 @@ pub(super) enum Search {
     Closed,
     /// A query being typed, which matches nothing yet.
     Typing(String),
+    /// A query submitted before the first layout, resolved once lines are drawn.
+    Pending { query: String, from: usize },
+    /// A submitted query that matched nothing; waits for Return to clear.
+    NotFound,
     /// A query searched for, every match of it in the lines last drawn, and the current one.
     Open {
         query: String,
@@ -25,12 +29,19 @@ pub(super) enum Search {
 
 impl Search {
     /// The search for `query` in `lines`, current on its first match from line `from` on, or on
-    /// its first match when none follows. An empty query closes the search.
+    /// its first match when none follows. An empty query closes the search, and a query with no
+    /// matches waits for Return to clear.
     pub(super) fn open(query: String, lines: &[String], from: usize) -> Self {
         if query.is_empty() {
             return Self::Closed;
         }
+        if lines.is_empty() {
+            return Self::Pending { query, from };
+        }
         let matches = find(lines, &query);
+        if matches.is_empty() {
+            return Self::NotFound;
+        }
         let current = matches
             .iter()
             .position(|(line, _)| *line >= from)
@@ -44,6 +55,10 @@ impl Search {
 
     pub(super) fn typing(&self) -> bool {
         matches!(self, Self::Typing(_))
+    }
+
+    pub(super) fn not_found(&self) -> bool {
+        matches!(self, Self::NotFound)
     }
 
     /// Moves to the next match, or the previous one, wrapping past either end.
@@ -65,14 +80,19 @@ impl Search {
     /// Finds the query again in `lines`, which rewrap when the width changes, keeping the
     /// current match's place in the order.
     pub(super) fn rematch(&mut self, lines: &[String]) {
-        if let Self::Open {
-            query,
-            matches,
-            current,
-        } = self
-        {
-            *matches = find(lines, query);
-            *current = (*current).min(matches.len().saturating_sub(1));
+        match self {
+            Self::Pending { query, from } if !lines.is_empty() => {
+                *self = Self::open(std::mem::take(query), lines, *from);
+            }
+            Self::Open {
+                query,
+                matches,
+                current,
+            } => {
+                *matches = find(lines, query);
+                *current = (*current).min(matches.len().saturating_sub(1));
+            }
+            Self::Closed | Self::Typing(_) | Self::Pending { .. } | Self::NotFound => {}
         }
     }
 
@@ -81,7 +101,7 @@ impl Search {
             Self::Open {
                 matches, current, ..
             } => matches.get(*current),
-            Self::Closed | Self::Typing(_) => None,
+            Self::Closed | Self::Typing(_) | Self::Pending { .. } | Self::NotFound => None,
         }
     }
 
@@ -91,7 +111,7 @@ impl Search {
             Self::Open {
                 matches, current, ..
             } => (matches.as_slice(), *current),
-            Self::Closed | Self::Typing(_) => (&[][..], 0),
+            Self::Closed | Self::Typing(_) | Self::Pending { .. } | Self::NotFound => (&[][..], 0),
         };
         matches
             .iter()
@@ -99,17 +119,22 @@ impl Search {
             .map(move |(index, found)| (found, index == current))
     }
 
-    /// The line under the text while a search is typed or open: the query, with a cursor while
-    /// typing and where the current match stands after.
+    /// The line under the text while a search is typed, missing, or open: the query with a
+    /// cursor while typing, `Pattern not found  (press RETURN)` on a miss, and where the
+    /// current match stands after.
     pub(super) fn prompt(&self) -> Option<Line<'static>> {
         let text = Style::new().fg(theme().text);
         let dim = Style::new().fg(theme().dim);
         match self {
-            Self::Closed => None,
+            Self::Closed | Self::Pending { .. } => None,
             Self::Typing(query) => Some(Line::from(vec![
                 Span::styled(format!("/{query}"), text),
                 Span::styled(" ", text.add_modifier(Modifier::REVERSED)),
             ])),
+            Self::NotFound => Some(Line::from(Span::styled(
+                "Pattern not found  (press RETURN)",
+                Style::new().fg(theme().ground).bg(theme().text),
+            ))),
             Self::Open {
                 query,
                 matches,
@@ -260,6 +285,16 @@ mod tests {
     fn an_empty_query_closes_the_search() {
         let search = Search::open(String::new(), &lines(&["text"]), 0);
         assert!(matches!(search, Search::Closed));
+    }
+
+    #[test]
+    fn a_missing_query_waits_for_return_with_the_less_prompt() {
+        let search = Search::open("missing".into(), &lines(&["text"]), 0);
+        assert!(search.not_found());
+        assert_eq!(
+            search.prompt().map(|line| line.to_string()).as_deref(),
+            Some("Pattern not found  (press RETURN)")
+        );
     }
 
     #[test]

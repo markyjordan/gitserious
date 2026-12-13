@@ -324,3 +324,70 @@ fn a_short_page_that_fits_on_screen_shows_end_when_focused()
     assert_eq!(prompt_row(&terminal), "(END)");
     Ok(())
 }
+
+#[test]
+fn a_missing_search_shows_pattern_not_found_until_return() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut pager = Pager::default();
+    let mut terminal = Terminal::new(TestBackend::new(45, 13))?;
+    let draw = |terminal: &mut Terminal<TestBackend>,
+                pager: &mut Pager|
+     -> Result<(), Box<dyn std::error::Error>> {
+        terminal.draw(|frame| {
+            pager.render(frame, frame.area(), true, |_| {
+                (1..=40)
+                    .map(|line| Line::from(format!("line {line}")))
+                    .collect()
+            });
+        })?;
+        Ok(())
+    };
+    let prompt_row = |terminal: &Terminal<TestBackend>| -> String {
+        let buffer = terminal.backend().buffer();
+        (0..buffer.area.width)
+            .map(|x| buffer[(x, 11)].symbol())
+            .collect::<String>()
+            .trim()
+            .to_owned()
+    };
+
+    draw(&mut terminal, &mut pager)?;
+    for code in "/missing"
+        .chars()
+        .map(KeyCode::Char)
+        .chain([KeyCode::Enter])
+    {
+        pager.key(code.into());
+    }
+    draw(&mut terminal, &mut pager)?;
+    assert_eq!(prompt_row(&terminal), "Pattern not found  (press RETURN)");
+    let buffer = terminal.backend().buffer();
+    for x in 2..35 {
+        assert_eq!(
+            (buffer[(x, 11)].fg, buffer[(x, 11)].bg),
+            (theme().ground, theme().text),
+            "inverted not-found prompt at column {x}"
+        );
+    }
+
+    for code in [
+        KeyCode::Char('j'),
+        KeyCode::Char('q'),
+        KeyCode::Char('/'),
+        KeyCode::Left,
+    ] {
+        assert!(pager.captures(&KeyEvent::from(code)), "{code:?}");
+        pager.key(code.into());
+    }
+    draw(&mut terminal, &mut pager)?;
+    assert_eq!(
+        prompt_row(&terminal),
+        "Pattern not found  (press RETURN)",
+        "other keys do not dismiss the prompt"
+    );
+
+    pager.key(KeyCode::Enter.into());
+    draw(&mut terminal, &mut pager)?;
+    assert_eq!(prompt_row(&terminal), ":", "Return restores the colon");
+    Ok(())
+}
