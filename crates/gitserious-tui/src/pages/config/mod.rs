@@ -18,7 +18,9 @@ use ratatui::layout::{Constraint, Layout, Rect, Size};
 use ratatui::style::Color;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{
+    Block, Borders, Clear, List, ListItem, ListState, Padding, Paragraph, Wrap,
+};
 
 use crate::shell::{InputMode, PaletteItem};
 use crate::ui::chrome::frame::{FooterState, Hint, ROOT_HINTS};
@@ -219,7 +221,7 @@ impl Category {
     /// The text shown in the sidebar rail before horizontal padding.
     fn rail_label(self) -> String {
         let digits = Self::ALL.len().to_string().len();
-        format!("{:>digits$}  {}", self.index() + 1, self.label())
+        format!("{:>digits$} {}", self.index() + 1, self.label())
     }
 
     /// The rail width: the widest category label plus two columns of padding on each side.
@@ -332,13 +334,13 @@ fn sidebar_width<'a>(labels: impl IntoIterator<Item = &'a str>) -> u16 {
 
 /// The Config rail's width for its current categories, before the rule that ends it.
 #[cfg(test)]
-const RAIL_WIDTH: u16 = 14;
+const RAIL_WIDTH: u16 = 13;
 /// Where the shell frame puts the body's first column and row.
 #[cfg(test)]
 const BODY: (u16, u16) = (1, 3);
-/// Where the content starts on screen, right of the rail and its rule.
+/// Where the padded content starts on screen, right of the rail, its rule, and two padding columns.
 #[cfg(test)]
-const CONTENT_X: u16 = BODY.0 + RAIL_WIDTH + 1;
+const CONTENT_X: u16 = BODY.0 + RAIL_WIDTH + 1 + 2;
 
 struct State {
     /// The working Library; it holds the configuration it was loaded from.
@@ -958,7 +960,9 @@ impl State {
                 .border_style(Style::new().fg(theme().rule)),
             rule,
         );
-        let body = content;
+        let body = Block::new()
+            .padding(Padding::new(2, 2, 1, 1))
+            .inner(content);
         if self.confirmation().is_some() || matches!(self.screen, Screen::Home) {
             if self.editor().is_some() {
                 self.render_taxonomies(frame, body);
@@ -1006,8 +1010,9 @@ impl State {
         self.tab_areas = [Rect::default(); 2];
         let home = matches!(self.screen, Screen::Home);
         let focused = home && self.home_focus == HomeFocus::Menu;
-        for (category, y) in Category::ALL.into_iter().zip(area.y..area.bottom()) {
-            let row = Rect::new(area.x, y, area.width, 1);
+        let inner = Block::new().padding(Padding::new(0, 0, 1, 1)).inner(area);
+        for (category, y) in Category::ALL.into_iter().zip(inner.y..inner.bottom()) {
+            let row = Rect::new(inner.x, y, inner.width, 1);
             frame.render_widget(category.rail_row(category == self.category, focused), row);
             if home {
                 self.tab_areas[category.index()] = row;
