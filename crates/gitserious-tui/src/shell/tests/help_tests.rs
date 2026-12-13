@@ -164,8 +164,7 @@ fn help_keeps_a_wrapped_description_indented_under_its_term()
 }
 
 #[test]
-fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
--> Result<(), Box<dyn std::error::Error>> {
+fn pages_wrap_text_to_the_pager_width() -> Result<(), Box<dyn std::error::Error>> {
     const PROSE: &str = "Structured commits keep what the diff leaves out: the intent behind a \
         change, the decision it settled, and the constraints a later reader must not break.";
     let services = Services;
@@ -177,8 +176,8 @@ fn pages_wrap_text_to_71_columns_however_wide_the_terminal()
             body: man::Body::Paragraphs(vec![PROSE.into()]),
         }],
     }];
-    // The page is the pane's width up to 80 columns, and its text stops 2 short, at most at 71.
-    for (width, widest) in [(MINIMUM_WIDTH, 56), (160, 71)] {
+    // The pager fills its padded inner width at every terminal size.
+    for (width, widest) in [(MINIMUM_WIDTH, 56), (160, 136)] {
         let mut root = new_root(InitialPage::Home, of(&services), help.clone());
         root.handle_event(key(KeyCode::BackTab), of(&services));
         let mut terminal = Terminal::new(TestBackend::new(width, MINIMUM_HEIGHT))?;

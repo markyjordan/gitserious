@@ -9,7 +9,7 @@ use crate::ui::theme::theme;
 pub(super) fn page_lines(page: &ManPage, width: u16) -> Vec<Line<'static>> {
     let text = Style::new().fg(theme().text);
     let strong = text.add_modifier(Modifier::BOLD);
-    layout_with_margin(page, usize::from(width), 0)
+    layout_with_margin(page, usize::from(width), 0, None)
         .into_iter()
         .map(|line| {
             Line::from(
@@ -54,7 +54,7 @@ mod tests {
         let text = Style::new().fg(theme().text);
         let strong = text.add_modifier(Modifier::BOLD);
         let drawn = page_lines(&page, 40);
-        let laid_out: Vec<String> = layout_with_margin(&page, 40, 0)
+        let laid_out: Vec<String> = layout_with_margin(&page, 40, 0, None)
             .iter()
             .map(|line| line.iter().map(|run| run.text.as_str()).collect())
             .collect();
