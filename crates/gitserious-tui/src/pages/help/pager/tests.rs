@@ -10,6 +10,7 @@ use crate::ui::theme::theme;
 /// with `line 31` on top.
 struct Reading {
     pager: Pager,
+    focused: bool,
     terminal: Terminal<TestBackend>,
 }
 
@@ -17,6 +18,7 @@ impl Reading {
     fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let mut reading = Self {
             pager: Pager::default(),
+            focused: true,
             terminal: Terminal::new(TestBackend::new(20, 13))?,
         };
         reading.draw()?;
@@ -25,14 +27,25 @@ impl Reading {
 
     fn draw(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let pager = &mut self.pager;
+        let focused = self.focused;
         self.terminal.draw(|frame| {
-            pager.render(frame, frame.area(), |_| {
+            pager.render(frame, frame.area(), focused, |_| {
                 (1..=40)
                     .map(|line| Line::from(format!("line {line}")))
                     .collect()
             });
         })?;
         Ok(())
+    }
+
+    fn prompt_row(&self) -> String {
+        let buffer = self.terminal.backend().buffer();
+        let y = buffer.area.height - 2;
+        (0..buffer.area.width)
+            .map(|x| buffer[(x, y)].symbol())
+            .collect::<String>()
+            .trim()
+            .to_owned()
     }
 
     /// Presses `code` and returns the top line on screen after.
@@ -135,7 +148,7 @@ fn matches_follow_the_lines_when_a_narrower_render_rewraps_them()
         pager: &mut Pager,
     ) -> Result<(), Box<dyn std::error::Error>> {
         terminal.draw(|frame| {
-            pager.render(frame, frame.area(), |width| {
+            pager.render(frame, frame.area(), true, |width| {
                 let characters: Vec<char> = TEXT.chars().collect();
                 characters
                     .chunks(usize::from(width))
@@ -241,5 +254,73 @@ fn opening_and_closing_a_search_keeps_the_text_viewport_fixed()
     assert_eq!(visible(&reading.terminal), before);
     reading.press(KeyCode::Esc)?;
     assert_eq!(visible(&reading.terminal), before);
+    Ok(())
+}
+
+#[test]
+fn focused_pager_shows_colon_until_the_end_and_nothing_when_unfocused()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut reading = Reading::new()?;
+    assert_eq!(reading.prompt_row(), ":");
+    let buffer = reading.terminal.backend().buffer();
+    assert_eq!(buffer[(2, 11)].fg, theme().text);
+
+    reading.focused = false;
+    reading.draw()?;
+    assert_eq!(reading.prompt_row(), "");
+
+    reading.focused = true;
+    reading.press(KeyCode::Char('G'))?;
+    assert_eq!(reading.prompt_row(), "(END)");
+    let buffer = reading.terminal.backend().buffer();
+    for x in 2..7 {
+        assert_eq!(
+            (buffer[(x, 11)].fg, buffer[(x, 11)].bg),
+            (theme().ground, theme().text),
+            "inverted (END) at column {x}"
+        );
+    }
+
+    reading.press(KeyCode::Char('k'))?;
+    assert_eq!(reading.prompt_row(), ":");
+
+    reading.press(KeyCode::Char('/'))?;
+    assert_eq!(reading.prompt_row(), "/");
+    reading.press(KeyCode::Esc)?;
+    assert_eq!(reading.prompt_row(), ":");
+    Ok(())
+}
+
+#[test]
+fn a_short_page_that_fits_on_screen_shows_end_when_focused()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut pager = Pager::default();
+    let mut terminal = Terminal::new(TestBackend::new(20, 13))?;
+    let draw = |terminal: &mut Terminal<TestBackend>,
+                pager: &mut Pager,
+                focused: bool|
+     -> Result<(), Box<dyn std::error::Error>> {
+        terminal.draw(|frame| {
+            pager.render(frame, frame.area(), focused, |_| {
+                (1..=5)
+                    .map(|line| Line::from(format!("line {line}")))
+                    .collect()
+            });
+        })?;
+        Ok(())
+    };
+    let prompt_row = |terminal: &Terminal<TestBackend>| -> String {
+        let buffer = terminal.backend().buffer();
+        (0..buffer.area.width)
+            .map(|x| buffer[(x, 11)].symbol())
+            .collect::<String>()
+            .trim()
+            .to_owned()
+    };
+
+    draw(&mut terminal, &mut pager, false)?;
+    assert_eq!(prompt_row(&terminal), "");
+    draw(&mut terminal, &mut pager, true)?;
+    assert_eq!(prompt_row(&terminal), "(END)");
     Ok(())
 }

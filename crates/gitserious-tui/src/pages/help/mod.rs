@@ -247,7 +247,8 @@ impl HelpView {
         );
 
         let page = self.pages.get(self.page);
-        self.pager.render(frame, content, |width| {
+        let focused = self.focus == HelpFocus::Reading;
+        self.pager.render(frame, content, focused, |width| {
             page.map(|page| page_lines(page, width)).unwrap_or_default()
         });
     }

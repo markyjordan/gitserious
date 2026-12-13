@@ -1005,3 +1005,66 @@ fn header_and_footer_span_the_pager_flush_with_its_right_padding()
     }
     Ok(())
 }
+
+#[test]
+fn reading_focus_shows_colon_and_end_on_the_pager_prompt_row()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let mut root = new_root(InitialPage::Home, of(&services), pages(40));
+    root.handle_event(key(KeyCode::BackTab), of(&services));
+    let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
+    terminal.draw(|frame| root.render(frame))?;
+
+    let (left, _) = position(&terminal, "GITSERIOUS(1)").ok_or("missing header")?;
+    let prompt_y = last_body_row(MINIMUM_HEIGHT) - 1;
+    let prompt_text = |terminal: &Terminal<TestBackend>| -> String {
+        let buffer = terminal.backend().buffer();
+        (left..MINIMUM_WIDTH - 1)
+            .map(|x| buffer[(x, prompt_y)].symbol())
+            .collect::<String>()
+            .trim()
+            .to_owned()
+    };
+
+    assert_eq!(
+        prompt_text(&terminal),
+        "",
+        "unfocused sidebar leaves prompt blank"
+    );
+
+    root.handle_event(key(KeyCode::Right), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(prompt_text(&terminal), ":", "focused pager shows colon");
+
+    root.handle_event(key(KeyCode::Char('G')), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(
+        prompt_text(&terminal),
+        "(END)",
+        "bottom of page shows (END)"
+    );
+    assert_eq!(
+        position(&terminal, "2026-12-03").map(|(_, y)| y),
+        Some(prompt_y - 1),
+        "manpage footer sits directly above (END)"
+    );
+
+    root.handle_event(key(KeyCode::Left), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(
+        prompt_text(&terminal),
+        "",
+        "returning to sidebar clears prompt"
+    );
+
+    let mut short = new_root(InitialPage::Home, of(&services), pages(1));
+    short.handle_event(key(KeyCode::BackTab), of(&services));
+    short.handle_event(key(KeyCode::Right), of(&services));
+    terminal.draw(|frame| short.render(frame))?;
+    assert_eq!(
+        prompt_text(&terminal),
+        "(END)",
+        "a short page shows (END) as soon as it is focused"
+    );
+    Ok(())
+}
