@@ -177,7 +177,7 @@ fn pages_wrap_text_to_the_pager_width() -> Result<(), Box<dyn std::error::Error>
         }],
     }];
     // The pager fills its padded inner width at every terminal size.
-    for (width, widest) in [(MINIMUM_WIDTH, 58), (160, 138)] {
+    for (width, widest) in [(MINIMUM_WIDTH, 59), (160, 139)] {
         let mut root = new_root(InitialPage::Home, of(&services), help.clone());
         root.handle_event(key(KeyCode::BackTab), of(&services));
         let mut terminal = Terminal::new(TestBackend::new(width, MINIMUM_HEIGHT))?;
@@ -214,7 +214,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
     terminal.draw(|frame| root.render(frame))?;
 
     let text = rendered(&terminal);
-    for (index, label) in ["1  Overview", "2  Init", "3  Config", "4  Commit"]
+    for (index, label) in ["1 Overview", "2 Init", "3 Config", "4 Commit"]
         .into_iter()
         .enumerate()
     {
@@ -222,7 +222,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
         assert_eq!(position(&terminal, label), Some((3, y)), "{text}");
     }
     // The margin, then the widest label and two columns on each side.
-    let rule = 1 + 2 + 11 + 2;
+    let rule = 1 + 2 + 10 + 2;
     let fifth: String = text
         .lines()
         .nth(8)
@@ -250,7 +250,7 @@ fn help_lists_its_pages_beside_a_rule_and_highlights_the_chosen_one()
     for x in (rule + 1)..(MINIMUM_WIDTH - 1) {
         assert_eq!(buffer[(x, 3)].symbol(), " ", "pager top padding at {x}");
     }
-    let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
+    let (x, y) = position(&terminal, "2 Init").ok_or("missing Init")?;
     assert_eq!(
         (buffer[(x, y)].fg, buffer[(x, y)].bg),
         (theme().dim, theme().band)
@@ -306,7 +306,7 @@ fn pages_focus_arrows_digits_and_clicks_choose_the_page_without_scrolling()
     assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-CONFIG(1)"));
 
     root.handle_event(key(KeyCode::Right), of(&services));
-    let (x, y) = position(&terminal, "4  Commit").ok_or("missing Commit")?;
+    let (x, y) = position(&terminal, "4 Commit").ok_or("missing Commit")?;
     root.handle_event(click(Rect::new(x, y, 1, 1)), of(&services));
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-COMMIT(1)"));
@@ -359,7 +359,7 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
     assert_eq!(press(KeyCode::Home)?, Some(0));
 
     let buffer = terminal.backend().buffer();
-    let (x, y) = position(&terminal, "1  Overview").ok_or("missing Overview")?;
+    let (x, y) = position(&terminal, "1 Overview").ok_or("missing Overview")?;
     assert_eq!(
         (buffer[(x, y)].fg, buffer[(x, y)].bg),
         (theme().text, theme().band)
@@ -370,7 +370,7 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
             .contains(Modifier::BOLD | Modifier::UNDERLINED)
     );
     assert_eq!(buffer[(x - 1, y)].bg, theme().band, "no highlight bar");
-    let (x, y) = position(&terminal, "2  Init").ok_or("missing Init")?;
+    let (x, y) = position(&terminal, "2 Init").ok_or("missing Init")?;
     assert_eq!(buffer[(x, y)].fg, theme().dim);
     assert!(
         footer(&terminal).starts_with(" ↑↓/jk scroll  b/space screen  g/G top/end  ← pages "),
@@ -437,9 +437,9 @@ fn a_help_entry_opens_help_in_the_sidebar_on_its_command_page()
     let help = pages(1);
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     for (command, label, top_line) in [
-        (Some("config"), "3  Config", "GITSERIOUS-CONFIG(1)"),
-        (None, "1  Overview", "GITSERIOUS(1)"),
-        (Some("help"), "1  Overview", "GITSERIOUS(1)"),
+        (Some("config"), "3 Config", "GITSERIOUS-CONFIG(1)"),
+        (None, "1 Overview", "GITSERIOUS(1)"),
+        (Some("help"), "1 Overview", "GITSERIOUS(1)"),
     ] {
         let entry = InitialPage::Help {
             command: command.map(str::to_owned),
@@ -493,7 +493,7 @@ fn returning_to_help_starts_in_the_sidebar_on_the_page_left_last()
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(top(&terminal).as_deref(), Some("GITSERIOUS-CONFIG(1)"));
     assert!(footer(&terminal).contains("→ read  ↑↓ pages  1-4 jump"));
-    let (x, y) = position(&terminal, "3  Config").ok_or("missing Config")?;
+    let (x, y) = position(&terminal, "3 Config").ok_or("missing Config")?;
     assert_eq!(terminal.backend().buffer()[(x, y)].bg, theme().text);
 
     root.handle_event(key(KeyCode::Right), of(&services));
@@ -599,7 +599,7 @@ fn a_press_without_a_drag_selects_nothing_and_clears_the_selection()
     terminal.draw(|frame| root.render(frame))?;
     assert!(highlighted(&terminal).is_empty(), "a press on the page");
 
-    let rail = position(&terminal, "1  Overview").ok_or("missing rail")?;
+    let rail = position(&terminal, "1 Overview").ok_or("missing rail")?;
     for event in [
         mouse(MouseEventKind::Down(MouseButton::Left), (x, y)),
         mouse(MouseEventKind::Drag(MouseButton::Left), (x + 5, y)),
@@ -725,7 +725,7 @@ fn ctrl_c_copies_the_selected_text_and_quits_without_a_selection()
         "the selection stays to copy again"
     );
 
-    let rail = position(&terminal, "1  Overview").ok_or("missing rail")?;
+    let rail = position(&terminal, "1 Overview").ok_or("missing rail")?;
     root.handle_event(
         mouse(MouseEventKind::Down(MouseButton::Left), rail),
         of(&services),

@@ -196,7 +196,7 @@ impl HelpView {
             .pages
             .iter()
             .enumerate()
-            .map(|(index, page)| format!("{:>digits$}  {}", index + 1, title(page)))
+            .map(|(index, page)| format!("{:>digits$} {}", index + 1, title(page)))
             .collect();
         let widest = labels.iter().map(|label| Span::raw(label).width()).max();
         let sidebar_width =

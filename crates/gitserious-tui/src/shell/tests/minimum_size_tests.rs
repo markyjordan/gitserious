@@ -55,7 +55,7 @@ fn every_page_and_its_editors_and_modals_fit_the_minimum_terminal()
     fits(
         "Help",
         &mut help(),
-        &["1  Overview", "GITSERIOUS(1)", "1-4 jump"],
+        &["1 Overview", "GITSERIOUS(1)", "1-4 jump"],
     )?;
     let mut searching = pressed(help(), fresh, vec![key(KeyCode::Right)]);
     search(&mut searching, "line 2");
