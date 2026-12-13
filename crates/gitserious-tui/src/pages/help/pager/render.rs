@@ -5,13 +5,12 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Padding, Paragraph};
 
 use super::Pager;
-use super::search::Search;
 use crate::ui::theme::{search_current_style, search_match_style};
 
 impl Pager {
     /// Draws the lines `lines` lays out at the text's width, scrolled, with every match of a
-    /// search highlighted and the selection reversed. A search typed or open takes the bottom
-    /// row for its query.
+    /// search highlighted and the selection reversed. The bottom inner row is always reserved for
+    /// the pager prompt.
     pub(crate) fn render<'a>(
         &mut self,
         frame: &mut Frame<'_>,
@@ -19,10 +18,8 @@ impl Pager {
         lines: impl FnOnce(u16) -> Vec<Line<'a>>,
     ) {
         let inner = Block::new().padding(Padding::new(2, 2, 1, 1)).inner(area);
-        let searching = !matches!(self.search, Search::Closed);
         let [text, prompt] =
-            Layout::vertical([Constraint::Min(0), Constraint::Length(u16::from(searching))])
-                .areas(inner);
+            Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(inner);
         self.height = text.height;
         self.pane = area;
         self.text = text;
