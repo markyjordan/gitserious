@@ -970,7 +970,7 @@ impl State {
                 self.render_project(frame, body);
             }
         }
-        self.render_notice(frame, body);
+        self.render_notice(frame, content);
         if self.editor_view().editing() {
             frame.buffer_mut().set_style(rail, MUTED);
             frame.buffer_mut().set_style(rule, MUTED);
