@@ -338,24 +338,24 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
 
     assert_eq!(press(KeyCode::Right)?, Some(0), "reading starts at the top");
     assert_eq!(press(KeyCode::Down)?, Some(1));
-    // The body's 24 rows at 30, minus 1 row top and bottom padding.
-    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 22));
+    // The body's 24 rows at 30, minus 1 row top and bottom padding and 1 prompt row.
+    assert_eq!(press(KeyCode::PageDown)?, Some(1 + 21));
     assert_eq!(press(KeyCode::PageUp)?, Some(1));
     assert_eq!(press(KeyCode::Up)?, Some(0));
     assert_eq!(press(KeyCode::Up)?, Some(0), "the top stops scrolling");
     assert_eq!(press(KeyCode::Char('j'))?, Some(1));
     assert_eq!(press(KeyCode::Char('k'))?, Some(0));
-    assert_eq!(press(KeyCode::Char(' '))?, Some(22));
+    assert_eq!(press(KeyCode::Char(' '))?, Some(21));
     assert_eq!(press(KeyCode::Char('b'))?, Some(0));
-    // 105 page lines, from the header to the footer, less the 22 on screen.
-    assert_eq!(press(KeyCode::Char('G'))?, Some(83));
+    // 105 page lines, from the header to the footer, less the 21 on screen.
+    assert_eq!(press(KeyCode::Char('G'))?, Some(84));
     assert_eq!(
         press(KeyCode::Char('j'))?,
-        Some(83),
+        Some(84),
         "the last line stops scrolling"
     );
     assert_eq!(press(KeyCode::Char('g'))?, Some(0));
-    assert_eq!(press(KeyCode::End)?, Some(83));
+    assert_eq!(press(KeyCode::End)?, Some(84));
     assert_eq!(press(KeyCode::Home)?, Some(0));
 
     let buffer = terminal.backend().buffer();
@@ -407,7 +407,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
         root.handle_event(key(KeyCode::PageDown), of(&services));
         terminal.draw(|frame| root.render(frame))?;
     }
-    let last = last_body_row(MINIMUM_HEIGHT) - 1;
+    let last = last_body_row(MINIMUM_HEIGHT) - 2;
     assert_eq!(position(&terminal, "line 40"), Some((left, last - 2)));
     assert_eq!(
         position(&terminal, "2026-12-03").map(|(_, y)| y),
@@ -653,7 +653,7 @@ fn dragging_past_the_bottom_scrolls_and_keeps_selecting() -> Result<(), Box<dyn 
     assert!(
         rendered(&terminal)
             .lines()
-            .nth(usize::from(last_body_row(MINIMUM_HEIGHT) - 1))
+            .nth(usize::from(last_body_row(MINIMUM_HEIGHT) - 2))
             .is_some_and(|row| row.contains(last.as_str())),
         "the selection reaches the last row of text: {rows:?}"
     );

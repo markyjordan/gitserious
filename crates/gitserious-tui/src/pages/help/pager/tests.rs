@@ -17,7 +17,7 @@ impl Reading {
     fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let mut reading = Self {
             pager: Pager::default(),
-            terminal: Terminal::new(TestBackend::new(20, 12))?,
+            terminal: Terminal::new(TestBackend::new(20, 13))?,
         };
         reading.draw()?;
         Ok(reading)
@@ -214,5 +214,32 @@ fn the_pager_claims_slash_then_every_key_while_typing_then_its_search_keys()
         [true, false, false, false, false, false, false],
         "closed again"
     );
+    Ok(())
+}
+
+#[test]
+fn opening_and_closing_a_search_keeps_the_text_viewport_fixed()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut reading = Reading::new()?;
+    let visible = |terminal: &Terminal<TestBackend>| -> Vec<String> {
+        let buffer = terminal.backend().buffer();
+        (1..11)
+            .map(|y| {
+                (0..buffer.area.width)
+                    .map(|x| buffer[(x, y)].symbol())
+                    .collect::<String>()
+                    .trim()
+                    .to_owned()
+            })
+            .collect()
+    };
+    let before = visible(&reading.terminal);
+    assert_eq!(before.first().map(String::as_str), Some("line 1"));
+    assert_eq!(before.last().map(String::as_str), Some("line 10"));
+
+    reading.press(KeyCode::Char('/'))?;
+    assert_eq!(visible(&reading.terminal), before);
+    reading.press(KeyCode::Esc)?;
+    assert_eq!(visible(&reading.terminal), before);
     Ok(())
 }
