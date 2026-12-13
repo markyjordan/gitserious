@@ -69,10 +69,10 @@ impl HelpView {
         self.browse();
     }
 
-    /// Focuses the sidebar, which drops a query being typed.
+    /// Focuses the sidebar, which drops a query being typed or a not-found prompt.
     fn browse(&mut self) {
         self.focus = HelpFocus::Pages;
-        self.pager.stop_typing();
+        self.pager.dismiss_prompt();
     }
 
     fn select(&mut self, page: usize) {
@@ -91,7 +91,7 @@ impl HelpView {
                 keeps_esc: false,
                 keeps_slash: false,
             },
-            HelpFocus::Reading if self.pager.typing() => InputMode::Captured,
+            HelpFocus::Reading if self.pager.capturing() => InputMode::Captured,
             HelpFocus::Reading => InputMode::Browse {
                 keeps_esc: self.pager.searching(),
                 keeps_slash: true,
@@ -175,7 +175,7 @@ impl HelpView {
         page_hints.extend(self.pager.copy_hint());
         let global_hints = match self.focus {
             HelpFocus::Pages => ROOT_HINTS.to_vec(),
-            HelpFocus::Reading if self.pager.typing() => Vec::new(),
+            HelpFocus::Reading if self.pager.capturing() => Vec::new(),
             HelpFocus::Reading => ROOT_HINTS
                 .into_iter()
                 .filter(|hint| hint.key != "/")

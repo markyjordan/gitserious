@@ -1068,3 +1068,58 @@ fn reading_focus_shows_colon_and_end_on_the_pager_prompt_row()
     );
     Ok(())
 }
+
+#[test]
+fn searching_for_a_missing_pattern_waits_for_return_then_restores_the_prompt()
+-> Result<(), Box<dyn std::error::Error>> {
+    let services = Services;
+    let (mut root, mut terminal) = reading(40)?;
+    let (left, _) = position(&terminal, "GITSERIOUS(1)").ok_or("missing header")?;
+    let prompt_y = last_body_row(30) - 1;
+    let prompt_text = |terminal: &Terminal<TestBackend>| -> String {
+        let buffer = terminal.backend().buffer();
+        (left..99)
+            .map(|x| buffer[(x, prompt_y)].symbol())
+            .collect::<String>()
+            .trim()
+            .to_owned()
+    };
+
+    search(&mut root, "does-not-exist");
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(prompt_text(&terminal), "Pattern not found  (press RETURN)");
+    assert_eq!(footer(&terminal).trim(), "enter continue");
+
+    for code in [
+        KeyCode::Char('j'),
+        KeyCode::Char('q'),
+        KeyCode::Tab,
+        KeyCode::Left,
+    ] {
+        assert_eq!(
+            root.handle_event(key(code), of(&services)),
+            None,
+            "{code:?} stays on the prompt"
+        );
+    }
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(root.section, Section::Help);
+    assert_eq!(page_scroll(&terminal), Some(0));
+    assert_eq!(prompt_text(&terminal), "Pattern not found  (press RETURN)");
+
+    root.handle_event(key(KeyCode::Enter), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(prompt_text(&terminal), ":");
+    assert!(footer(&terminal).starts_with(" ↑↓/jk scroll "));
+
+    search(&mut root, "still-missing");
+    root.handle_event(key(KeyCode::Esc), of(&services));
+    terminal.draw(|frame| root.render(frame))?;
+    assert_eq!(
+        root.section,
+        Section::Help,
+        "esc dismisses without leaving Help"
+    );
+    assert_eq!(prompt_text(&terminal), ":");
+    Ok(())
+}

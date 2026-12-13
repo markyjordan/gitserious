@@ -38,21 +38,22 @@ impl Pager {
         self.search = Search::Closed;
     }
 
-    /// Whether the pager takes `key` before its holder's keys: every key while a query is typed,
-    /// `/` to start one, and n, N and esc while a search is open.
+    /// Whether the pager takes `key` before its holder's keys: every key while a query is typed
+    /// or waiting for Return after a miss, `/` to start one, and n, N and esc while a search is
+    /// open.
     pub(crate) fn captures(&self, key: &KeyEvent) -> bool {
         match self.search {
-            Search::Closed => key.code == KeyCode::Char('/'),
-            Search::Typing(_) => true,
+            Search::Closed | Search::Pending { .. } => key.code == KeyCode::Char('/'),
+            Search::Typing(_) | Search::NotFound => true,
             Search::Open { .. } => {
                 matches!(key.code, KeyCode::Char('/' | 'n' | 'N') | KeyCode::Esc)
             }
         }
     }
 
-    /// Whether a query is being typed, which takes every key.
-    pub(crate) fn typing(&self) -> bool {
-        self.search.typing()
+    /// Whether the pager takes every key (while a query is typed or after a miss).
+    pub(crate) fn capturing(&self) -> bool {
+        self.search.typing() || self.search.not_found()
     }
 
     /// Whether a search is open, whose matches n and N step through and esc closes.
@@ -60,14 +61,20 @@ impl Pager {
         matches!(self.search, Search::Open { .. })
     }
 
-    /// Drops a query being typed, keeping a search already made.
-    pub(crate) fn stop_typing(&mut self) {
-        if self.search.typing() {
+    /// Drops a query being typed or a not-found prompt, keeping a search already made.
+    pub(crate) fn dismiss_prompt(&mut self) {
+        if self.capturing() {
             self.search = Search::Closed;
         }
     }
 
     pub(crate) fn key(&mut self, key: KeyEvent) {
+        if self.search.not_found() {
+            if matches!(key.code, KeyCode::Enter | KeyCode::Esc) {
+                self.search = Search::Closed;
+            }
+            return;
+        }
         if let Search::Typing(query) = &mut self.search {
             match key.code {
                 KeyCode::Enter => {
@@ -194,6 +201,9 @@ impl Pager {
     pub(crate) fn hints(&self, back: Hint) -> Vec<Hint> {
         if self.search.typing() {
             return vec![Hint::new("enter", "search"), Hint::new("esc", "cancel")];
+        }
+        if self.search.not_found() {
+            return vec![Hint::new("enter", "continue")];
         }
         let mut hints = vec![
             Hint::new("↑↓/jk", "scroll"),
