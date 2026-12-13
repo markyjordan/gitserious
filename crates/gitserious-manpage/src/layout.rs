@@ -37,19 +37,27 @@ pub struct Run {
 pub type Line = Vec<Run>;
 
 /// The page as man lays it out `width` columns wide: the header, each section, and the footer,
-/// with a blank row between them, leaving `MARGIN` columns empty on the right.
+/// with a blank row between them, leaving `MARGIN` columns empty on the right and capping prose
+/// at `MEASURE`.
 #[must_use]
 pub fn layout(page: &ManPage, width: usize) -> Vec<Line> {
-    layout_with_margin(page, width, MARGIN)
+    layout_with_margin(page, width, MARGIN, Some(MEASURE))
 }
 
-/// The page laid out `width` columns wide, leaving `right_margin` columns empty on the right.
-/// Pass `0` when the caller already pads the container horizontally.
+/// The page laid out `width` columns wide, leaving `right_margin` columns empty on the right and
+/// optionally capping body prose at `max_measure` columns.
+/// Pass `0` and `None` when the caller already pads the container horizontally and wants prose to
+/// fill the container width.
 #[must_use]
-pub fn layout_with_margin(page: &ManPage, width: usize, right_margin: usize) -> Vec<Line> {
-    let room = width
-        .saturating_sub(right_margin)
-        .min(MEASURE)
+pub fn layout_with_margin(
+    page: &ManPage,
+    width: usize,
+    right_margin: usize,
+    max_measure: Option<usize>,
+) -> Vec<Line> {
+    let content_width = width.saturating_sub(right_margin);
+    let room = max_measure
+        .map_or(content_width, |limit| content_width.min(limit))
         .saturating_sub(INDENT);
     let frame = &page.frame;
     let title = frame.title();
@@ -261,19 +269,27 @@ mod tests {
         let page = ManPage {
             topic: Some("init".into()),
             frame: frame("gitserious-init"),
-            sections: vec![],
+            sections: vec![Section {
+                heading: "DESCRIPTION".into(),
+                body: Body::Paragraphs(vec![
+                    "Structured commit messages with a clear summary and body help reviewers understand why a change was made and what it affects."
+                        .into(),
+                ]),
+            }],
         };
-        let lines = layout_with_margin(&page, 67, 0);
+        let lines = layout_with_margin(&page, 100, 0, None);
         let header: String = lines[0].iter().map(|run| run.text.as_str()).collect();
+        let body: String = lines[3].iter().map(|run| run.text.as_str()).collect();
         let footer: String = lines
             .last()
             .ok_or("footer")?
             .iter()
             .map(|run| run.text.as_str())
             .collect();
-        assert_eq!(header.width(), 67, "{header:?}");
+        assert_eq!(header.width(), 100, "{header:?}");
         assert!(header.ends_with("GITSERIOUS-INIT(1)"), "{header:?}");
-        assert_eq!(footer.width(), 67, "{footer:?}");
+        assert!(body.width() > MEASURE && body.width() <= 100, "{body:?}");
+        assert_eq!(footer.width(), 100, "{footer:?}");
         assert!(footer.ends_with("GITSERIOUS-INIT(1)"), "{footer:?}");
         Ok(())
     }
