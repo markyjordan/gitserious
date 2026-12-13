@@ -23,18 +23,18 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
         assert!(text.contains(&fresh_root().as_path().display().to_string()));
         assert!(!text.contains(['┌', '┐', '└', '┘']));
         let rows: Vec<_> = text.lines().collect();
-        let title = 3;
+        let title = 4;
         let button = title + 5;
         assert!(
             rows[usize::from(button)]
                 .chars()
-                .skip(16)
+                .skip(17)
                 .collect::<String>()
                 .starts_with(" initialize gitserious")
         );
-        assert!(rows[usize::from(button)].ends_with("enter  "));
+        assert!(rows[usize::from(button)].ends_with("enter    "));
         let buffer = terminal.backend().buffer();
-        for x in 16..width - 1 {
+        for x in 17..width - 3 {
             assert_eq!(buffer[(x, button)].bg, theme().cursor);
             assert_eq!(buffer[(x, button)].fg, theme().ground);
             assert!(buffer[(x, button)].modifier.contains(Modifier::BOLD));
@@ -140,7 +140,7 @@ fn the_project_initialize_row_and_palette_share_the_editor_and_its_errors()
     let mut root = new_root(InitialPage::Config, of(&workspace), Vec::new());
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     terminal.draw(|frame| root.render(frame))?;
-    root.handle_event(click(Rect::new(16, 8, 69, 1)), of(&workspace));
+    root.handle_event(click(Rect::new(17, 9, 67, 1)), of(&workspace));
     assert!(root.home.editing());
     root.handle_event(key(KeyCode::Esc), of(&workspace));
     root.execute(Action::Select(Section::Config), of(&workspace));

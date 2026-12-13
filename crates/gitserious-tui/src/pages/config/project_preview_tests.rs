@@ -133,7 +133,7 @@ fn installed_definitions_use_the_library_layout_even_without_a_readable_library(
             assert!(observed.inspector_area.y > observed.outline_area.bottom());
         } else {
             assert!(observed.inspector_area.x > observed.outline_area.right());
-            assert_eq!(observed.inspector_area.y, 3);
+            assert_eq!(observed.inspector_area.y, 4);
         }
     }
     // Library has a different default and keeps its built-in/custom origin labels.
@@ -157,7 +157,7 @@ fn installed_definitions_use_the_library_layout_even_without_a_readable_library(
 #[test]
 fn project_browsing_expands_real_nodes_and_never_offers_or_performs_mutations() -> Result {
     let (workspace, mut view) = fixture()?;
-    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    let mut terminal = Terminal::new(TestBackend::new(104, 30))?;
     press(&mut view, &workspace, KeyCode::Enter);
     assert!(
         matches!(view.state.screen, Screen::Home),
@@ -275,7 +275,7 @@ fn project_browsing_expands_real_nodes_and_never_offers_or_performs_mutations() 
 fn an_uninitialized_project_hands_initialization_to_the_root_and_stages_nothing() -> Result {
     let workspace = Workspace::new();
     let mut view = ConfigView::new(&workspace, None);
-    let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
+    let mut terminal = Terminal::new(TestBackend::new(104, 30))?;
     let before = rendered(&mut view, &mut terminal)?;
     assert!(before.contains("initialize gitserious"));
     for code in [

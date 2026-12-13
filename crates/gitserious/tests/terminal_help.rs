@@ -361,7 +361,7 @@ fn executable_commands_select_the_initial_page_without_authoring_or_git_writes()
     for (arguments, page, content) in [
         (Vec::<&str>::new(), "Home", "Go to Commit"),
         (vec!["commit"], "Commit", "enter choose"),
-        (vec!["config"], "Config", "1  Project"),
+        (vec!["config"], "Config", "1 Project"),
         (vec!["help"], "Help", "gitserious - Structured commits"),
         (vec!["help", "commit"], "Help", "gitserious-commit - "),
         (vec!["help", "help"], "Help", "gitserious-help - "),
@@ -450,7 +450,7 @@ fn missing_repository_offers_initialization_and_still_allows_config_navigation()
     record(&session, "commit-no-repository")?;
     session.send(b"\t")?;
     session.wait_for(|screen| {
-        active_page(screen, "Config") && screen.contents().contains("1  Project")
+        active_page(screen, "Config") && screen.contents().contains("1 Project")
     })?;
     record(&session, "config-no-repository")?;
     quit(&mut session)?;

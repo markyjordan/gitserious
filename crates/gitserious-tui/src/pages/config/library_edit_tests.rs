@@ -59,7 +59,9 @@ fn new_taxonomy_form_omits_facts_until_saved() -> Result {
             assert!(!screen.contains("Created"), "{size:?}: {screen}");
             assert!(!screen.contains("Modified"), "{size:?}: {screen}");
             assert!(screen.contains("Name"), "{size:?}: {screen}");
-            assert!(screen.contains("Description"), "{size:?}: {screen}");
+            if size.1 > MINIMUM_HEIGHT {
+                assert!(screen.contains("Description"), "{size:?}: {screen}");
+            }
         }
         press(&mut state, &workspace, &[KeyCode::Enter]);
         state.handle_event(Event::Paste("Ideas for the team.".into()), &workspace);

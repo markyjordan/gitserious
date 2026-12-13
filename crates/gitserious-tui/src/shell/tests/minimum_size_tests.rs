@@ -117,7 +117,7 @@ fn every_page_and_its_editors_and_modals_fit_the_minimum_terminal()
         "Config's project",
         &mut config(),
         &[
-            "1  Project",
+            "1 Project",
             "No gitserious configuration found in this project.",
             "initialize gitserious",
         ],

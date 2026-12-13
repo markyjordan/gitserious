@@ -13,7 +13,7 @@ fn config_overview_tab_switches_sections_and_keeps_menu_selection()
     let mut terminal = Terminal::new(TestBackend::new(100, 30))?;
     terminal.draw(|frame| root.render(frame))?;
     let text = rendered(&terminal);
-    assert!(text.contains("1  Project"));
+    assert!(text.contains("1 Project"));
     assert!(text.contains("tab nav bar  / commands  q quit"));
     root.handle_event(key(KeyCode::Down), of(&services));
     terminal.draw(|frame| root.render(frame))?;
@@ -41,8 +41,8 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
     let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Char('2')), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
-    // Content starts right of the frame's margin, the 14-column rail, and its rule.
-    let content = 1 + 15;
+    // Content starts right of the frame's margin, the 13-column rail, its rule, and 2-column padding.
+    let content = 1 + 13 + 1 + 2;
     for (width, height, stacked) in [
         (87, 40, true),
         (125, 51, true),
@@ -68,12 +68,12 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
         let dim = |x: u16, y: u16, symbol: &str| {
             buffer[(x, y)].symbol() == symbol && buffer[(x, y)].fg == theme().dim
         };
-        let title = 3;
-        assert_eq!(text(1, title, 15), "  1  Project  ", "{width}x{height}");
+        let title = 4;
+        assert_eq!(text(1, title, 14), "  1 Project  ", "{width}x{height}");
         let top = title + 3;
         assert!(text(content, title, width).starts_with(" Commit message taxonomy library "));
         assert!(text(content, top, width).starts_with(" ▸ conventional"));
-        for y in 3..height - 3 {
+        for y in 4..height - 4 {
             let row = text(content, y, width);
             assert!(
                 !row.contains(['┌', '┐', '└', '┘']),
@@ -85,14 +85,14 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
             // content.
             let rule = top + 4;
             assert!(
-                (content..width - 1).all(|x| dim(x, rule, "─")),
+                (content..width - 3).all(|x| dim(x, rule, "─")),
                 "{width}x{height}"
             );
             assert!(text(content, rule + 1, width).starts_with(" Taxonomy conventional "));
         } else {
             // The outline column takes half the content and the Inspector starts at the top.
-            let rule = content + (width - 1 - content) / 2;
-            assert!((3..height - 3).all(|y| dim(rule, y, "│")));
+            let rule = content + (width - 3 - content) / 2;
+            assert!((4..height - 4).all(|y| dim(rule, y, "│")));
             assert_eq!(
                 text(content, title, rule).trim(),
                 "Commit message taxonomy library"
