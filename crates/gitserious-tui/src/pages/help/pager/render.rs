@@ -1,20 +1,22 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::Modifier;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Padding, Paragraph};
 
 use super::Pager;
-use crate::ui::theme::{search_current_style, search_match_style};
+use crate::ui::theme::{search_current_style, search_match_style, theme};
 
 impl Pager {
     /// Draws the lines `lines` lays out at the text's width, scrolled, with every match of a
     /// search highlighted and the selection reversed. The bottom inner row is always reserved for
-    /// the pager prompt.
+    /// the pager prompt: a search query when searching, `:` or `(END)` when focused, or blank
+    /// when unfocused.
     pub(crate) fn render<'a>(
         &mut self,
         frame: &mut Frame<'_>,
         area: Rect,
+        focused: bool,
         lines: impl FnOnce(u16) -> Vec<Line<'a>>,
     ) {
         let inner = Block::new().padding(Padding::new(2, 2, 1, 1)).inner(area);
@@ -28,8 +30,8 @@ impl Pager {
         self.search.rematch(&self.lines);
         self.scroll = self.scroll.min(self.end());
         frame.render_widget(Paragraph::new(lines).scroll((self.scroll, 0)), text);
-        if let Some(query) = self.search.prompt() {
-            frame.render_widget(Paragraph::new(query), prompt);
+        if let Some(line) = self.prompt_line(focused) {
+            frame.render_widget(Paragraph::new(line), prompt);
         }
         let buffer = frame.buffer_mut();
         let rows = usize::from(self.scroll)..usize::from(self.scroll) + usize::from(text.height);
@@ -58,5 +60,22 @@ impl Pager {
                 }
             }
         }
+    }
+
+    /// The bottom prompt line: the active or open search query, `(END)` when focused at the
+    /// bottom of the page, `:` when focused with more below, or nothing when unfocused.
+    fn prompt_line(&self, focused: bool) -> Option<Line<'static>> {
+        if let Some(query) = self.search.prompt() {
+            return Some(query);
+        }
+        if !focused {
+            return None;
+        }
+        let prompt = if self.scroll >= self.end() {
+            Span::styled("(END)", Style::new().fg(theme().ground).bg(theme().text))
+        } else {
+            Span::styled(":", Style::new().fg(theme().text))
+        };
+        Some(Line::from(prompt))
     }
 }
