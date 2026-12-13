@@ -143,13 +143,13 @@ fn an_unloadable_project_shows_its_sections_beside_the_error()
     for y in y0..27 {
         assert_eq!(buffer[(x0 + RAIL_WIDTH, y)].symbol(), "│");
     }
-    assert!(row_text(&terminal, CONTENT_X, y0, 98 - CONTENT_X).starts_with("┌ Project ─"));
+    assert!(row_text(&terminal, CONTENT_X, y0, 99 - CONTENT_X).starts_with("┌ Project ─"));
     assert!(home.contains("┌ Commit ─"));
     assert_eq!(buffer[(CONTENT_X, y0)].symbol(), "┌");
-    assert_eq!(buffer[(97, y0)].symbol(), "┐");
+    assert_eq!(buffer[(98, y0)].symbol(), "┐");
     assert_ne!(buffer[(CONTENT_X + 1, y0 + 1)].symbol(), " ");
     assert_eq!(buffer[(CONTENT_X + 1, y0 + 1)].fg, ACCENT);
-    let project_columns = pane_columns(Rect::new(CONTENT_X, y0, 98 - CONTENT_X, 24));
+    let project_columns = pane_columns(Rect::new(CONTENT_X, y0, 99 - CONTENT_X, 24));
     assert!(
         row_text(
             &terminal,
@@ -171,14 +171,14 @@ fn an_unloadable_project_shows_its_sections_beside_the_error()
         "  2  Library  "
     );
     assert_eq!(buffer[(x0 + 2, y0 + 1)].fg, theme().dim);
-    assert_eq!(buffer[(2, 28)].symbol(), "←");
-    assert_eq!(buffer[(5, 28)].symbol(), " ");
-    for x in 2..5 {
+    assert_eq!(buffer[(1, 28)].symbol(), "←");
+    assert_eq!(buffer[(4, 28)].symbol(), " ");
+    for x in 1..4 {
         assert_eq!(buffer[(x, 28)].fg, theme().text);
         assert_eq!(buffer[(x, 28)].bg, theme().ground);
         assert!(buffer[(x, 28)].modifier.contains(Modifier::BOLD));
     }
-    for x in 6..11 {
+    for x in 5..10 {
         assert_eq!(buffer[(x, 28)].fg, theme().dim);
         assert_eq!(buffer[(x, 28)].bg, theme().ground);
     }
@@ -229,7 +229,7 @@ fn outline_lists_every_taxonomy_and_the_inspector_describes_the_selection()
         }
         assert_eq!(badges, 1);
 
-        assert!(screen[usize::from(top) - 2].starts_with("    2  Library  │"));
+        assert!(screen[usize::from(top) - 2].starts_with("   2  Library  │"));
         let outline = |name: &str| {
             screen
                 .iter()
@@ -526,7 +526,7 @@ fn outline_counts_hidden_rows_in_its_last_row_and_takes_clicks_at_the_minimum_si
     let last = usize::from(rule_row(&terminal).ok_or("missing the rule")? - 1);
     let visible = last - usize::from(top);
     assert!(
-        screen[last].ends_with(&format!("↓ {} more   ", 15 - visible)),
+        screen[last].ends_with(&format!("↓ {} more  ", 15 - visible)),
         "{}",
         screen[last]
     );
@@ -666,9 +666,9 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
         "{}",
         screen[last - 1]
     );
-    assert!(screen[last].ends_with(" ↓ 2 more   "), "{}", screen[last]);
+    assert!(screen[last].ends_with(" ↓ 2 more  "), "{}", screen[last]);
     let buffer = terminal.backend().buffer();
-    assert_eq!(buffer[(87, rule - 1)].fg, theme().dim);
+    assert_eq!(buffer[(88, rule - 1)].fg, theme().dim);
 
     press(&mut state, &workspace, &[KeyCode::Enter]);
     terminal.draw(|frame| state.render(frame))?;
@@ -689,7 +689,7 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
 #[test]
 fn wide_short_terminals_place_the_inspector_beside_an_outline_capped_at_64()
 -> Result<(), Box<dyn std::error::Error>> {
-    for (width, outline) in [(100, 40), (140, 60), (160, 64)] {
+    for (width, outline) in [(100, 41), (140, 61), (160, 64)] {
         let workspace = crowded_workspace()?;
         let mut state = State::new(&workspace);
         state.handle_event(key(KeyCode::Char('2')), &workspace);
@@ -919,8 +919,8 @@ fn footer_commands_start_at_the_left_and_keep_the_edit_badge()
             assert_eq!(buffer[(0, 38)].bg, theme().ground);
             assert_eq!(buffer[(width - 1, 38)].symbol(), " ");
             if editing {
-                assert!(footer.starts_with("   EDIT "), "{footer}");
-                assert_eq!(buffer[(3, 38)].bg, theme().pending);
+                assert!(footer.starts_with("  EDIT "), "{footer}");
+                assert_eq!(buffer[(2, 38)].bg, theme().pending);
             } else {
                 assert!(
                     footer
@@ -928,7 +928,7 @@ fn footer_commands_start_at_the_left_and_keep_the_edit_badge()
                         .starts_with("←/→ focus  ↑/↓ move  enter open")
                 );
                 assert!(!footer.contains("NAV"));
-                assert_eq!(buffer[(3, 38)].bg, theme().ground);
+                assert_eq!(buffer[(2, 38)].bg, theme().ground);
             }
         }
     }
@@ -1134,21 +1134,21 @@ fn taxonomy_footer_chips_sit_inside_the_viewport() -> Result<(), Box<dyn std::er
                 let y = height - 2;
                 let footer = row_text(&terminal, 0, y, width);
                 let mode = if editing { " EDIT " } else { "" };
-                assert!(footer.starts_with(&format!("  {mode}")), "{footer}");
+                assert!(footer.starts_with(&format!(" {mode}")), "{footer}");
                 if !editing {
                     assert!(footer.contains("enter open"), "{footer}");
                 }
                 let buffer = terminal.backend().buffer();
                 let mode_width = u16::try_from(mode.chars().count())?;
                 let mode_background = theme().pending;
-                assert!((2..2 + mode_width).all(|x| buffer[(x, y)].bg == mode_background));
+                assert!((1..=mode_width).all(|x| buffer[(x, y)].bg == mode_background));
                 for (index, symbol) in mode.chars().enumerate() {
-                    let cell = &buffer[(2 + u16::try_from(index)?, y)];
+                    let cell = &buffer[(1 + u16::try_from(index)?, y)];
                     assert_eq!(cell.symbol(), symbol.to_string());
                     assert_eq!(cell.fg, theme().ground);
                     assert_eq!(cell.modifier, Modifier::BOLD);
                 }
-                assert_eq!(buffer[(mode_width + 2, y)].bg, theme().ground);
+                assert_eq!(buffer[(mode_width + 1, y)].bg, theme().ground);
                 let badge = format!(" {label} ");
                 assert!(!footer.contains(&badge));
                 let screen = text(&terminal).replace(" + new taxonomy", "");
@@ -1259,7 +1259,7 @@ fn home_arrows_switch_tabs_and_m_does_nothing_at_compact_and_wide_widths()
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         terminal.draw(|frame| state.render(frame))?;
         let footer = row_text(&terminal, 0, height - 2, width);
-        assert!(footer.starts_with("  enter initialize  ←/→ focus"));
+        assert!(footer.starts_with(" enter initialize  ←/→ focus"));
         assert!(!footer.contains('|'));
         state.handle_event(key(KeyCode::Tab), &workspace);
         state.handle_event(key(KeyCode::BackTab), &workspace);

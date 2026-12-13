@@ -42,7 +42,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
     root.handle_event(key(KeyCode::Char('2')), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     // Content starts right of the frame's margin, the 14-column rail, and its rule.
-    let content = 2 + 15;
+    let content = 1 + 15;
     for (width, height, stacked) in [
         (87, 40, true),
         (125, 51, true),
@@ -69,7 +69,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
             buffer[(x, y)].symbol() == symbol && buffer[(x, y)].fg == theme().dim
         };
         let title = 3;
-        assert_eq!(text(2, title, 16), "  1  Project  ", "{width}x{height}");
+        assert_eq!(text(1, title, 15), "  1  Project  ", "{width}x{height}");
         let top = title + 3;
         assert!(text(content, title, width).starts_with(" Commit message taxonomy library "));
         assert!(text(content, top, width).starts_with(" ▸ conventional"));
@@ -85,13 +85,13 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
             // content.
             let rule = top + 4;
             assert!(
-                (content..width - 2).all(|x| dim(x, rule, "─")),
+                (content..width - 1).all(|x| dim(x, rule, "─")),
                 "{width}x{height}"
             );
             assert!(text(content, rule + 1, width).starts_with(" Taxonomy conventional "));
         } else {
             // The outline column takes half the content and the Inspector starts at the top.
-            let rule = content + (width - 2 - content) / 2;
+            let rule = content + (width - 1 - content) / 2;
             assert!((3..height - 3).all(|y| dim(rule, y, "│")));
             assert_eq!(
                 text(content, title, rule).trim(),
@@ -99,7 +99,7 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
             );
             assert!(text(rule + 1, title, width).starts_with(" Taxonomy conventional "));
         }
-        assert_eq!(buffer[(1, height - 2)].symbol(), " ");
+        assert_eq!(buffer[(0, height - 2)].symbol(), " ");
         assert!(!text(0, height - 2, width).contains("NAV"));
     }
     Ok(())

@@ -96,7 +96,7 @@ impl FooterState {
     }
 }
 
-/// Lays a page out inside a margin of two columns and one row: the header, dimmed while a
+/// Lays a page out inside a margin of one column and one row: the header, dimmed while a
 /// popup holds the keyboard, the body `render_body` draws, and the footer it returns, one
 /// blank row apart. Returns where each tab landed, which is where a click selects it.
 pub(crate) fn draw<const N: usize>(
@@ -112,7 +112,7 @@ pub(crate) fn draw<const N: usize>(
         Constraint::Length(1),
     ])
     .spacing(1)
-    .areas(frame.area().inner(Margin::new(2, 1)));
+    .areas(frame.area().inner(Margin::new(1, 1)));
     let tabs = render_header(frame, header, labels, active);
     if dim_header {
         frame.buffer_mut().set_style(header, MUTED);

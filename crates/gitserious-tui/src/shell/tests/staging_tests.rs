@@ -317,18 +317,18 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
     let page = rendered(&terminal);
     let rows: Vec<_> = page.lines().collect();
     assert_eq!(rows[3].trim(), "", "{page}");
-    assert!(rows[4].starts_with("    worktree "), "{page}");
+    assert!(rows[4].starts_with("   worktree "), "{page}");
     assert!(
-        rows[4].ends_with("branch main (no commits yet)    "),
+        rows[4].ends_with("branch main (no commits yet)   "),
         "{page}"
     );
-    assert_eq!(rows[5].trim(), "─".repeat(92), "{page}");
+    assert_eq!(rows[5].trim(), "─".repeat(94), "{page}");
     assert_eq!(rows[6].trim(), "Staged  1", "{page}");
     assert_eq!(
         footer(&terminal).trim_end(),
         format!(
-            "   STAGE  a stage tracked  ←/→ tree  r refresh  ctrl+g back{}{right}",
-            " ".repeat(8)
+            "  STAGE  a stage tracked  ←/→ tree  r refresh  ctrl+g back{}{right}",
+            " ".repeat(10)
         ),
         "q and / work here, so the one-row footer keeps them and drops the arrows first"
     );
@@ -341,7 +341,7 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
         let footer = footer(&terminal);
         assert!(
             footer.starts_with(&format!(
-                "   STAGE  {space}  a stage tracked  r refresh  ctrl+g back  "
+                "  STAGE  {space}  a stage tracked  r refresh  ctrl+g back  "
             )),
             "{footer:?}"
         );
@@ -350,11 +350,11 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
         let text = rendered(&terminal);
         let status_row = text.lines().nth(usize::from(status)).unwrap_or_default();
         assert!(
-            status_row.starts_with(&format!("    {path} "))
-                && status_row.ends_with(" ctrl+g back to message    "),
+            status_row.starts_with(&format!("   {path} "))
+                && status_row.ends_with(" ctrl+g back to message   "),
             "{text}"
         );
-        let cell = &terminal.backend().buffer()[(4, status)];
+        let cell = &terminal.backend().buffer()[(3, status)];
         assert_eq!(
             (cell.symbol(), cell.fg),
             (&path[..1], crate::ui::theme::theme().dim),

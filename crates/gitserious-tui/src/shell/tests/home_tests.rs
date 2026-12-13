@@ -39,7 +39,7 @@ fn home_names_the_directory_and_offers_only_the_step_its_state_allows()
                 .trim_end()
                 .ends_with("enter")
         );
-        assert!(footer(&terminal).starts_with("  enter initialize"));
+        assert!(footer(&terminal).starts_with(" enter initialize"));
 
         let workspace = HomeWorkspace::new(ProjectOverview::Uninitialized { root: fresh_root() });
         let (_, terminal) = home_screen(&workspace, width, height)?;
@@ -74,7 +74,7 @@ fn home_names_the_directory_and_offers_only_the_step_its_state_allows()
             (wordmark - 3).abs_diff((body_rows - block) / 2) <= 1,
             "the block is centered vertically in the body"
         );
-        assert!(footer(&terminal).starts_with("  enter initialize"));
+        assert!(footer(&terminal).starts_with(" enter initialize"));
 
         let workspace = HomeWorkspace::new(initialized(true));
         let (_, terminal) = home_screen(&workspace, width, height)?;
@@ -89,7 +89,7 @@ fn home_names_the_directory_and_offers_only_the_step_its_state_allows()
         assert!(rows[done + 3].contains("Commit it so the policy travels with the repo:"));
         assert!(rows[done + 4].contains("git add gitserious.toml"));
         assert_eq!(row_of(&text, " Go to Commit "), Some(done + 6));
-        assert!(footer(&terminal).starts_with("  enter commit"));
+        assert!(footer(&terminal).starts_with(" enter commit"));
 
         let workspace = HomeWorkspace::new(initialized(false));
         let (_, terminal) = home_screen(&workspace, width, height)?;
@@ -202,7 +202,7 @@ fn library_taxonomies_start_excluded_and_an_unreadable_library_is_named()
         .lines()
         .find(|row| row.contains("team-changes"))
         .ok_or("missing Library taxonomy")?;
-    assert!(row.starts_with("   ○ –  team-changes  custom"), "{row}");
+    assert!(row.starts_with("  ○ –  team-changes  custom"), "{row}");
     assert!(row.trim_end().ends_with("3 types"));
     for code in [KeyCode::Up, KeyCode::Char(' '), KeyCode::Down] {
         root.handle_event(key(code), of(&workspace));
@@ -325,7 +325,7 @@ fn home_draws_a_static_wordmark_and_tagline_in_bone() -> Result<(), Box<dyn std:
         );
         let footer = rows[usize::from(height) - 2];
         assert!(
-            footer.ends_with("tab nav bar  / commands  q quit  "),
+            footer.ends_with("tab nav bar  / commands  q quit "),
             "{footer}"
         );
 

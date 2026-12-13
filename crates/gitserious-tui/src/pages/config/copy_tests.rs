@@ -98,7 +98,7 @@ fn c_copies_a_property_to_the_chosen_types_and_each_copy_changes_apart() -> Test
     );
     let footer = rows.lines().rev().nth(1).unwrap_or_default();
     assert!(
-        footer.starts_with("  ↑/↓ move  space toggle  enter copy  esc cancel"),
+        footer.starts_with(" ↑/↓ move  space toggle  enter copy  esc cancel"),
         "{footer}"
     );
     press(&mut state, &workspace, &[KeyCode::Enter]);
