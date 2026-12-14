@@ -12,16 +12,20 @@ defaults:
 
 jobs:
   rust:
-    name: cargo test (${{ matrix.os }})
+    name: cargo test (${{ matrix.target || matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-24.04
-          - macos-15
-          - macos-15-intel
-          - windows-2025
-    runs-on: ${{ matrix.os }}
+        include:
+          - runner: ubuntu-24.04
+          - runner: macos-15
+          - runner: macos-15-intel
+          - runner: windows-2025
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
 
     steps:
@@ -33,12 +37,16 @@ jobs:
 
       - name: Set up Rust toolchain
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh
+          bash scripts/shared/setup-rust-toolchain.sh ${TARGET:+--target "$TARGET"}
 
       - name: Test Rust workspace
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
           bash scripts/ci/run-rust-quality.sh test

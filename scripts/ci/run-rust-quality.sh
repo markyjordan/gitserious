@@ -51,8 +51,8 @@ run_lint() {
 }
 
 run_test() {
-  "$CARGO" test --locked --workspace --all-targets --all-features
-  "$CARGO" test --locked --workspace --doc
+  "$CARGO" test --locked --workspace --all-targets --all-features ${TARGET:+--target "$TARGET"}
+  "$CARGO" test --locked --workspace --doc ${TARGET:+--target "$TARGET"}
 }
 
 run_release() {

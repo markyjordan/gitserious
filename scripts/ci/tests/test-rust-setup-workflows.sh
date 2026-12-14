@@ -14,6 +14,10 @@ expected = {
     'release.yml': 2, 'test.yml': 1,
 }
 command = 'bash scripts/shared/setup-rust-toolchain.sh'
+target_suffixes = {
+    'build-release-binaries.yml': ' --target "$TARGET"',
+    'test.yml': ' ${TARGET:+--target "$TARGET"}',
+}
 for name, count in expected.items():
     text = (workflows / name).read_text()
     steps = re.split(r'(?m)^      - ', text)[1:]
@@ -22,9 +26,8 @@ for name, count in expected.items():
     for step in setups:
         assert '        shell: bash' in step, (name, 'setup must use Bash')
         run = next(line.strip() for line in step.splitlines() if 'bash scripts/shared/setup-rust-toolchain.sh' in line)
-        suffix = ' --target "$TARGET"' if name == 'build-release-binaries.yml' else ''
-        assert run == command + suffix, (name, run)
-    if name == 'build-release-binaries.yml':
+        assert run == command + target_suffixes.get(name, ''), (name, run)
+    if name in target_suffixes:
         assert 'TARGET: ${{ matrix.target }}' in setups[0]
 for path in workflows.glob('*.yml'):
     assert not re.search(r'\b(?:ubuntu|macos|windows)-latest\b', path.read_text()), path
