@@ -65,7 +65,9 @@ fn each_reading_key_moves_by_a_line_a_screen_or_to_an_end() -> Result<(), Box<dy
     for (code, top) in [
         (KeyCode::Char('j'), "line 2"),
         (KeyCode::Down, "line 3"),
-        (KeyCode::Char('k'), "line 2"),
+        (KeyCode::Enter, "line 4"),
+        (KeyCode::Char('k'), "line 3"),
+        (KeyCode::Up, "line 2"),
         (KeyCode::Up, "line 1"),
         (KeyCode::Char(' '), "line 11"),
         (KeyCode::PageDown, "line 21"),
@@ -98,6 +100,7 @@ fn reading_stops_at_the_last_line_and_at_the_top() -> Result<(), Box<dyn std::er
     );
     for code in [
         KeyCode::Char('j'),
+        KeyCode::Enter,
         KeyCode::Char(' '),
         KeyCode::Char('G'),
         KeyCode::End,
@@ -117,7 +120,7 @@ fn keys_the_pager_does_not_read_leave_the_page_where_it_is()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut reading = Reading::new()?;
     reading.press(KeyCode::Char('j'))?;
-    for code in [KeyCode::Char('q'), KeyCode::Char('x'), KeyCode::Enter] {
+    for code in [KeyCode::Char('q'), KeyCode::Char('x'), KeyCode::Tab] {
         assert_eq!(reading.press(code)?, "line 2", "{code:?}");
     }
     Ok(())

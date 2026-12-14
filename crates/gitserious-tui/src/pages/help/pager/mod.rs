@@ -112,7 +112,7 @@ impl Pager {
                 return;
             }
             KeyCode::Up | KeyCode::Char('k') => self.scroll.saturating_sub(1),
-            KeyCode::Down | KeyCode::Char('j') => self.scroll.saturating_add(1),
+            KeyCode::Down | KeyCode::Char('j') | KeyCode::Enter => self.scroll.saturating_add(1),
             KeyCode::PageUp | KeyCode::Char('b') => self.scroll.saturating_sub(screen),
             KeyCode::PageDown | KeyCode::Char(' ') => self.scroll.saturating_add(screen),
             KeyCode::Home | KeyCode::Char('g') => 0,
