@@ -18,6 +18,7 @@ fixtures=(
   test-report-trusted-automation-status.sh
   test-require-job-results.sh
   test-run-quality.sh
+  test-run-rust-quality.sh
   test-trusted-automation-review.sh
   test-validate-ref-policy.sh
 )
