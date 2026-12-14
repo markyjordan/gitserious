@@ -196,8 +196,8 @@ impl Pager {
         self.selection.copy(&self.lines)
     }
 
-    /// The reading keys with `back`, the holder's way out, after the moves and before `/`, which
-    /// a crowded footer drops first. Typing a query offers only searching and cancelling.
+    /// The holder's `back` key first, then the reading keys and `/`, which a crowded footer drops
+    /// first. Typing a query offers only searching and cancelling.
     pub(crate) fn hints(&self, back: Hint) -> Vec<Hint> {
         if self.search.typing() {
             return vec![Hint::new("enter", "search"), Hint::new("esc", "cancel")];
@@ -206,6 +206,7 @@ impl Pager {
             return vec![Hint::new("enter", "continue")];
         }
         let mut hints = vec![
+            back,
             Hint::new("↑↓/jk", "scroll"),
             Hint::new("b/space", "screen"),
             Hint::new("g/G", "top/end"),
@@ -213,7 +214,7 @@ impl Pager {
         if matches!(self.search, Search::Open { .. }) {
             hints.extend([Hint::new("n/N", "match"), Hint::new("esc", "close")]);
         }
-        hints.extend([back, Hint::new("/", "search")]);
+        hints.push(Hint::new("/", "search"));
         hints
     }
 

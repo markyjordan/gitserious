@@ -62,7 +62,7 @@ fn every_page_and_its_editors_and_modals_fit_the_minimum_terminal()
     fits(
         "Help's search",
         &mut searching,
-        &["/line 2", "esc close  ← pages"],
+        &["/line 2", "← pages  ↑↓/jk scroll  n/N match  esc close"],
     )?;
     fits(
         "Help's palette",
