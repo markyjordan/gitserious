@@ -373,7 +373,8 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
     let (x, y) = position(&terminal, "2 Init").ok_or("missing Init")?;
     assert_eq!(buffer[(x, y)].fg, theme().dim);
     assert!(
-        footer(&terminal).starts_with(" ↑↓/jk scroll  b/space screen  g/G top/end  ← pages "),
+        footer(&terminal)
+            .starts_with(" ← pages  ↑↓/jk scroll  b/space screen  g/G top/end  / search "),
         "{}",
         footer(&terminal)
     );
@@ -416,7 +417,7 @@ fn help_reads_to_its_last_line_and_keeps_the_way_back_at_the_minimum_size()
     );
     let hints = footer(&terminal);
     assert!(
-        hints.contains("↑↓/jk scroll  b/space screen  ← pages"),
+        hints.contains("← pages  ↑↓/jk scroll  b/space screen"),
         "{hints}"
     );
     assert!(
@@ -560,7 +561,7 @@ fn dragging_across_the_page_selects_its_text_but_not_the_rail()
 
     assert_eq!(highlighted(&terminal), ["ne 1", "    line 2", "    line"]);
     assert!(
-        footer(&terminal).starts_with(" ↑↓/jk scroll "),
+        footer(&terminal).starts_with(" ← pages  ↑↓/jk scroll "),
         "pressing the page reads it: {}",
         footer(&terminal)
     );
@@ -795,7 +796,7 @@ fn a_search_highlights_every_match_and_n_and_shift_n_move_the_current_one_around
     assert!(rendered(&terminal).contains("/line 1  1 of 11"));
     let hints = footer(&terminal);
     assert!(
-        hints.contains(" n/N match  esc close  ← pages  / search "),
+        hints.contains("← pages  ↑↓/jk scroll  b/space screen  n/N match  esc close  / search "),
         "{hints}"
     );
     assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
@@ -914,7 +915,7 @@ fn slash_opens_the_palette_from_the_pages_and_a_search_while_reading()
     root.handle_event(key(KeyCode::Esc), of(&services));
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(root.section, Section::Help, "esc cancels the query");
-    assert!(footer(&terminal).starts_with(" ↑↓/jk scroll "));
+    assert!(footer(&terminal).starts_with(" ← pages  ↑↓/jk scroll "));
     Ok(())
 }
 
@@ -968,7 +969,7 @@ fn an_open_search_keeps_the_way_back_at_the_minimum_size() -> Result<(), Box<dyn
     terminal.draw(|frame| root.render(frame))?;
     let hints = footer(&terminal);
     assert!(
-        hints.contains("↑↓/jk scroll  n/N match  esc close  ← pages"),
+        hints.contains("← pages  ↑↓/jk scroll  n/N match  esc close"),
         "{hints}"
     );
     assert!(hints.ends_with("tab nav bar  q quit "), "{hints}");
@@ -1110,7 +1111,7 @@ fn searching_for_a_missing_pattern_waits_for_return_then_restores_the_prompt()
     root.handle_event(key(KeyCode::Enter), of(&services));
     terminal.draw(|frame| root.render(frame))?;
     assert_eq!(prompt_text(&terminal), ":");
-    assert!(footer(&terminal).starts_with(" ↑↓/jk scroll "));
+    assert!(footer(&terminal).starts_with(" ← pages  ↑↓/jk scroll "));
 
     search(&mut root, "still-missing");
     root.handle_event(key(KeyCode::Esc), of(&services));
