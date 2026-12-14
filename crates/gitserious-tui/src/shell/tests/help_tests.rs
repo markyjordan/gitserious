@@ -344,6 +344,8 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
     assert_eq!(press(KeyCode::Up)?, Some(0));
     assert_eq!(press(KeyCode::Up)?, Some(0), "the top stops scrolling");
     assert_eq!(press(KeyCode::Char('j'))?, Some(1));
+    assert_eq!(press(KeyCode::Enter)?, Some(2));
+    assert_eq!(press(KeyCode::Char('k'))?, Some(1));
     assert_eq!(press(KeyCode::Char('k'))?, Some(0));
     assert_eq!(press(KeyCode::Char(' '))?, Some(21));
     assert_eq!(press(KeyCode::Char('b'))?, Some(0));
@@ -353,6 +355,11 @@ fn reading_focus_scrolls_by_line_by_screen_and_to_either_end()
         press(KeyCode::Char('j'))?,
         Some(84),
         "the last line stops scrolling"
+    );
+    assert_eq!(
+        press(KeyCode::Enter)?,
+        Some(84),
+        "enter stops at the last line too"
     );
     assert_eq!(press(KeyCode::Char('g'))?, Some(0));
     assert_eq!(press(KeyCode::End)?, Some(84));
