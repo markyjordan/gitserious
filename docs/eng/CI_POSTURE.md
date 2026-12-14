@@ -56,7 +56,9 @@ validated with the shared guard and reports resolved Cargo/rustc versions.
 The runtime guard remains validation-only.
 
 All ten hosted Rust setup blocks call this entrypoint using Bash. Native
-release builds forward their matrix target explicitly. Downstream scripts
+release builds forward their matrix target explicitly. The musl test lanes
+forward theirs only when set, and `run-rust-quality.sh test` passes a
+non-empty `TARGET` to both `cargo test` runs. Downstream scripts
 retain their guards: setup-step shell exports do not persist between Actions
 steps. Workflow contract fixtures enforce shared setup and target forwarding.
 
@@ -155,7 +157,7 @@ more explicit `ci-fixtures` recipe exercises portable policy helpers.
 | `check-code.yml` | Reusable locked `cargo check` matrix on Linux, macOS, and Windows | Component of `ci-pass` |
 | `check-fmt.yml` | Reusable Rust formatting check on Ubuntu | Component of `ci-pass` |
 | `check-lint.yml` | Reusable Clippy check with warnings denied | Component of `ci-pass` |
-| `test.yml` | Reusable locked tests and doctests on Linux, Apple silicon and Intel macOS, and Windows | Component of `ci-pass` |
+| `test.yml` | Reusable locked tests and doctests on glibc Linux, static musl Linux for x86_64 and aarch64, Apple silicon and Intel macOS, and Windows | Component of `ci-pass` |
 | `automation-quality.yml` | Reusable workflow syntax, shell, policy-fixture, status-fixture, CI-fixture, and zizmor analysis | `automation-quality / automation-quality` |
 | `dependency-security.yml` | Called for pull requests; also runs on relevant protected pushes, daily schedule, and manual dispatch | `dependency-security / dependency-security` |
 | `trusted-automation-review.yml` | Default-owned PR/comment events, review wakeups, and scheduled reconciliation | Exact-head commit status `trusted-automation-review` |
