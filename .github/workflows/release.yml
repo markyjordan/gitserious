@@ -114,7 +114,7 @@ jobs:
           bash scripts/release/check-release.sh
 
   native-binaries:
-    name: native-four
+    name: native-binaries
     needs:
       - validate
       - release-check

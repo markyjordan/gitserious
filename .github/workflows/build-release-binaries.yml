@@ -72,8 +72,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  native-four:
-    name: native-four
+  native-binaries:
+    name: native-binaries
     if: always()
     needs:
       - build
@@ -90,4 +90,4 @@ jobs:
             echo "Native release binaries did not all pass: ${BUILD_RESULT}." >&2
             exit 1
           fi
-          echo "All four native release binaries passed."
+          echo "All native release binaries passed."
