@@ -255,6 +255,15 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual([m.number for m in snapshot.scopes[0].members], [1, 2])
         self.assertEqual(snapshot.scopes[0].members[0].paths, ("Cargo.lock", "README.md"))
 
+    def test_pull_stack_field_does_not_decide_membership(self):
+        data = self.data()
+        data["pulls/1"]["stack"] = None
+        data["pulls/2"]["stack"] = {"number": 7}
+        scopes = Discovery(data).snapshot().scopes
+        self.assertEqual(len(scopes), 1)
+        self.assertIsInstance(scopes[0], M.NativeStack)
+        self.assertEqual((scopes[0].number, [m.number for m in scopes[0].members]), (9, [1, 2]))
+
     def test_irrelevant_comments_and_stack_reviews_do_not_change_snapshot(self):
         data = self.data()
         before = Discovery(data).snapshot()
