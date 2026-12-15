@@ -152,6 +152,10 @@ RELEASE_TAG=v0.1.0-rc1 RELEASE_MODE=publish \
 grep -Fx 'source_archive=gitserious-0.1.0-rc1-source.tar.gz' "$output_file" >/dev/null
 grep -Fx 'linux_x86_64_gnu_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz' \
   "$output_file" >/dev/null
+grep -Fx 'linux_x86_64_musl_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz' \
+  "$output_file" >/dev/null
+grep -Fx 'linux_aarch64_musl_archive=gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz' \
+  "$output_file" >/dev/null
 grep -Fx 'macos_x86_64_archive=gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz' \
   "$output_file" >/dev/null
 grep -Fx 'macos_aarch64_archive=gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz' \

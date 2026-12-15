@@ -39,6 +39,10 @@ if grep -F 'x86_64-apple-darwin' "$formula" >/dev/null; then
   echo "Rendered Homebrew formula exposed the Intel macOS asset." >&2
   exit 1
 fi
+if grep -F 'linux-musl' "$formula" >/dev/null; then
+  echo "Rendered Homebrew formula exposed a musl Linux asset." >&2
+  exit 1
+fi
 
 python3 - "$manifest" <<'PY'
 import json

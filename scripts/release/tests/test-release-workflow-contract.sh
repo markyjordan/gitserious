@@ -50,6 +50,8 @@ tag_triggers="$(sed -n '/^  push:/,/^  workflow_dispatch:/p' "$release_workflow"
 
 for target in \
   x86_64-unknown-linux-gnu \
+  x86_64-unknown-linux-musl \
+  aarch64-unknown-linux-musl \
   x86_64-apple-darwin \
   aarch64-apple-darwin \
   x86_64-pc-windows-msvc; do
@@ -136,6 +138,8 @@ installer_attestations="$(grep -Fc 'target/release-artifacts/install.sh' "$relea
 }
 for archive_output in \
   linux_x86_64_gnu_archive \
+  linux_x86_64_musl_archive \
+  linux_aarch64_musl_archive \
   macos_x86_64_archive \
   macos_aarch64_archive \
   windows_x86_64_archive; do
