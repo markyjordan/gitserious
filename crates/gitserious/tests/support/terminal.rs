@@ -74,10 +74,7 @@ impl Session {
         cmd.env("TERM", "xterm-256color");
         cmd.env_remove("NO_COLOR");
         let pair = native_pty_system().openpty(size(40, 120))?;
-        let initial_modes = format!(
-            "{:?}",
-            pair.master.get_termios().ok_or("PTY termios unavailable")?
-        );
+        let initial_modes = modes(pair.master.as_ref()).ok_or("PTY termios unavailable")?;
         let mut reader = pair.master.try_clone_reader()?;
         let writer = pair.master.take_writer()?;
         let mut child = pair.slave.spawn_command(cmd)?;
@@ -125,9 +122,7 @@ impl Session {
     }
 
     pub fn modes_restored(&self) -> bool {
-        self.master
-            .get_termios()
-            .is_some_and(|modes| format!("{modes:?}") == self.initial_modes)
+        modes(self.master.as_ref()).is_some_and(|modes| modes == self.initial_modes)
     }
 
     pub fn transcript(&self) -> &[u8] {
@@ -247,6 +242,22 @@ impl Drop for Session {
         }
         self.join_threads();
     }
+}
+
+// Only the mode flags: musl's tcgetattr leaves the control characters past the
+// kernel's 19 and both speed fields uninitialized, so a whole-struct comparison
+// differs between two reads of an unchanged terminal.
+fn modes(master: &(dyn MasterPty + Send)) -> Option<String> {
+    let modes = master.get_termios()?;
+    Some(format!(
+        "{:?}",
+        (
+            modes.input_flags,
+            modes.output_flags,
+            modes.control_flags,
+            modes.local_flags,
+        )
+    ))
 }
 
 fn size(rows: u16, cols: u16) -> PtySize {
