@@ -37,6 +37,8 @@ cat >"$artifact_dir/release-manifest.json" <<'JSON'
   "rust_toolchain": "1.96.0",
   "targets": [
     {"target": "x86_64-unknown-linux-gnu"},
+    {"target": "x86_64-unknown-linux-musl"},
+    {"target": "aarch64-unknown-linux-musl"},
     {"target": "x86_64-apple-darwin"},
     {"target": "aarch64-apple-darwin"},
     {"target": "x86_64-pc-windows-msvc"}
@@ -61,6 +63,7 @@ for expected in \
   '| Release branch | `release/0.1` |' \
   '| Release-branch head | `0123456789abcdef0123456789abcdef01234567` |' \
   '| Tag commit | `0123456789abcdef0123456789abcdef01234567` |' \
+  '`aarch64-unknown-linux-musl`' \
   '`x86_64-pc-windows-msvc`' \
   '1. `gitserious-app` `0.1.0`' \
   '2. `gitserious` `0.1.0`'; do

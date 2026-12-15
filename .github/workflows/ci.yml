@@ -116,7 +116,7 @@ jobs:
           bash scripts/ci/run-rust-quality.sh release
 
   native-binaries:
-    name: native-four
+    name: native-binaries
     if: >-
       github.base_ref == 'main' ||
       startsWith(github.base_ref, 'release/') ||

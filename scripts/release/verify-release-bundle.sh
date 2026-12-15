@@ -169,6 +169,14 @@ target_contract = [
         f"gitserious-{artifact_version}-x86_64-unknown-linux-gnu.tar.gz",
     ),
     (
+        "x86_64-unknown-linux-musl",
+        f"gitserious-{artifact_version}-x86_64-unknown-linux-musl.tar.gz",
+    ),
+    (
+        "aarch64-unknown-linux-musl",
+        f"gitserious-{artifact_version}-aarch64-unknown-linux-musl.tar.gz",
+    ),
+    (
         "x86_64-apple-darwin",
         f"gitserious-{artifact_version}-x86_64-apple-darwin.tar.gz",
     ),
@@ -242,7 +250,7 @@ for filename, recorded_digest in checksum_records.items():
 
 manifest_targets = manifest["targets"]
 if not isinstance(manifest_targets, list) or len(manifest_targets) != len(target_contract):
-    fail("release-manifest.json must contain exactly four targets")
+    fail(f"release-manifest.json must contain exactly {len(target_contract)} targets")
 
 for position, (target, filename) in enumerate(target_contract):
     record = manifest_targets[position]
@@ -317,7 +325,9 @@ if github_output is not None:
     with github_output.open("a", encoding="utf-8") as handle:
         for output_name, (_, filename) in zip(
             (
-                "linux_x86_64_archive",
+                "linux_x86_64_gnu_archive",
+                "linux_x86_64_musl_archive",
+                "linux_aarch64_musl_archive",
                 "macos_x86_64_archive",
                 "macos_aarch64_archive",
                 "windows_x86_64_archive",

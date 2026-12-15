@@ -100,12 +100,16 @@ The same `release/0.1` branch serves the complete `0.1.x` maintenance line.
 ```mermaid
 flowchart LR
   Ref["selected main, release/X.Y, or existing tag ref"] --> Ready["release request + readiness checks"]
-  Ready --> Matrix["reusable native-four matrix"]
-  Matrix --> Linux["Linux x64 .tar.gz"]
+  Ready --> Matrix["reusable native-binaries matrix"]
+  Matrix --> Linux["Linux x64 glibc .tar.gz"]
+  Matrix --> LinuxMusl["Linux x64 static musl .tar.gz"]
+  Matrix --> LinuxArm["Linux arm64 static musl .tar.gz"]
   Matrix --> MacIntel["macOS Intel .tar.gz"]
   Matrix --> MacArm["macOS Apple Silicon .tar.gz"]
   Matrix --> Windows["Windows x64 .zip"]
   Linux --> Smoke["execute each native binary"]
+  LinuxMusl --> Smoke
+  LinuxArm --> Smoke
   MacIntel --> Smoke
   MacArm --> Smoke
   Windows --> Smoke
@@ -138,6 +142,8 @@ The native contract is:
 | Runner | Rust target | GitHub asset |
 | --- | --- | --- |
 | `ubuntu-24.04` | `x86_64-unknown-linux-gnu` | `gitserious-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` |
+| `ubuntu-24.04` | `x86_64-unknown-linux-musl` | `gitserious-X.Y.Z-x86_64-unknown-linux-musl.tar.gz` |
+| `ubuntu-24.04-arm` | `aarch64-unknown-linux-musl` | `gitserious-X.Y.Z-aarch64-unknown-linux-musl.tar.gz` |
 | `macos-15-intel` | `x86_64-apple-darwin` | `gitserious-X.Y.Z-x86_64-apple-darwin.tar.gz` |
 | `macos-15` | `aarch64-apple-darwin` | `gitserious-X.Y.Z-aarch64-apple-darwin.tar.gz` |
 | `windows-2025` | `x86_64-pc-windows-msvc` | `gitserious-X.Y.Z-x86_64-pc-windows-msvc.zip` |
@@ -147,6 +153,10 @@ Candidate assets include the prerelease suffix, for example
 the workspace version so their public bundle names rehearse the prospective
 stable contract. The reusable native builder keeps versionless intermediate
 names; final assembly assigns the versioned GitHub asset names.
+
+The musl binaries are statically linked, so each runs on any Linux of its
+architecture, whatever its libc. The aarch64 build runs on an Arm runner
+because the builder executes each binary it builds.
 
 The leading `v` belongs to the Git tag, not the asset filename. Keep the target
 triple and real archive extension: `gitserious-v0.1.0-tar.gz` is rejected as a
@@ -176,14 +186,14 @@ summary before approving either protected publication environment.
 
 The assembled bundle is verified before it becomes an Actions artifact and
 again after the protected publication job downloads it. Verification requires
-the exact fifteen-file bundle, canonical four-target order and archive
+the exact nineteen-file bundle, canonical target order and archive
 layouts, individual and aggregate digests, tag/mode/commit alignment, source
 archive prefix, changelog heading, manifest schema, and an `install.sh` that is
 byte-identical to `scripts/release/install.sh` at the release commit. The RC and stable
 publishers repeat that verification and reject an existing GitHub Release before
 using one `gh release create <tag> <all-assets>` operation. There is no
-upload/update/`--clobber` recovery path. GitHub provenance names the four native
-archives explicitly and also covers the source archive, installer, aggregate
+upload/update/`--clobber` recovery path. GitHub provenance names every native
+archive explicitly and also covers the source archive, installer, aggregate
 checksum index, and manifest.
 
 Stable crate publication follows the dependency order that
@@ -289,8 +299,8 @@ checks pass.
 
 The updater maps Apple Silicon and Intel Linux to their published archives.
 Homebrew has moved Intel macOS to an unsupported tier, so the formula requires
-arm64 on macOS. Intel macOS and Windows remain direct-download platforms. It is
-idempotent:
+arm64 on macOS. Intel macOS and Windows remain direct-download platforms, and
+the formula serves neither static musl Linux archive. It is idempotent:
 
 - tap `main` with the exact version and digests is already complete;
 - an open `automation/gitserious-vX.Y.Z` PR is reused and updated;
@@ -343,7 +353,7 @@ published gitserious release.
    `release/X.Y` branch.
 2. Dispatch with `tag=dry-run` and `release-mode=dry-run`.
 3. Download the `dry-run-<run-id>-artifacts` Actions artifact.
-4. Confirm the manifest commit/ref, all four archives, checksums, archive
+4. Confirm the manifest commit/ref, every native archive, checksums, archive
    layouts, and native job results. Confirm no tag, GitHub Release, crates.io
    package, or tap branch was created.
 
@@ -425,8 +435,8 @@ For a source, binary, or crate defect in `vX.Y.Z`:
    compatible correction.
 2. Bump the workspace and workspace-dependency versions to `X.Y.(Z+1)`, update
    `Cargo.lock`, and add a curated patch changelog section.
-3. Merge through a regular release-fix PR after release readiness and all four
-   native jobs pass.
+3. Merge through a regular release-fix PR after release readiness and every
+   native job passes.
 4. Forward-port the correction through a focused topic PR into `dev`, then the
    normal `dev` to `main` promotion.
 5. Choose whether the patch warrants `vX.Y.(Z+1)-rc1`. The candidate is optional;
@@ -597,7 +607,7 @@ workflows allow GitHub-owned Actions plus the explicitly selected
 
 | Surface | Verified current state | Remaining gate |
 | --- | --- | --- |
-| Source branch protection | Active rulesets protect `dev`, `main`, and `release/*`. Promotion CI runs all four native builders; `main` and `release/*` also require release readiness. | None for branch promotion. |
+| Source branch protection | Active rulesets protect `dev`, `main`, and `release/*`. Promotion CI runs every native builder; `main` and `release/*` also require release readiness. | None for branch promotion. |
 | Source release controls | Four reviewed environments have exact branch/tag policies. `release-candidate` accepts only `v0.1.0-rc*`; the active `release-tags` ruleset permits `v*` creation and rejects updates and deletions. The repository immutable-Releases endpoint reports `enabled: true`. | Preserve these controls through the first candidate or direct stable publication. |
 | Actions trust | Source and tap Actions are constrained to full commit SHA references and selected GitHub, zizmor, and Homebrew action owners. Workflow permissions default to read-only. | Review and deliberately admit any new third-party Action before use. |
 | Release rehearsal | [Run 31073157623](https://github.com/markyjordan/gitserious/actions/runs/31073157623) succeeded from promoted `main` commit `e76b7eb0201811d4570001c2adbd2ca422945a10`: request validation, release readiness, all four native builds and executions, aggregate `native-four`, versioned bundle assembly, exact-layout verification, and local Intel-macOS execution passed. Every publication job skipped. The run produced only Actions artifacts, and all individual and aggregate checksums verified. | No immediate release action. Repeat from `release/0.1` only after the v0.1 product scope is ready for stabilization and that branch is intentionally cut. |
@@ -627,7 +637,7 @@ individual and aggregate checksums, provenance, notes, prerelease status, and
 absence of crates.io/Homebrew mutation. A failed candidate may be superseded by
 the next unused RC tag after its correction; RC publication remains optional.
 
-For `v0.1.0`, verify the five crate identities, four direct binaries, checksum
+For `v0.1.0`, verify the five crate identities, six direct binaries, checksum
 files, manifest, source archive, installer, attestations, immutable
 tag/Release, and exactly one tap PR. Run the `releases/latest` curl installer
 on Apple Silicon, Intel macOS, and Linux x64. After the tap PR's manual merge,
