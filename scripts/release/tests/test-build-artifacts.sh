@@ -45,6 +45,8 @@ git -C "$repo" commit -qm "fixture source"
 
 targets=(
   x86_64-unknown-linux-gnu.tar.gz
+  x86_64-unknown-linux-musl.tar.gz
+  aarch64-unknown-linux-musl.tar.gz
   x86_64-apple-darwin.tar.gz
   aarch64-apple-darwin.tar.gz
   x86_64-pc-windows-msvc.zip
@@ -84,7 +86,7 @@ cmp -s "$artifact_dir/install.sh" "$script_dir/install.sh" || {
 [[ "$(jq -r '.release_tag' "$artifact_dir/release-manifest.json")" == dry-run ]] || exit 1
 [[ "$(jq -r '.workspace_version' "$artifact_dir/release-manifest.json")" == 0.1.0 ]] || exit 1
 [[ "$(jq -r '.rust_toolchain' "$artifact_dir/release-manifest.json")" == 1.96.0 ]] || exit 1
-[[ "$(jq -r '.targets | length' "$artifact_dir/release-manifest.json")" == 4 ]] || exit 1
+[[ "$(jq -r '.targets | length' "$artifact_dir/release-manifest.json")" == 6 ]] || exit 1
 [[ "$(jq -r '.source_commit' "$artifact_dir/release-manifest.json")" == "$(git -C "$repo" rev-parse HEAD)" ]] || exit 1
 (
   cd "$artifact_dir"

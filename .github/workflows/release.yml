@@ -236,7 +236,9 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: |
-            target/release-artifacts/${{ steps.verify-release-candidate.outputs.linux_x86_64_archive }}
+            target/release-artifacts/${{ steps.verify-release-candidate.outputs.linux_x86_64_gnu_archive }}
+            target/release-artifacts/${{ steps.verify-release-candidate.outputs.linux_x86_64_musl_archive }}
+            target/release-artifacts/${{ steps.verify-release-candidate.outputs.linux_aarch64_musl_archive }}
             target/release-artifacts/${{ steps.verify-release-candidate.outputs.macos_x86_64_archive }}
             target/release-artifacts/${{ steps.verify-release-candidate.outputs.macos_aarch64_archive }}
             target/release-artifacts/${{ steps.verify-release-candidate.outputs.windows_x86_64_archive }}
@@ -309,7 +311,9 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: |
-            target/release-artifacts/${{ steps.verify-stable.outputs.linux_x86_64_archive }}
+            target/release-artifacts/${{ steps.verify-stable.outputs.linux_x86_64_gnu_archive }}
+            target/release-artifacts/${{ steps.verify-stable.outputs.linux_x86_64_musl_archive }}
+            target/release-artifacts/${{ steps.verify-stable.outputs.linux_aarch64_musl_archive }}
             target/release-artifacts/${{ steps.verify-stable.outputs.macos_x86_64_archive }}
             target/release-artifacts/${{ steps.verify-stable.outputs.macos_aarch64_archive }}
             target/release-artifacts/${{ steps.verify-stable.outputs.windows_x86_64_archive }}

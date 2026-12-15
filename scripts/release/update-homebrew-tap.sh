@@ -70,8 +70,8 @@ if not re.fullmatch(r"[0-9a-f]{40}", manifest.get("source_commit", "")):
     raise SystemExit("release manifest source commit is invalid")
 
 entries = manifest.get("targets", [])
-if len(entries) != 4:
-    raise SystemExit("release manifest must contain exactly four targets")
+if len(entries) != 6:
+    raise SystemExit("release manifest must contain exactly six targets")
 for entry in entries:
     path = asset_dir / entry["filename"]
     if not path.is_file():

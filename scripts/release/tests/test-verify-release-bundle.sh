@@ -43,6 +43,8 @@ def add_tar_file(archive, name, content, mode=0o644):
 
 targets = [
     ("x86_64-unknown-linux-gnu", "gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz"),
+    ("x86_64-unknown-linux-musl", "gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz"),
+    ("aarch64-unknown-linux-musl", "gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz"),
     ("x86_64-apple-darwin", "gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz"),
     ("aarch64-apple-darwin", "gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz"),
     ("x86_64-pc-windows-msvc", "gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip"),
@@ -148,7 +150,7 @@ RELEASE_TAG=v0.1.0-rc1 RELEASE_MODE=publish \
   RELEASE_SOURCE_COMMIT="$source_commit" ARTIFACT_DIR="$artifact_dir" \
   GITHUB_OUTPUT="$output_file" bash "$verifier" >/dev/null
 grep -Fx 'source_archive=gitserious-0.1.0-rc1-source.tar.gz' "$output_file" >/dev/null
-grep -Fx 'linux_x86_64_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz' \
+grep -Fx 'linux_x86_64_gnu_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz' \
   "$output_file" >/dev/null
 grep -Fx 'macos_x86_64_archive=gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz' \
   "$output_file" >/dev/null

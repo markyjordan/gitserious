@@ -135,7 +135,7 @@ installer_attestations="$(grep -Fc 'target/release-artifacts/install.sh' "$relea
   exit 1
 }
 for archive_output in \
-  linux_x86_64_archive \
+  linux_x86_64_gnu_archive \
   macos_x86_64_archive \
   macos_aarch64_archive \
   windows_x86_64_archive; do
