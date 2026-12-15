@@ -235,12 +235,15 @@ class DiscoveryTests(unittest.TestCase):
     def data(self):
         data = {"pulls?state=open&per_page=100": [{"number": 1}, {"number": 2}],
                 "collaborators?affiliation=all&per_page=100": [],
-                "stacks/9": {"number": 9, "open": True, "base": {"ref": "dev"},
-                             "pull_requests": [{"number": 1, "state": "open"}, {"number": 2, "state": "open"}]}}
+                "stacks?per_page=100": [
+                    {"number": 8, "open": False, "base": {"ref": "dev"},
+                     "pull_requests": [{"number": 1, "state": "open"}]},
+                    {"number": 9, "open": True, "base": {"ref": "dev"},
+                     "pull_requests": [{"number": 1, "state": "open"}, {"number": 2, "state": "open"}]}]}
         for n in [1, 2]:
             data[f"pulls/{n}"] = {"number": n, "head": {"sha": f"{n:040x}", "ref": f"branch-{n}"},
                                   "state": "open", "user": {"login": "owner"},
-                                  "base": {"ref": "dev" if n == 1 else "branch-1"}, "stack": {"number": 9},
+                                  "base": {"ref": "dev" if n == 1 else "branch-1"},
                                   "changed_files": 1}
             data[f"pulls/{n}/files?per_page=100"] = [{"filename": "README.md", "previous_filename": "Cargo.lock"}]
             data[f"pulls/{n}/reviews?per_page=100"] = []
@@ -251,6 +254,15 @@ class DiscoveryTests(unittest.TestCase):
         snapshot = Discovery(self.data()).snapshot()
         self.assertEqual([m.number for m in snapshot.scopes[0].members], [1, 2])
         self.assertEqual(snapshot.scopes[0].members[0].paths, ("Cargo.lock", "README.md"))
+
+    def test_pull_stack_field_does_not_decide_membership(self):
+        data = self.data()
+        data["pulls/1"]["stack"] = None
+        data["pulls/2"]["stack"] = {"number": 7}
+        scopes = Discovery(data).snapshot().scopes
+        self.assertEqual(len(scopes), 1)
+        self.assertIsInstance(scopes[0], M.NativeStack)
+        self.assertEqual((scopes[0].number, [m.number for m in scopes[0].members]), (9, [1, 2]))
 
     def test_irrelevant_comments_and_stack_reviews_do_not_change_snapshot(self):
         data = self.data()
@@ -265,19 +277,21 @@ class DiscoveryTests(unittest.TestCase):
         data = self.data()
         data["pulls?state=open&per_page=100"] = [{"number": 2}]
         data["pulls/2"]["base"]["ref"] = "dev"
-        data["stacks/9"]["pull_requests"][0]["state"] = "closed"
+        data["stacks?per_page=100"][1]["pull_requests"][0]["state"] = "closed"
         scope = Discovery(data).snapshot().scopes[0]
         self.assertEqual([m.number for m in scope.members], [2])
 
     def test_missing_stack_never_falls_back_to_standalone(self):
         data = self.data()
-        data["stacks/9"] = M.ReviewError("API unavailable")
+        data["stacks?per_page=100"] = M.ReviewError("API unavailable")
         with self.assertRaises(M.ReviewError):
             Discovery(data).snapshot()
 
     def test_incomplete_files_membership_and_nonlinear_metadata_fail(self):
         for mutate in [lambda d: d["pulls/1"].update(changed_files=2),
-                       lambda d: d["stacks/9"].update(pull_requests=[]),
+                       lambda d: d["stacks?per_page=100"][1]["pull_requests"].append({"number": 3, "state": "open"}),
+                       lambda d: d["stacks?per_page=100"].append({"number": 10, "open": True, "base": {"ref": "dev"},
+                                                                 "pull_requests": [{"number": 2, "state": "open"}]}),
                        lambda d: d["pulls/2"]["base"].update(ref="other")]:
             data = self.data()
             mutate(data)
@@ -286,8 +300,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_standalone_and_unsupported_targets(self):
         data = self.data()
-        for n in [1, 2]:
-            data[f"pulls/{n}"]["stack"] = None
+        data["stacks?per_page=100"] = []
         data["pulls/2"]["base"]["ref"] = "feature"
         scopes = Discovery(data).snapshot().scopes
         self.assertEqual(len(scopes), 1)
