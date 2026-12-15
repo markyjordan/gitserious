@@ -479,7 +479,8 @@ publication failure.
 
 ## Script Installation
 
-On Linux x64 and macOS, one command installs the latest stable release:
+On macOS and on x64 or arm64 Linux, one command installs the latest stable
+release:
 
 ```sh
 curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | bash
@@ -488,10 +489,12 @@ curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/in
 `releases/latest` resolves to the newest stable GitHub Release, so the script
 comes from the same immutable release as the binary it installs. The script
 selects the archive for the platform, with Apple Silicon detected under
-Rosetta. It installs only after the archive matches its sibling `.sha256`.
-It installs into `~/.local/bin` and adds that directory to `PATH` once, in the
-startup file of the user's shell. Windows, musl Linux, and other architectures
-stop with a pointer to the release page.
+Rosetta. On x64 Linux it picks the glibc build, or the static musl build when
+`ldd` reports musl libc. On arm64 Linux it always picks the static musl build,
+which runs on glibc too. It installs only after the archive matches its
+sibling `.sha256`. It installs into `~/.local/bin` and adds that directory to
+`PATH` once, in the startup file of the user's shell. Windows and other
+architectures stop with a pointer to the release page.
 
 | Variable | Effect |
 | --- | --- |
@@ -536,8 +539,9 @@ tar -xzf "$asset"
 ./gitserious
 ```
 
-Choose `x86_64-apple-darwin` on Intel macOS or
-`x86_64-unknown-linux-gnu` on Intel Linux. Windows x64 users download the
+Choose `x86_64-apple-darwin` on Intel macOS, `x86_64-unknown-linux-gnu` on Intel
+Linux with glibc, `x86_64-unknown-linux-musl` on Intel Linux with musl libc, or
+`aarch64-unknown-linux-musl` on arm64 Linux. Windows x64 users download the
 `.zip`, compare `Get-FileHash -Algorithm SHA256` with its sibling checksum, run
 `gh attestation verify`, and expand the archive before executing
 `gitserious.exe`.
@@ -638,11 +642,11 @@ absence of crates.io/Homebrew mutation. A failed candidate may be superseded by
 the next unused RC tag after its correction; RC publication remains optional.
 
 For `v0.1.0`, verify the five crate identities, six direct binaries, checksum
-files, manifest, source archive, installer, attestations, immutable
-tag/Release, and exactly one tap PR. Run the `releases/latest` curl installer
-on Apple Silicon, Intel macOS, and Linux x64. After the tap PR's manual merge,
-test both a clean `brew install markyjordan/tap/gitserious` and the ordinary
-upgrade path.
+files, manifest, source archive, installer, attestations, immutable tag/Release,
+and exactly one tap PR. Run the `releases/latest` curl installer on Apple
+Silicon, Intel macOS, glibc and musl Linux x64, and arm64 Linux. After the tap
+PR's manual merge, test both a clean `brew install markyjordan/tap/gitserious`
+and the ordinary upgrade path.
 
 ## References
 

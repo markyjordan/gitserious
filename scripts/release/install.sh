@@ -110,12 +110,18 @@ detect_platform() {
       ;;
     Linux)
       case "$arch" in
-        x86_64 | amd64) target=x86_64-unknown-linux-gnu platform=linux_amd64 ;;
+        x86_64 | amd64)
+          if ldd --version 2>&1 | grep -qi musl; then
+            target=x86_64-unknown-linux-musl platform=linux_amd64_musl
+          else
+            target=x86_64-unknown-linux-gnu platform=linux_amd64
+          fi
+          ;;
+        # The static musl binary runs on glibc as well, so arm64 needs no libc
+        # check.
+        aarch64 | arm64) target=aarch64-unknown-linux-musl platform=linux_arm64 ;;
         *) unsupported "Linux on ${arch}" ;;
       esac
-      if ldd --version 2>&1 | grep -qi musl; then
-        unsupported "Linux with musl libc"
-      fi
       ;;
     MINGW* | MSYS* | CYGWIN* | Windows_NT) unsupported "Windows" ;;
     *) unsupported "$os" ;;

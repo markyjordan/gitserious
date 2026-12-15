@@ -67,7 +67,8 @@ sha256_of() {
 
 publish_fixture_release() {
   local tag="$1" target staging asset
-  for target in x86_64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin; do
+  for target in x86_64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-musl \
+    x86_64-apple-darwin aarch64-apple-darwin; do
     staging="$fixture_dir/staging/${tag}/${target}"
     asset="gitserious-${tag#v}-${target}.tar.gz"
     mkdir -p "$staging" "$releases/$tag"
@@ -169,6 +170,14 @@ if grep -q $'[\r\033]' "$output"; then
   exit 1
 fi
 
+expect_pass linux-musl "FAKE_LDD=musl libc (x86_64)"
+expect_output "✓ Platform detected: linux_amd64_musl"
+expect_installed "gitserious 0.2.0 x86_64-unknown-linux-musl"
+
+expect_pass linux-arm64 FAKE_UNAME_M=aarch64
+expect_output "✓ Platform detected: linux_arm64"
+expect_installed "gitserious 0.2.0 aarch64-unknown-linux-musl"
+
 expect_pass darwin-arm64 FAKE_UNAME_S=Darwin FAKE_UNAME_M=arm64
 expect_output "✓ Platform detected: darwin_arm64"
 expect_installed "gitserious 0.2.0 aarch64-apple-darwin"
@@ -183,8 +192,7 @@ expect_installed "gitserious 0.2.0 aarch64-apple-darwin"
 
 for unsupported in \
   "windows FAKE_UNAME_S=MINGW64_NT-10.0 FAKE_UNAME_M=x86_64" \
-  "linux-arm64 FAKE_UNAME_M=aarch64" \
-  "linux-musl FAKE_LDD=musl-libc-1.2.5" \
+  "linux-riscv64 FAKE_UNAME_M=riscv64" \
   "freebsd FAKE_UNAME_S=FreeBSD"; do
   read -r -a fixture_case <<<"$unsupported"
   expect_fail "${fixture_case[@]}"
