@@ -162,7 +162,7 @@ more explicit `ci-fixtures` recipe exercises portable policy helpers.
 | `dependency-security.yml` | Called for pull requests; also runs on relevant protected pushes, daily schedule, and manual dispatch | `dependency-security / dependency-security` |
 | `trusted-automation-review.yml` | Default-owned PR/comment events, review wakeups, and scheduled reconciliation | Exact-head commit status `trusted-automation-review` |
 | `release-readiness.yml` | Promotion readiness and manual release rehearsal; verifies a selected real tag before checkout | `release-readiness / release-readiness` where required |
-| `build-release-binaries.yml` | Reusable four-native-target build, execution, and archive matrix | `native-four`, consumed by `ci-pass` or release orchestration |
+| `build-release-binaries.yml` | Reusable native build, execution, and archive matrix for glibc Linux, static musl Linux for x86_64 and aarch64, Intel and Apple silicon macOS, and Windows | `native-binaries`, consumed by `ci-pass` or release orchestration |
 | `prepare-release.yml` | Protected manual creation of `release/X.Y` from validated `main` | `release-branch-management` deployment approval and run log |
 | `release.yml` | Tag-push dry run or manual RC/stable publication | Request validation, signed-tag verification, release checks, protected deployment records |
 | `update-homebrew-tap.yml` | Stable source-release handoff to a tap PR, including manual retry | `homebrew-tap-release` deployment record; tap owns its own `formula-ci` |
@@ -498,10 +498,10 @@ live write access, signed head, and peer-approval behavior have all passed.
 ## Release Handoff
 
 CI proves that a source state is eligible for promotion. Release automation
-then adds signed-tag identity, four-platform native execution, exact bundle
-verification, protected deployment approval, SHA-256 indexes, manifest binding,
-artifact attestations, immutable GitHub publication, crates.io publication, and
-the downstream Homebrew PR boundary.
+then adds signed-tag identity, native execution on every release target, exact
+bundle verification, protected deployment approval, SHA-256 indexes, manifest
+binding, artifact attestations, immutable GitHub publication, crates.io
+publication, and the downstream Homebrew PR boundary.
 
 [`RELEASE_POSTURE.md`](RELEASE_POSTURE.md) owns the detailed operator procedure,
 release-line model, artifact contract, environment approval sequence, and
@@ -517,7 +517,7 @@ Start with the failed stable context, then inspect its component jobs:
 
 | Failed context | First questions |
 | --- | --- |
-| `ci-pass` | Did ref topology fail? Which OS failed check/test? Were promotion-only package inspection or all four native builds required? |
+| `ci-pass` | Did ref topology fail? Which OS failed check/test? Were promotion-only package inspection or every native build required? |
 | `automation-quality / automation-quality` | Was it actionlint, ShellCheck, release fixtures, status fixtures, CI fixtures, or zizmor? Reproduce that component locally before changing the aggregate. |
 | `dependency-security / dependency-security` | Is dependency review rejecting a new advisory/delta, or does `cargo audit --file Cargo.lock` find an advisory in the committed graph? |
 | `trusted-automation-review` | Is the author an active registered maintainer? Is the exact head personally signed? Which protected path triggered? Is approval current, active, and from a permitted peer? |
