@@ -100,7 +100,7 @@ class Coordinator:
     def protected(base):
         return base in ("dev", "main") or base.startswith("release/")
 
-    def member(self, number):
+    def member(self, number, stack):
         data = self.api(f"pulls/{number}")
         head = data["head"]["sha"]
         if not SHA.fullmatch(head):
@@ -114,7 +114,7 @@ class Coordinator:
         reviews = self.api(f"pulls/{number}/reviews?per_page=100", pages=True)
         comments = self.api(f"issues/{number}/comments?per_page=100", pages=True)
         return Member(number, head, data["user"]["login"], data["base"]["ref"],
-                      data["head"]["ref"], (data.get("stack") or {}).get("number"),
+                      data["head"]["ref"], stack,
                       tuple(sorted({name for item in paths for name in
                                     (item["filename"], item.get("previous_filename")) if name})),
                       tuple((r["user"]["login"], r["author_association"], r["state"],
@@ -124,20 +124,32 @@ class Coordinator:
 
     def snapshot(self):
         pulls = self.api("pulls?state=open&per_page=100", pages=True)
-        members = {p["number"]: self.member(p["number"]) for p in pulls}
+        # A pull request's own `stack` field is absent for stacks joined with
+        # `gh stack link`, so membership comes from the stacks themselves.
+        stacks, stack_of = {}, {}
+        for stack in self.api("stacks?per_page=100", pages=True):
+            if not stack["open"]:
+                continue
+            if not isinstance(stack["number"], int) or stack["number"] in stacks:
+                raise ReviewError("Invalid stack number")
+            stacks[stack["number"]] = stack
+            for pull in stack["pull_requests"]:
+                if pull["state"] == "open":
+                    if pull["number"] in stack_of:
+                        raise ReviewError("Pull request in more than one open stack")
+                    stack_of[pull["number"]] = stack["number"]
+        members = {p["number"]: self.member(p["number"], stack_of.get(p["number"])) for p in pulls}
         if len(members) != len(pulls):
             raise ReviewError("Duplicate pull request in paginated discovery")
+        if not set(stack_of) <= set(members):
+            raise ReviewError("Stack changed during discovery")
         permissions = self.api("collaborators?affiliation=all&per_page=100", pages=True)
         permissions = tuple(sorted((p["login"], "admin" if p["permissions"].get("admin")
                                     else "write" if p["permissions"].get("push") else "none",
                                     p.get("role_name", "")) for p in permissions))
         scopes, assigned = [], set()
         for number in sorted({m.stack for m in members.values() if m.stack is not None}):
-            if not isinstance(number, int):
-                raise ReviewError("Invalid stack number")
-            stack = self.api(f"stacks/{number}")
-            if stack["number"] != number or not stack["open"]:
-                raise ReviewError("Stack changed during discovery")
+            stack = stacks[number]
             ordered = tuple(members[p["number"]] for p in stack["pull_requests"] if p["state"] == "open")
             expected = {m.number for m in members.values() if m.stack == number}
             if {m.number for m in ordered} != expected or len(ordered) != len(expected):
