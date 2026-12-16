@@ -393,7 +393,7 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     let footer = footer(&terminal);
     assert!(
         footer.starts_with(
-            "  SELECT  enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
+            "  SELECT   enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
         ),
         "{footer}"
     );
@@ -423,9 +423,9 @@ fn the_picker_footer_says_select_and_the_composer_footer_says_edit()
     let mut root = on_commit_page(&Ready);
     let control_t = Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::CONTROL));
     for (event, badge) in [
-        (key(KeyCode::Enter), "  SELECT  enter choose  "),
-        (key(KeyCode::Enter), "  EDIT  ctrl+s review  ctrl+t type  "),
-        (control_t, "  SELECT  enter choose  "),
+        (key(KeyCode::Enter), "  SELECT   enter choose  "),
+        (key(KeyCode::Enter), "  EDIT   ctrl+s review  ctrl+t type  "),
+        (control_t, "  SELECT   enter choose  "),
     ] {
         assert_eq!(root.handle_event(event, of(&Ready)), None);
         let footer = footer(&draw(&mut root)?);
@@ -485,8 +485,8 @@ fn a_conditional_card_fits_its_footer_on_one_row_at_minimum_width_dropping_the_a
     assert_eq!(
         footer.trim_end(),
         format!(
-            "  EDIT  ctrl+s review  ctrl+t type  ctrl+g stage  esc back{}tab nav bar",
-            " ".repeat(10)
+            "  EDIT   ctrl+s review  ctrl+t type  ctrl+g stage  esc back{}tab nav bar",
+            " ".repeat(9)
         ),
         "{text}"
     );
@@ -530,7 +530,7 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     }
     let footer = footer(&terminal);
     assert!(
-        footer.starts_with("  EDIT  enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
+        footer.starts_with("  EDIT   enter commit  ctrl+g stage  esc keep editing  ↑/↓ scroll  "),
         "{footer}"
     );
     assert!(!footer.contains("cancel"), "{footer}");
@@ -667,7 +667,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     let terminal = draw(&mut root)?;
     assert!(shows_staging(&terminal), "{}", rendered(&terminal));
     root.handle_event(control_g(), of(&Ready));
-    assert!(footer(&draw(&mut root)?).starts_with("  SELECT  enter choose  "));
+    assert!(footer(&draw(&mut root)?).starts_with("  SELECT   enter choose  "));
     root.handle_event(key(KeyCode::Enter), of(&Ready));
     let text = rendered(&draw(&mut root)?);
     assert!(text.contains("fix(scope): description"), "{text}");
@@ -682,7 +682,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     );
     assert!(shows_staging(&draw(&mut root)?));
     root.handle_event(control_g(), of(&Ready));
-    assert!(footer(&draw(&mut root)?).starts_with("  EDIT  enter commit  "));
+    assert!(footer(&draw(&mut root)?).starts_with("  EDIT   enter commit  "));
     assert_eq!(
         root.handle_event(key(KeyCode::Enter), of(&Ready)),
         Some(Action::Commit(CommitRequest::Submit))

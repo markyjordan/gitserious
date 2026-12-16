@@ -145,7 +145,7 @@ fn edit_focus_has_amber_cues_muted_navigation_and_a_footer_counter() -> Result {
         let terminal = draw(&mut state, size)?;
         let buffer = terminal.backend().buffer();
         let footer = row(&terminal, size.1 - 2);
-        assert!(footer.contains("EDIT  enter next field  ←/→ cursor  ctrl+w save  esc cancel"));
+        assert!(footer.contains("EDIT   enter next field  ←/→ cursor  ctrl+w save  esc cancel"));
         assert!(footer.trim_end().ends_with("11/80"));
         assert_eq!(buffer[(3, size.1 - 2)].bg, theme().pending);
         assert!(
