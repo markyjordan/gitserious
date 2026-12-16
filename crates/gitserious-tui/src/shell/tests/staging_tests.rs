@@ -327,8 +327,8 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
     assert_eq!(
         footer(&terminal).trim_end(),
         format!(
-            "  STAGE  a stage tracked  ←/→ tree  r refresh  ctrl+g back{}{right}",
-            " ".repeat(10)
+            "  STAGE   a stage tracked  ←/→ tree  r refresh  ctrl+g back{}{right}",
+            " ".repeat(9)
         ),
         "q and / work here, so the one-row footer keeps them and drops the arrows first"
     );
@@ -341,7 +341,7 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
         let footer = footer(&terminal);
         assert!(
             footer.starts_with(&format!(
-                "  STAGE  {space}  a stage tracked  r refresh  ctrl+g back  "
+                "  STAGE   {space}  a stage tracked  r refresh  ctrl+g back  "
             )),
             "{footer:?}"
         );

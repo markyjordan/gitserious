@@ -70,7 +70,7 @@ impl FooterState {
     pub(crate) fn width(&self) -> usize {
         let chip = self
             .chip
-            .map_or(0, |chip| Span::raw(chip.label()).width() + 1);
+            .map_or(0, |chip| Span::raw(chip.label()).width() + 2);
         let right = self.right().width();
         chip + hints_line(&self.page_hints).width() + if right > 0 { right + 2 } else { 0 }
     }
@@ -207,7 +207,7 @@ pub(crate) fn render_footer(frame: &mut Frame<'_>, area: Rect, state: &FooterSta
             let chip_width = u16::try_from(Span::raw(chip.label()).width()).unwrap_or(u16::MAX);
             let [chip_area, hints_area] =
                 Layout::horizontal([Constraint::Length(chip_width), Constraint::Fill(1)])
-                    .spacing(1)
+                    .spacing(2)
                     .areas(page_area);
             frame.render_widget(Line::styled(chip.label(), chip.style()), chip_area);
             hints_area
@@ -340,7 +340,7 @@ mod tests {
     }
 
     #[test]
-    fn each_chip_sits_one_column_before_the_hints_that_fit_after_it()
+    fn each_chip_sits_two_columns_before_the_hints_that_fit_after_it()
     -> Result<(), Box<dyn std::error::Error>> {
         for (chip, label, background) in [
             (FooterBadge::Select, " SELECT ", theme().text),
@@ -360,13 +360,15 @@ mod tests {
             })?;
             let buffer = terminal.backend().buffer();
             let row: String = (0..width + 30).map(|x| buffer[(x, 0)].symbol()).collect();
-            assert_eq!(row, format!("{label} enter choose      tab nav bar"));
+            assert_eq!(row, format!("{label}  enter choose     tab nav bar"));
             for x in 0..width {
                 assert_eq!(buffer[(x, 0)].fg, theme().ground, "{label}");
                 assert_eq!(buffer[(x, 0)].bg, background, "{label}");
                 assert!(buffer[(x, 0)].modifier.contains(Modifier::BOLD), "{label}");
             }
-            assert_ne!(buffer[(width, 0)].bg, background, "{label} gap");
+            for x in width..width + 2 {
+                assert_ne!(buffer[(x, 0)].bg, background, "{label} gap");
+            }
         }
         Ok(())
     }
