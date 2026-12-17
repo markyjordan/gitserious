@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Fails when a tracked Rust file under crates/ is left out of the build: no
-# target compiles it, #![cfg(any())] compiles it to nothing, or it holds a
-# commented-out mod. The input is the JSON message stream of
+# Fails when a tracked Rust file under crates/ or xtask/ is left out of the
+# build: no target compiles it, #![cfg(any())] compiles it to nothing, or it
+# holds a commented-out mod. The input is the JSON message stream of
 # `cargo check --workspace --all-targets --message-format=json`.
 set -euo pipefail
 
@@ -51,7 +51,7 @@ normalize_paths() {
       }
       path = ""
       for (i = 1; i <= depth; i++) path = path (i > 1 ? "/" : "") kept[i]
-      if (path ~ /^crates\//) print path
+      if (path ~ /^(crates|xtask)\//) print path
     }
   '
 }
@@ -62,10 +62,10 @@ label() {
 
 # Prints "<path>\t<reason>" for every offending file.
 offenders() {
-  git ls-files 'crates/*.rs' | sort | comm -23 - <(printf '%s\n' "$compiled") |
+  git ls-files 'crates/*.rs' 'xtask/*.rs' | sort | comm -23 - <(printf '%s\n' "$compiled") |
     label 'never compiled'
-  git grep -l -F 'cfg(any())' -- 'crates/*.rs' | label 'gated by cfg(any())' || true
-  git grep -l -E '^[[:space:]]*//[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?mod[[:space:]]' -- 'crates/*.rs' |
+  git grep -l -F 'cfg(any())' -- 'crates/*.rs' 'xtask/*.rs' | label 'gated by cfg(any())' || true
+  git grep -l -E '^[[:space:]]*//[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?mod[[:space:]]' -- 'crates/*.rs' 'xtask/*.rs' |
     label 'commented-out mod' || true
 }
 
@@ -79,6 +79,6 @@ while IFS=$'\t' read -r path reason; do
 done < <(offenders | sort -u)
 
 if ((status == 0)); then
-  echo "Every Rust source under crates/ is compiled."
+  echo "Every Rust source under crates/ and xtask/ is compiled."
 fi
 exit "$status"
