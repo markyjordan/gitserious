@@ -41,15 +41,23 @@ expect_message() {
   fi
 }
 
+# Fails with stderr exactly `count-downloads: MESSAGE`, or, when MESSAGE ends in
+# `*`, starting with it: an unreadable file's reason comes from the OS or parser.
 expect_fail() {
-  local name="$1"
-  shift
+  local name="$1" message="count-downloads: $2" error
+  shift 2
   if run_counter "$@"; then
     echo "Expected counter to fail: ${name}" >&2
     exit 1
   fi
   if [[ -s "$output" ]]; then
     echo "Counter printed a badge while failing: ${name}" >&2
+    exit 1
+  fi
+  error="$(cat "$fixture_dir/error")"
+  if [[ "$message" == *'*' && "$error" != "${message%'*'}"* ||
+    "$message" != *'*' && "$error" != "$message" ]]; then
+    echo "Counter case ${name}: expected ${message}, got ${error}" >&2
     exit 1
   fi
 }
@@ -145,42 +153,48 @@ done
 
 write_crate gitserious 5
 printf '[[]]\n' >"$releases"
-expect_fail "no arguments"
-expect_fail "missing releases file" "$fixture_dir/absent.json" "$crate"
-expect_fail "missing crate file" "$releases" "$fixture_dir/absent.json"
-expect_fail "extra argument" "$releases" "$crate" "$crate"
+usage='usage: count-downloads.py RELEASES_JSON CRATE_JSON'
+expect_fail "no arguments" "$usage"
+expect_fail "extra argument" "$usage" "$releases" "$crate" "$crate"
+expect_fail "missing releases file" "cannot read $fixture_dir/absent.json: *" \
+  "$fixture_dir/absent.json" "$crate"
+expect_fail "missing crate file" "cannot read $fixture_dir/absent.json: *" \
+  "$releases" "$fixture_dir/absent.json"
 
-for body in \
-  '' \
-  '[[{"tag_name":"v0","assets":[' \
-  '{"message":"Bad credentials","status":"401"}' \
-  '[{"tag_name":"v0","assets":[]}]' \
-  '[["v0"]]' \
-  '[[{"tag_name":"v0"}]]' \
-  '[[{"tag_name":"v0","assets":{}}]]' \
-  '[[{"tag_name":"v0","assets":["x"]}]]' \
-  '[[{"tag_name":"v0","assets":[{"download_count":1}]}]]' \
-  '[[{"tag_name":"v0","assets":[{"name":"install.sh"}]}]]' \
-  '[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":null}]}]]' \
-  '[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":"3"}]}]]' \
-  '[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":-1}]}]]' \
-  '[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":1.5}]}]]' \
-  '[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":true}]}]]'; do
+# Each body, a bar, and the message it fails with.
+while IFS='|' read -r body message; do
   printf '%s\n' "$body" >"$releases"
-  expect_fail "malformed releases ${body:-<empty>}" "$releases" "$crate"
-done
+  expect_fail "malformed releases ${body:-<empty>}" "$message" "$releases" "$crate"
+done <<EOF
+|cannot read $releases: *
+[[{"tag_name":"v0","assets":[|cannot read $releases: *
+{"message":"Bad credentials","status":"401"}|releases JSON is not a list of pages
+[{"tag_name":"v0","assets":[]}]|releases page is not a list
+[["v0"]]|release has no assets list
+[[{"tag_name":"v0"}]]|release has no assets list
+[[{"tag_name":"v0","assets":{}}]]|release has no assets list
+[[{"tag_name":"v0","assets":["x"]}]]|release asset has no name
+[[{"tag_name":"v0","assets":[{"download_count":1}]}]]|release asset has no name
+[[{"tag_name":"v0","assets":[{"name":"install.sh"}]}]]|install.sh is not a download count: None
+[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":null}]}]]|install.sh is not a download count: None
+[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":"3"}]}]]|install.sh is not a download count: '3'
+[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":-1}]}]]|install.sh is not a download count: -1
+[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":1.5}]}]]|install.sh is not a download count: 1.5
+[[{"tag_name":"v0","assets":[{"name":"install.sh","download_count":true}]}]]|install.sh is not a download count: True
+EOF
 
 printf '[[]]\n' >"$releases"
-for body in \
-  '' \
-  '{"errors":[{"detail":"Not Found"}]}' \
-  '{"crate":{"name":"gitserious-core","downloads":5}}' \
-  '{"crate":{"name":"gitserious"}}' \
-  '{"crate":{"name":"gitserious","downloads":"5"}}' \
-  '{"crate":{"name":"gitserious","downloads":-5}}' \
-  '[{"crate":{"name":"gitserious","downloads":5}}]'; do
+while IFS='|' read -r body message; do
   printf '%s\n' "$body" >"$crate"
-  expect_fail "malformed crate ${body:-<empty>}" "$releases" "$crate"
-done
+  expect_fail "malformed crate ${body:-<empty>}" "$message" "$releases" "$crate"
+done <<EOF
+|cannot read $crate: *
+{"errors":[{"detail":"Not Found"}]}|crate JSON does not describe the gitserious crate
+{"crate":{"name":"gitserious-core","downloads":5}}|crate JSON does not describe the gitserious crate
+{"crate":{"name":"gitserious"}}|gitserious crate downloads is not a download count: None
+{"crate":{"name":"gitserious","downloads":"5"}}|gitserious crate downloads is not a download count: '5'
+{"crate":{"name":"gitserious","downloads":-5}}|gitserious crate downloads is not a download count: -5
+[{"crate":{"name":"gitserious","downloads":5}}]|crate JSON does not describe the gitserious crate
+EOF
 
 echo "Download counter fixtures passed."
