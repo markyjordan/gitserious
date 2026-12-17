@@ -16,14 +16,14 @@ if rg -n 'scripts/release/test-[^/[:space:]]+\.sh' \
 fi
 
 for fixture_reference in \
-  'scripts/release/tests/test-validate-prepare-release-request.sh' \
-  'scripts/release/tests/test-prepare-release.sh'; do
+  'cargo test --locked -p xtask -- repo::release::request' \
+  'cargo test --locked -p xtask -- repo::release::prepare'; do
   grep -F "$fixture_reference" "$prepare_workflow" >/dev/null
 done
-grep -F 'scripts/release/tests/test-check-release.sh' \
+grep -F 'cargo test --locked -p xtask -- repo::release::readiness' \
   "$repo_root/.github/workflows/release-readiness.yml" >/dev/null
 for fixture_reference in \
-  'scripts/release/tests/test-validate-release-request.sh' \
+  'cargo test --locked -p xtask -- repo::release::request' \
   'scripts/release/tests/test-build-artifacts.sh' \
   'scripts/release/tests/test-publish-release-candidate.sh' \
   'scripts/release/tests/test-publish-stable.sh'; do
@@ -64,7 +64,7 @@ grep -F 'target/release-artifacts/release-manifest.json' "$release_workflow" >/d
 grep -F '          bash scripts/release/write-release-summary.sh' "$release_workflow" >/dev/null
 
 request_validation_line="$(
-  grep -nF '          bash scripts/release/validate-release-request.sh' "$release_workflow" |
+  grep -nF '          cargo xtask release request' "$release_workflow" |
     head -n 1 | cut -d: -f1
 )"
 # shellcheck disable=SC2016

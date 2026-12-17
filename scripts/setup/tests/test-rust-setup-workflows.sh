@@ -10,8 +10,8 @@ workflows = pathlib.Path(sys.argv[1]) / '.github/workflows'
 expected = {
     'automation-quality.yml': 5, 'build-release-binaries.yml': 1, 'check-code.yml': 1,
     'check-fmt.yml': 1, 'check-lint.yml': 1, 'ci.yml': 1,
-    'dependency-security.yml': 1, 'release-readiness.yml': 1,
-    'release.yml': 2, 'test.yml': 1,
+    'dependency-security.yml': 1, 'prepare-release.yml': 1, 'release-readiness.yml': 1,
+    'release.yml': 3, 'test.yml': 1,
 }
 command = 'bash scripts/setup/setup-rust-toolchain.sh'
 target_suffixes = {

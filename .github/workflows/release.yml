@@ -57,10 +57,16 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
 
-      - name: Exercise release request fixtures
+      - name: Set up Rust toolchain
+        shell: bash
         run: |
           set -euo pipefail
-          bash scripts/release/tests/test-validate-release-request.sh
+          bash scripts/setup/setup-rust-toolchain.sh
+
+      - name: Exercise release request tests
+        run: |
+          set -euo pipefail
+          cargo test --locked -p xtask -- repo::release::request
 
       - name: Validate release request
         id: release
@@ -69,7 +75,7 @@ jobs:
           RELEASE_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          bash scripts/release/validate-release-request.sh
+          cargo xtask release request
 
       # The verifier and maintainer registry come from the protected default
       # branch checkout above. No tagged source has been checked out or run yet.
@@ -111,7 +117,7 @@ jobs:
           RELEASE_TAG: ${{ needs.validate.outputs.readiness_tag }}
         run: |
           set -euo pipefail
-          bash scripts/release/check-release.sh
+          cargo xtask release check
 
   native-binaries:
     name: native-binaries
