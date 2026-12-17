@@ -22,6 +22,7 @@ pub struct Workspace {
 
 pub struct Package {
     pub name: String,
+    pub version: String,
     /// The folder holding the package's `Cargo.toml`.
     pub dir: PathBuf,
     pub features: BTreeSet<String>,
@@ -56,6 +57,7 @@ pub fn workspace(runner: &dyn Cmd, cargo: &str) -> Result<Workspace, String> {
         .into_iter()
         .map(|package| Package {
             name: package.name.to_string(),
+            version: package.version.to_string(),
             dir: package
                 .manifest_path
                 .parent()

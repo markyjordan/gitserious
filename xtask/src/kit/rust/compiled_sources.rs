@@ -266,6 +266,7 @@ mod tests {
         let dir = root.join("crates/demo");
         Package {
             name: "demo".to_owned(),
+            version: "0.1.0".to_owned(),
             features: ["declared".to_owned()].into(),
             targets: vec![dir.join("src/lib.rs"), dir.join("tests/gated.rs")],
             dir,
