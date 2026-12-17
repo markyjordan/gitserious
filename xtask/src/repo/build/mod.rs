@@ -13,7 +13,7 @@ use super::policy;
 /// Builds every workspace member with the pinned toolchain.
 pub fn bin(runner: &dyn Cmd, root: &Path, cargo_override: Option<&OsStr>) -> Result<Exit, String> {
     let toolchain = policy::toolchain(runner, root, cargo_override)?;
-    Cargo::new(runner, &toolchain.cargo, root)
+    Cargo::new(runner, &toolchain.cargo)
         .build_workspace()
         .map_err(|error| format!("cannot run {}: {error}", toolchain.cargo))
 }
@@ -26,7 +26,7 @@ pub fn run(
     args: &[&OsStr],
 ) -> Result<Exit, String> {
     let toolchain = policy::toolchain(runner, root, cargo_override)?;
-    Cargo::new(runner, &toolchain.cargo, root)
+    Cargo::new(runner, &toolchain.cargo)
         .run_bin("gitserious", "gitserious", args)
         .map_err(|error| format!("cannot run {}: {error}", toolchain.cargo))
 }
@@ -76,10 +76,7 @@ mod tests {
         assert_eq!(bin(&runner, root.path(), None), Ok(Exit { code: Some(0) }));
         assert_eq!(
             runner.calls().last(),
-            Some(&format!(
-                "{cargo} build --workspace --locked --manifest-path {}",
-                root.path().join("Cargo.toml").display()
-            ))
+            Some(&format!("{cargo} build --locked --workspace"))
         );
         Ok(())
     }
@@ -96,9 +93,7 @@ mod tests {
         assert_eq!(
             runner.calls().last(),
             Some(&format!(
-                "{cargo} run --package gitserious --bin gitserious --locked --manifest-path {} \
-                 -- --version -- -x",
-                root.path().join("Cargo.toml").display()
+                "{cargo} run --locked --package gitserious --bin gitserious -- --version -- -x"
             ))
         );
         Ok(())
