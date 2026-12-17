@@ -72,8 +72,20 @@ if bash "$setup" --target '--bad' >/dev/null 2>&1; then exit 1; fi
 [[ ! -s "$fixture/log" ]]
 echo 'Explicit toolchain setup fixtures passed.'
 
-mkdir -p "$fixture/isolated" "$fixture/empty-home"
+mkdir -p "$fixture/isolated" "$fixture/empty-home" "$fixture/just"
+cat >"$fixture/just/just" <<'SH'
+#!/usr/bin/env bash
+echo "just ${JUST_VERSION:-1.33.0}"
+SH
+chmod +x "$fixture/just/just"
+export PATH="$fixture/just:$PATH"
 bootstrap="$fixture/repo/scripts/setup/bootstrap.sh"
+(cd /; bash "$bootstrap") >/dev/null
+[[ "$(cat "$fixture/fetch-log")" == fetched ]]
+if JUST_VERSION=1.32.9 bash "$bootstrap" >/dev/null 2>"$fixture/error"; then exit 1; fi
+grep -q 'just 1.32.9 is older than 1.33.0' "$fixture/error"
+JUST_VERSION=1.100.0 bash "$bootstrap" >/dev/null
+: >"$fixture/fetch-log"
 (cd /; bash "$bootstrap") >/dev/null
 [[ "$(cat "$fixture/fetch-log")" == fetched ]]
 for failure in FAIL_INSTALL FAIL_VALIDATE; do
@@ -84,6 +96,9 @@ grep -q 'expected cargo' "$fixture/error"
 for tool in bash dirname awk; do
   ln -s "$(command -v "$tool")" "$fixture/isolated/$tool"
 done
+if env PATH="$fixture/isolated" bash "$bootstrap" >/dev/null 2>"$fixture/error"; then exit 1; fi
+grep -q 'install just 1.33.0 or newer' "$fixture/error"
+ln -s "$fixture/just/just" "$fixture/isolated/just"
 if env -i PATH="$fixture/isolated" HOME="$fixture/empty-home" \
   CARGO_HOME="$fixture/empty-home/cargo" bash "$bootstrap" >"$fixture/error" 2>&1; then exit 1; fi
 grep -q 'install rustup' "$fixture/error"
