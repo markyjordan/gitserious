@@ -113,6 +113,8 @@ protected_path_cases=(
   clippy.toml
   rustfmt.toml
   justfile
+  just/check.just
+  just/nested/module.just
   .cargo/config.toml
   Dockerfile
   containers/release/Dockerfile.linux
