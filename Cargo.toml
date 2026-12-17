@@ -27,6 +27,7 @@ cargo_metadata = "0.23.1"
 clap = { version = "4.6.6", features = ["derive", "string", "wrap_help"] }
 clap_complete = "4.6.12"
 directories = "6.0.0"
+flate2 = "1.1.11"
 gitserious-app = { path = "crates/gitserious-app", version = "0.1.0" }
 gitserious-cli = { path = "crates/gitserious-cli", version = "0.1.0" }
 gitserious-core = { path = "crates/gitserious-core", version = "0.1.0" }
@@ -36,9 +37,11 @@ gitserious-tui = { path = "crates/gitserious-tui", version = "0.1.0" }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 regex = "1.13.2"
 serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
 signal-hook = { version = "0.3.18", default-features = false }
 sha2 = { version = "0.11.0", default-features = false }
 syn = { version = "2.0.119", features = ["full", "visit"] }
+tar = "0.4.47"
 tempfile = "3.27.0"
 terminal_size = "0.4.4"
 time = { version = "0.3.55", features = ["macros", "parsing"] }
@@ -46,6 +49,7 @@ toml = "1.1.4"
 tui-textarea = { package = "tui-textarea-2", version = "0.12.1", default-features = false, features = ["crossterm"] }
 unicode-segmentation = "1.13.3"
 unicode-width = "0.2.2"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 # dev-dependencies
 

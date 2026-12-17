@@ -1,5 +1,6 @@
 //! Tasks any project could run, which name nothing of gitserious.
 
+pub mod archive;
 pub mod cargo;
 pub mod cmd;
 pub mod completions;

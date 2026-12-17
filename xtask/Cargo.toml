@@ -13,12 +13,19 @@ publish = false
 cargo_metadata = { workspace = true }
 clap = { workspace = true }
 clap_complete = { workspace = true }
+flate2 = { workspace = true }
 gitserious-cli = { workspace = true }
 gitserious-manpage = { workspace = true }
 regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
 syn = { workspace = true }
+tar = { workspace = true }
 tempfile = { workspace = true }
+time = { workspace = true, features = ["formatting"] }
 toml = { workspace = true }
+zip = { workspace = true }
 
 [lints]
 workspace = true
