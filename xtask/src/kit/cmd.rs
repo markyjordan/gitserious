@@ -35,16 +35,19 @@ impl Cmd for System {
 /// Programs that answer as a test says, recording each call.
 #[cfg(test)]
 pub struct Fake {
-    answers: Vec<(&'static str, Output)>,
+    answers: Vec<(String, Output)>,
     calls: std::cell::RefCell<Vec<String>>,
 }
 
 #[cfg(test)]
 impl Fake {
     /// Each program in `answers` reports its output; any other program is not installed.
-    pub fn new(answers: Vec<(&'static str, Output)>) -> Self {
+    pub fn new(answers: Vec<(&str, Output)>) -> Self {
         Self {
-            answers,
+            answers: answers
+                .into_iter()
+                .map(|(name, output)| (name.to_owned(), output))
+                .collect(),
             calls: std::cell::RefCell::default(),
         }
     }
@@ -53,11 +56,8 @@ impl Fake {
     pub fn calls(&self) -> Vec<String> {
         self.calls.borrow().clone()
     }
-}
 
-#[cfg(test)]
-impl Cmd for Fake {
-    fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+    fn answer(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
         self.calls.borrow_mut().push(
             std::iter::once(program.into())
                 .chain(args.iter().map(|arg| arg.to_string_lossy()))
@@ -66,8 +66,15 @@ impl Cmd for Fake {
         );
         self.answers
             .iter()
-            .find(|(name, _)| *name == program)
+            .find(|(name, _)| name == program)
             .map(|(_, output)| output.clone())
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, program))
+    }
+}
+
+#[cfg(test)]
+impl Cmd for Fake {
+    fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+        self.answer(program, args)
     }
 }
