@@ -35,9 +35,15 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Publish the download count
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          bash scripts/status/publish-downloads.sh
+          cargo xtask ops downloads

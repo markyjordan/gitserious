@@ -185,8 +185,8 @@ branches.
 | `prepare-release.yml` | Protected manual creation of `release/X.Y` from validated `main` | `release-branch-management` deployment approval and run log |
 | `release.yml` | Tag-push dry run or manual RC/stable publication | Request validation, signed-tag verification, release checks, protected deployment records |
 | `update-homebrew-tap.yml` | Stable source-release handoff to a tap PR, including manual retry | `homebrew-tap-release` deployment record; tap owns its own `formula-ci` |
-| `archive-topic-branch.yml` | Manual, read-only archive of a reviewed topic PR | Retained Actions artifact, not a merge or release gate |
-| `publish-status.yml` | Daily schedule and manual dispatch from `dev`; publishes `downloads.json`, the README badge's install count, to the `status` branch | Commits on `status`, not a merge or release gate |
+| `archive-topic-branch.yml` | Manual, read-only archive of a reviewed topic PR, built by `cargo xtask ops archive-topic` | Retained Actions artifact, not a merge or release gate |
+| `publish-status.yml` | Daily schedule and manual dispatch from `dev`; `cargo xtask ops downloads` publishes `downloads.json`, the README badge's install count, to the `status` branch | Commits on `status`, not a merge or release gate |
 
 `ci-pass` requires ref-policy, check, format, lint, test, and any promotion-only
 package/native jobs that should run for the target branch. The small aggregate
