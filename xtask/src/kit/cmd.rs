@@ -12,10 +12,21 @@ pub struct Output {
     pub stderr: String,
 }
 
+/// How a program that shared the terminal ended.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Exit {
+    /// The exit code, or `None` when a signal ended the program.
+    pub code: Option<i32>,
+}
+
 pub trait Cmd {
     /// Runs `program` with `args` and waits for it. An error of kind `NotFound` means the
     /// program is not installed.
     fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output>;
+
+    /// Runs `program` with `args` on this process's stdin, stdout, and stderr, so its output
+    /// shows as it happens and it can take input, and waits for it.
+    fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit>;
 }
 
 /// The programs installed on this machine.
@@ -30,21 +41,31 @@ impl Cmd for System {
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
         })
     }
+
+    fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit> {
+        let status = Command::new(program).args(args).status()?;
+        Ok(Exit {
+            code: status.code(),
+        })
+    }
 }
 
 /// Programs that answer as a test says, recording each call.
 #[cfg(test)]
 pub struct Fake {
-    answers: Vec<(&'static str, Output)>,
+    answers: Vec<(String, Output)>,
     calls: std::cell::RefCell<Vec<String>>,
 }
 
 #[cfg(test)]
 impl Fake {
     /// Each program in `answers` reports its output; any other program is not installed.
-    pub fn new(answers: Vec<(&'static str, Output)>) -> Self {
+    pub fn new(answers: Vec<(&str, Output)>) -> Self {
         Self {
-            answers,
+            answers: answers
+                .into_iter()
+                .map(|(name, output)| (name.to_owned(), output))
+                .collect(),
             calls: std::cell::RefCell::default(),
         }
     }
@@ -53,11 +74,8 @@ impl Fake {
     pub fn calls(&self) -> Vec<String> {
         self.calls.borrow().clone()
     }
-}
 
-#[cfg(test)]
-impl Cmd for Fake {
-    fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+    fn answer(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
         self.calls.borrow_mut().push(
             std::iter::once(program.into())
                 .chain(args.iter().map(|arg| arg.to_string_lossy()))
@@ -66,8 +84,23 @@ impl Cmd for Fake {
         );
         self.answers
             .iter()
-            .find(|(name, _)| *name == program)
+            .find(|(name, _)| name == program)
             .map(|(_, output)| output.clone())
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, program))
+    }
+}
+
+#[cfg(test)]
+impl Cmd for Fake {
+    fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+        self.answer(program, args)
+    }
+
+    /// Exits 0 when the program's answer succeeds, and 1 otherwise.
+    fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit> {
+        let output = self.answer(program, args)?;
+        Ok(Exit {
+            code: Some(i32::from(!output.success)),
+        })
     }
 }
