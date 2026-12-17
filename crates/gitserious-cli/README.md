@@ -155,7 +155,7 @@ The footer closes the page:
 gitserious 0.1.0                   2026-12-04                    GITSERIOUS(1)
 ```
 
-`cargo xtask build man`, or `just man`, writes the same pages as roff to
+`cargo xtask build man`, or `just build man`, writes the same pages as roff to
 `target/man/man1`, one file per page, as `gitserious-commit.1`. The roff
 keeps each page's sections in order and leaves the layout to man. Terms and
 the pages SEE ALSO names are bold, and every dash is `\-`, so an option in

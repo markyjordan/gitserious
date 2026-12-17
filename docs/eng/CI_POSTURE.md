@@ -44,9 +44,13 @@ Automation entrypoints identify missing actionlint, ShellCheck, and cargo-audit
 on stderr with the workflow containing the required version. Installed-tool
 failures still propagate as failures rather than missing-prerequisite messages.
 
-`just bootstrap` requires rustup, explicitly installs the repository toolchain,
-then selects it in the bootstrap process and fetches dependencies with
-`--locked` from the repository root. Setup and version failures stop the fetch.
+`./scripts/setup/bootstrap.sh` requires just 1.33.0 or newer and rustup,
+explicitly installs the repository toolchain, then selects it in the bootstrap
+process and fetches dependencies with `--locked` from the repository root.
+Setup and version failures stop the fetch. Run the script directly on a new
+checkout: an older just cannot parse the `justfile`, so `just setup bootstrap`
+works only once just is current. `cargo xtask setup doctor`, or
+`just setup doctor`, reports every missing tool at once.
 
 `bash scripts/setup/setup-rust-toolchain.sh [--target <triple>]` explicitly
 installs the repository pin with the minimal profile, Clippy, and rustfmt,
@@ -130,24 +134,33 @@ cannot hide a supply-chain or authorization failure.
 ## Local Entrypoints and the `justfile`
 
 The `justfile` is a convenience interface, not an independent policy engine.
-Its recipes call the same scripts used by hosted workflows:
+It declares one module per stage under `just/` (`setup`, `check`, `build`,
+`release`, `ops`, and `evals`), and `just` lists every recipe. Each module
+sets its own working directory and shell, because modules do not inherit the
+root file's settings. The `check` recipes call the same scripts used by hosted
+workflows:
 
 | Recipe | What it runs | What it does not prove |
 | --- | --- | --- |
-| `just ci-check` | Locked Cargo metadata and `cargo check` for the workspace, all targets, and all features | Other quality categories or hosted runner coverage |
-| `just ci-fmt` | `cargo fmt --all --check` | Lint or tests |
-| `just ci-lint` | Locked workspace Clippy with warnings denied | Tests or dependency advisories |
-| `just ci-test` | Locked workspace tests plus doctests | Formatting, Clippy, or hosted policy |
-| `just ci` | Check, format, lint, tests, and doctests sequentially through `scripts/ci/check-merge-into-dev.sh` | The entire hosted pipeline |
-| `just ci-fixtures` | The fixture suites under `scripts/{setup,govern,ci}/tests/` | Rust matrices, live APIs, rulesets, environments, or publication |
+| `just check rust` | Locked Cargo metadata and `cargo check` for the workspace, all targets, and all features | Other quality categories or hosted runner coverage |
+| `just check fmt` | `cargo fmt --all --check` | Lint or tests |
+| `just check lint` | Locked workspace Clippy with warnings denied | Tests or dependency advisories |
+| `just check test` | Locked workspace tests plus doctests | Formatting, Clippy, or hosted policy |
+| `just check` | `just check gate dev`: check, format, lint, tests, and doctests sequentially through `scripts/ci/check-merge-into-dev.sh` | The entire hosted pipeline |
+| `just check fixtures` | Every fixture suite under `scripts/` | Rust matrices, live APIs, rulesets, environments, or publication |
 
-The slightly confusing part is `just ci`: despite the name, it is the complete
-local Rust-quality loop, not a local simulation of GitHub Actions. It does not
-run actionlint, ShellCheck, zizmor, `cargo audit`, dependency review, native
+The slightly confusing part is `just check`: it is the complete local
+Rust-quality loop, not a local simulation of GitHub Actions. It does not run
+actionlint, ShellCheck, zizmor, `cargo audit`, dependency review, native
 release builders, release readiness, or trusted-review API checks. Those jobs
 need their own tools, runner operating systems, GitHub event data, or hosted
-controls. Keeping `just ci` narrow makes it fast and deterministic while the
-more explicit `ci-fixtures` recipe exercises portable policy helpers.
+controls. Keeping the gate narrow makes it fast and deterministic while the
+more explicit `fixtures` recipe exercises portable policy helpers.
+`just check gate main` and `just check gate release` run the gates for those
+branches.
+
+`just build bin` and `just build run` build and run gitserious through
+`cargo xtask`, which refuses to start without the pinned toolchain.
 
 ## Workflow and Check Matrix
 
@@ -573,7 +586,7 @@ environment reviewer configuration.
 
 Before merging this implementation:
 
-1. run `just ci-fixtures` and every release/archive fixture;
+1. run `just check fixtures`;
 2. run actionlint 1.7.12, ShellCheck 0.11.0, and zizmor 1.30.0 with the hosted
    blocking thresholds;
 3. run locked Rust check, format, Clippy, tests, doctests, and release/package
