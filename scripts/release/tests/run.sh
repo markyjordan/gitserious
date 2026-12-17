@@ -8,6 +8,7 @@ fixtures=(
   test-build-release-binary.sh
   test-check-release.sh
   test-install.sh
+  test-list-publishable-packages.sh
   test-prepare-release.sh
   test-publish-release-candidate.sh
   test-publish-stable.sh
@@ -17,6 +18,7 @@ fixtures=(
   test-update-homebrew-tap.sh
   test-validate-homebrew-release.sh
   test-validate-prepare-release-request.sh
+  test-validate-release-readiness.sh
   test-validate-release-request.sh
   test-verify-release-bundle.sh
   test-write-release-summary.sh
