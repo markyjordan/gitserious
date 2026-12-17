@@ -37,6 +37,10 @@ automation *args:
 brand:
     cargo xtask check brand
 
+# Writes the completions into a temporary folder and parses each with its shell.
+completions:
+    cargo xtask check completions
+
 # Lints the man pages with mandoc, else groff.
 man:
     cargo xtask check man

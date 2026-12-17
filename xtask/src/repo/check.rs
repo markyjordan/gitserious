@@ -6,10 +6,12 @@ use std::path::Path;
 
 use crate::kit::cargo::Cargo;
 use crate::kit::cmd::{self, Cmd};
+use crate::kit::completions::{self, Parsed};
 use crate::kit::generated;
 use crate::kit::man::{self, Lint};
 use crate::kit::rust::{self, compiled_sources, crate_layers, dead_code, unused_pub};
 use crate::kit::tools;
+use clap_complete::Shell;
 
 use super::build;
 use super::policy::{self, Component, Gate, Os};
@@ -216,6 +218,41 @@ pub fn brand(root: &Path) -> Result<String, String> {
         })
         .collect::<Vec<_>>()
         .join("\nerror: "))
+}
+
+/// Writes the completions into a temporary folder and parses each with its shell. Passes with
+/// a summary naming any shell that could not parse its script, except that CI must have bash.
+pub fn completions(runner: &dyn Cmd, ci: bool) -> Result<String, String> {
+    let folder = tempfile::tempdir().map_err(|error| format!("cannot make a folder: {error}"))?;
+    let written = build::completions::build(folder.path())
+        .map_err(|error| format!("cannot write the completions: {error}"))?;
+    let mut findings = String::new();
+    let mut skipped = Vec::new();
+    for (shell, path) in completions::SHELLS.iter().zip(&written) {
+        match completions::parse(runner, *shell, path)
+            .map_err(|error| format!("cannot parse {}: {error}", path.display()))?
+        {
+            Parsed::Clean => {}
+            Parsed::Findings(found) => findings.push_str(&found),
+            Parsed::Skipped(reason) if ci && *shell == Shell::Bash => {
+                return Err(format!("{reason}, and CI must parse the bash completions"));
+            }
+            Parsed::Skipped(reason) => skipped.push(format!("{shell}: {reason}")),
+        }
+    }
+    if !findings.is_empty() {
+        return Err(findings);
+    }
+    let parsed = written.len() - skipped.len();
+    if skipped.is_empty() {
+        Ok(format!("All {parsed} completion scripts parse."))
+    } else {
+        Ok(format!(
+            "{parsed} of {} completion scripts parse; skipped {}.",
+            written.len(),
+            skipped.join(", ")
+        ))
+    }
 }
 
 /// The supply-chain checks.

@@ -13,6 +13,10 @@ run *args:
 brand:
     cargo xtask build brand
 
+# Writes a completion script per shell to target/completions, or to DIR with `--out DIR`.
+completions *args:
+    cargo xtask build completions "$@"
+
 # Writes the man pages to target/man/man1, or below DIR with `--out DIR`.
 man *args:
     cargo xtask build man "$@"
