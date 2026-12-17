@@ -12,12 +12,12 @@ use super::TARGETS;
 use super::tag::Tag;
 use crate::kit::archive::{self, Kind, Member};
 
-fn regex(pattern: &str) -> Regex {
+pub(super) fn regex(pattern: &str) -> Regex {
     Regex::new(pattern).unwrap_or_else(|error| unreachable!("{error}"))
 }
 
 static CHECKSUM: LazyLock<Regex> = LazyLock::new(|| regex(r"^([0-9a-f]{64}) [ *]([^/]+)$"));
-static DIGEST: LazyLock<Regex> = LazyLock::new(|| regex(r"^[0-9a-f]{64}$"));
+pub(super) static DIGEST: LazyLock<Regex> = LazyLock::new(|| regex(r"^[0-9a-f]{64}$"));
 static COMMIT: LazyLock<Regex> = LazyLock::new(|| regex(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"));
 static VERSION: LazyLock<Regex> = LazyLock::new(|| regex(r"^[0-9]+\.[0-9]+\.[0-9]+$"));
 static MAN_PAGE: LazyLock<Regex> = LazyLock::new(|| regex(r"^man/man1/gitserious(-[a-z]+)?\.1$"));
@@ -62,15 +62,18 @@ pub struct Verified {
 }
 
 /// A list as Python prints one, so messages read as the release scripts' did.
-fn listed(items: &[String]) -> String {
+pub(super) fn listed(items: &[String]) -> String {
     let quoted: Vec<String> = items.iter().map(|item| format!("'{item}'")).collect();
     format!("[{}]", quoted.join(", "))
 }
 
 /// A manifest value as Python's `str()` prints it.
-fn shown(value: &Value) -> String {
+pub(super) fn shown(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
+        Value::Null => "None".to_owned(),
+        Value::Bool(true) => "True".to_owned(),
+        Value::Bool(false) => "False".to_owned(),
         other => other.to_string(),
     }
 }
