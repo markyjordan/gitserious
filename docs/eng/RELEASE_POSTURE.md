@@ -398,7 +398,7 @@ git pull --ff-only origin "release/${release_line}"
 test -z "$(git status --porcelain)"
 
 RELEASE_REF="release/${release_line}" RELEASE_MODE=dry-run RELEASE_TAG= \
-  bash scripts/release/check-release.sh
+  cargo xtask release check
 
 commit="$(git rev-parse HEAD)"
 git tag -s "$tag" "$commit" -m "gitserious ${tag}"
