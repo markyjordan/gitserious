@@ -21,6 +21,8 @@ pub struct Checkout<'a> {
     pub runner: &'a dyn Cmd,
     /// The pinned toolchain's Cargo.
     pub cargo: Cargo<'a>,
+    /// The workspace root.
+    pub root: &'a Path,
     pub os: Os,
     pub ci: bool,
     /// The target triple the tests build for, when not the host.
@@ -38,6 +40,7 @@ pub fn run(checkout: &Checkout<'_>, component: Component) -> Result<(), String> 
     let cargo = &checkout.cargo;
     match component {
         Component::Rust => rust(checkout),
+        Component::Drift => drift(checkout.runner, checkout.root, checkout.os, checkout.ci),
         Component::Fmt => cargo.fmt_check(),
         Component::Lint => cargo.clippy(),
         Component::Test => cargo.test(checkout.target),
@@ -47,7 +50,7 @@ pub fn run(checkout: &Checkout<'_>, component: Component) -> Result<(), String> 
 
 /// Checks that crates depend only as the architecture allows, that the workspace builds for
 /// every target and feature, and that some build compiles every source; on Linux also that
-/// nothing is dead and the man pages lint clean.
+/// nothing is dead.
 fn rust(checkout: &Checkout<'_>) -> Result<(), String> {
     let cargo = checkout.cargo.program();
     println!("{}", deps(checkout.runner, cargo)?);
@@ -55,9 +58,27 @@ fn rust(checkout: &Checkout<'_>) -> Result<(), String> {
     println!("{}", compiled_sources(checkout.runner, cargo)?);
     if checkout.os.checks_dead_code_and_man() {
         println!("{}", dead_code(checkout.runner, cargo)?);
-        println!("{}", man(checkout.runner, checkout.ci)?);
     } else {
-        println!("Skipping the dead-code and man-page checks; they run on the Linux leg.");
+        println!("Skipping the dead-code check; it runs on the Linux leg.");
+    }
+    Ok(())
+}
+
+/// Checks every file the repository generates: the committed brand assets match the
+/// wordmark, outside Windows the completions parse, and on Linux the man pages lint clean.
+pub fn drift(runner: &dyn Cmd, root: &Path, os: Os, ci: bool) -> Result<(), String> {
+    println!("{}", brand(root)?);
+    // The scripts are the same everywhere, and on Windows `bash` can resolve to WSL's
+    // launcher, which cannot read a Windows path.
+    if os == Os::Windows {
+        println!("Skipping the completions parse; it runs on the Unix legs.");
+    } else {
+        println!("{}", completions(runner, ci)?);
+    }
+    if os.checks_dead_code_and_man() {
+        println!("{}", man(runner, ci)?);
+    } else {
+        println!("Skipping the man-page lint; it runs on the Linux leg.");
     }
     Ok(())
 }
@@ -341,8 +362,6 @@ pub enum Automation {
     ReleaseFixtures,
     /// Run the download-status fixtures.
     StatusFixtures,
-    /// Check that the brand assets match the TUI wordmark.
-    Brand,
 }
 
 pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
@@ -360,7 +379,6 @@ pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
             .try_for_each(|folder| bash(&format!("scripts/{folder}/tests/run.sh"))),
         Automation::ReleaseFixtures => bash("scripts/release/tests/run.sh"),
         Automation::StatusFixtures => bash("scripts/status/tests/run.sh"),
-        Automation::Brand => brand(Path::new(".")).map(|summary| println!("{summary}")),
     }
 }
 
@@ -440,6 +458,9 @@ mod tests {
         Checkout {
             runner,
             cargo: Cargo::new(runner, "cargo"),
+            root: Path::new(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .unwrap_or(Path::new(".")),
             os,
             ci: true,
             target,
@@ -455,6 +476,33 @@ mod tests {
         "cargo metadata --locked --no-deps --format-version 1",
         "git ls-files -- crates/*.rs xtask/*.rs",
     ];
+    /// The completions drift parses, each under its file name, as the temporary folder varies.
+    const DRIFT: [&str; 3] = [
+        "bash -n gitserious.bash",
+        "zsh -n _gitserious",
+        "fish --no-execute gitserious.fish",
+    ];
+
+    /// Each call with any completion script named by its file name alone.
+    fn without_folders(runner: &Fake) -> Vec<String> {
+        runner
+            .calls()
+            .into_iter()
+            .map(|call| {
+                call.split(' ')
+                    .map(|word| {
+                        Path::new(word)
+                            .file_name()
+                            .and_then(|name| name.to_str())
+                            .filter(|name| name.contains("gitserious"))
+                            .unwrap_or(word)
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect()
+    }
+
     const FMT_LINT_TEST: [&str; 4] = [
         "cargo fmt --all --check",
         "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
@@ -468,21 +516,32 @@ mod tests {
 
     #[test]
     fn the_dev_gate_runs_rust_fmt_lint_and_test_in_order() {
-        let runner = Fake::new(vec![("cargo", says(METADATA)), ("git", ok())]);
+        let runner = Fake::new(vec![
+            ("cargo", says(METADATA)),
+            ("git", ok()),
+            ("bash", ok()),
+        ]);
 
         assert_eq!(gate(&checkout(&runner, Os::Other, None), Gate::Dev), Ok(()));
-        assert_eq!(runner.calls(), [RUST, FMT_LINT_TEST].concat());
+        assert_eq!(
+            without_folders(&runner),
+            [&RUST[..], &DRIFT, &FMT_LINT_TEST].concat()
+        );
     }
 
     #[test]
     fn the_main_and_release_gates_also_build_and_package_for_release() {
         for target in [Gate::Main, Gate::Release] {
-            let runner = Fake::new(vec![("cargo", says(METADATA)), ("git", ok())]);
+            let runner = Fake::new(vec![
+                ("cargo", says(METADATA)),
+                ("git", ok()),
+                ("bash", ok()),
+            ]);
 
             assert_eq!(gate(&checkout(&runner, Os::Other, None), target), Ok(()));
             assert_eq!(
-                runner.calls(),
-                [&RUST[..], &FMT_LINT_TEST, &PACKAGE].concat(),
+                without_folders(&runner),
+                [&RUST[..], &DRIFT, &FMT_LINT_TEST, &PACKAGE].concat(),
                 "{target:?}"
             );
         }
@@ -530,6 +589,31 @@ mod tests {
             ]
             .concat()
         );
+    }
+
+    #[test]
+    fn drift_fails_when_the_wordmark_changes_without_its_assets() -> std::io::Result<()> {
+        let workspace = crate::kit::cargo::workspace_root();
+        let root = tempfile::tempdir()?;
+        let source = root.path().join(build::brand::SOURCE);
+        std::fs::create_dir_all(source.parent().unwrap_or(root.path()))?;
+        let wordmark = std::fs::read_to_string(workspace.join(build::brand::SOURCE))?;
+        std::fs::write(&source, wordmark.replacen('▀', "▄", 1))?;
+        std::fs::create_dir_all(root.path().join("assets/brand"))?;
+        for asset in ["logo.svg", "wordmark-dark.svg", "wordmark-light.svg"] {
+            let path = Path::new("assets/brand").join(asset);
+            std::fs::copy(workspace.join(&path), root.path().join(&path))?;
+        }
+        let runner = Fake::new(vec![("bash", ok())]);
+
+        let result = drift(&runner, root.path(), Os::Other, true);
+        assert!(
+            result.as_ref().is_err_and(|error| error.starts_with(
+                "assets/brand/wordmark-light.svg is stale; run cargo xtask build brand"
+            )),
+            "{result:?}"
+        );
+        Ok(())
     }
 
     #[test]

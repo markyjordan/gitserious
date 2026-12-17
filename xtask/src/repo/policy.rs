@@ -109,6 +109,7 @@ pub enum Gate {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Component {
     Rust,
+    Drift,
     Fmt,
     Lint,
     Test,
@@ -118,10 +119,10 @@ pub enum Component {
 impl Gate {
     /// The components to run, in order. Main and release also build and package for release.
     pub fn components(self) -> &'static [Component] {
-        use Component::{Fmt, Lint, Package, Rust, Test};
+        use Component::{Drift, Fmt, Lint, Package, Rust, Test};
         match self {
-            Self::Dev => &[Rust, Fmt, Lint, Test],
-            Self::Main | Self::Release => &[Rust, Fmt, Lint, Test, Package],
+            Self::Dev => &[Rust, Drift, Fmt, Lint, Test],
+            Self::Main | Self::Release => &[Rust, Drift, Fmt, Lint, Test, Package],
         }
     }
 }
