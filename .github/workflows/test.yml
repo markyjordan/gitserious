@@ -49,4 +49,4 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          bash scripts/ci/run-rust-quality.sh test
+          cargo xtask check test

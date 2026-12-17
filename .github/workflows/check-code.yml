@@ -48,4 +48,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/ci/run-rust-quality.sh check
+          cargo xtask check rust

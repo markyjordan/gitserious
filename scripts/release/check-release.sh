@@ -3,10 +3,11 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readiness_validator="${READINESS_VALIDATOR:-$script_dir/validate-release-readiness.sh}"
-quality_runner="${QUALITY_RUNNER:-$script_dir/../ci/run-quality.sh}"
 
 "$readiness_validator"
 
-for component in check fmt lint test release; do
-  "$quality_runner" "$component"
-done
+if [[ -n "${QUALITY_RUNNER:-}" ]]; then
+  "$QUALITY_RUNNER" gate release
+else
+  cargo xtask check gate release
+fi
