@@ -24,10 +24,20 @@ if [[ "${1:-}" == --version ]]; then
   exit 0
 fi
 if [[ "${1:-}" == xtask ]]; then
-  [[ "$2 $3 $4" == "build man --out" ]] || exit 2
-  mkdir -p "$5/man1"
-  printf '.TH GITSERIOUS 1\n' >"$5/man1/gitserious.1"
-  printf '.TH GITSERIOUS-INIT 1\n' >"$5/man1/gitserious-init.1"
+  case "$2 $3 $4" in
+    "build man --out")
+      mkdir -p "$5/man1"
+      printf '.TH GITSERIOUS 1\n' >"$5/man1/gitserious.1"
+      printf '.TH GITSERIOUS-INIT 1\n' >"$5/man1/gitserious-init.1"
+      ;;
+    "build completions --out")
+      mkdir -p "$5"
+      for script in gitserious.bash _gitserious gitserious.fish _gitserious.ps1; do
+        printf '# %s\n' "$script" >"$5/$script"
+      done
+      ;;
+    *) exit 2 ;;
+  esac
   exit 0
 fi
 target=""
@@ -79,7 +89,8 @@ for archive in \
 done
 
 tar -tzf "$repo/out/gitserious-x86_64-unknown-linux-gnu.tar.gz" | LC_ALL=C sort >"$fixture_dir/tar-files"
-expected_tar=$'LICENSE-APACHE-2.0\nLICENSE-MIT\nREADME.md\ngitserious\nman/man1/gitserious-init.1\nman/man1/gitserious.1'
+completions=$'completions/_gitserious\ncompletions/_gitserious.ps1\ncompletions/gitserious.bash\ncompletions/gitserious.fish'
+expected_tar=$'LICENSE-APACHE-2.0\nLICENSE-MIT\nREADME.md\n'"$completions"$'\ngitserious\nman/man1/gitserious-init.1\nman/man1/gitserious.1'
 [[ "$(cat "$fixture_dir/tar-files")" == "$expected_tar" ]] || {
   echo "Unix archive layout is incorrect." >&2
   exit 1
@@ -92,7 +103,7 @@ import zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
     print("\n".join(sorted(archive.namelist())))
 PY
-expected_zip=$'LICENSE-APACHE-2.0\nLICENSE-MIT\nREADME.md\ngitserious.exe'
+expected_zip=$'LICENSE-APACHE-2.0\nLICENSE-MIT\nREADME.md\n'"$completions"$'\ngitserious.exe'
 [[ "$(cat "$fixture_dir/zip-files")" == "$expected_zip" ]] || {
   echo "Windows archive layout is incorrect." >&2
   exit 1

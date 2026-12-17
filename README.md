@@ -67,6 +67,15 @@ pages there instead. If `man` does not find them, add `~/.local/share/man` to
 `MANPATH`. `gitserious help` shows the same pages everywhere, with or without
 them.
 
+### Shell completions
+
+Homebrew installs the bash, zsh, and fish completions. Every release archive
+carries them in `completions/`, with PowerShell's as `_gitserious.ps1`. Load
+`gitserious.bash` from your bash completion folder, put `_gitserious` in a
+folder on zsh's `fpath`, or copy `gitserious.fish` to
+`~/.config/fish/completions`. From a clone of this repository,
+`cargo xtask build completions --out DIR` writes them to `DIR`.
+
 ## Quickstart
 
 ## Documentation

@@ -2,6 +2,7 @@
 
 pub mod cargo;
 pub mod cmd;
+pub mod completions;
 pub mod generated;
 pub mod man;
 pub mod rust;

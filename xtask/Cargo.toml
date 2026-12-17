@@ -12,6 +12,7 @@ publish = false
 [dependencies]
 cargo_metadata = { workspace = true }
 clap = { workspace = true }
+clap_complete = { workspace = true }
 gitserious-cli = { workspace = true }
 gitserious-manpage = { workspace = true }
 regex = { workspace = true }

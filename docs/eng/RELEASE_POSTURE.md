@@ -113,7 +113,7 @@ flowchart LR
   MacIntel --> Smoke
   MacArm --> Smoke
   Windows --> Smoke
-  Smoke --> Archives["archive binary + README + MIT + Apache-2.0 licenses + Unix man pages"]
+  Smoke --> Archives["archive binary + README + MIT + Apache-2.0 licenses + completions + Unix man pages"]
   Archives --> PerFile["sibling .sha256 files"]
   PerFile --> Assemble["assemble final bundle"]
   Assemble --> Manifest["release-manifest.json + SHA256SUMS"]
@@ -169,7 +169,11 @@ Each archive holds the binary, `README.md`, `LICENSE-MIT`, and
 macOS and Linux archives also hold the man pages that `cargo xtask build man`
 writes, at `man/man1/gitserious.1` and `man/man1/gitserious-<command>.1`. The
 Windows archive has none, since Windows has no `man`. Verification requires the
-same pages in every Unix archive.
+same pages in every Unix archive. Every archive also holds the completion
+scripts that `cargo xtask build completions` writes:
+`completions/gitserious.bash`, `completions/_gitserious` for zsh,
+`completions/gitserious.fish`, and `completions/_gitserious.ps1` for
+PowerShell.
 
 Each archive has a sibling `<archive>.sha256`. The final bundle also includes
 `SHA256SUMS`, `release-manifest.json`, `release-notes.md`, `CHANGELOG.md`,
@@ -562,7 +566,8 @@ brew upgrade gitserious
 ```
 
 The formula downloads the same immutable GitHub Release archives used by direct
-installers and installs the binary and the man pages from them; the tap does
+installers and installs the binary, the man pages, and the bash, zsh, and
+fish completions from them; the tap does
 not build or host bottles. The shell installer installs only the binary.
 
 ## Hosted Controls

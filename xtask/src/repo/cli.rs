@@ -52,6 +52,12 @@ enum Build {
     },
     /// Draw the brand assets under assets/brand from the TUI Home wordmark.
     Brand,
+    /// Write a shell completion script for bash, zsh, fish, and PowerShell.
+    Completions {
+        /// The folder that gets one script per shell.
+        #[arg(long, value_name = "DIR", default_value_os_t = target("completions"))]
+        out: PathBuf,
+    },
     /// Write gitserious's man pages, one for each page `gitserious help` shows.
     Man {
         /// The folder that gets `man1/`, as a MANPATH entry does.
@@ -81,6 +87,8 @@ enum Check {
     Man,
     /// Check that the brand assets match the TUI Home wordmark.
     Brand,
+    /// Write the completions into a temporary folder and parse each with its shell.
+    Completions,
     /// Check that each workspace crate depends only on what the architecture allows.
     Deps,
     /// Check that some build compiles every tracked Rust file.
@@ -114,7 +122,7 @@ pub fn run() -> ExitCode {
     let root = workspace_root();
     let cargo = std::env::var_os("CARGO");
     let mut stage = Xtask::parse().stage;
-    if let Stage::Build(Build::Man { out }) = &mut stage {
+    if let Stage::Build(Build::Man { out } | Build::Completions { out }) = &mut stage {
         match std::path::absolute(&*out) {
             Ok(absolute) => *out = absolute,
             Err(error) => return fail(&format!("cannot resolve {}: {error}", out.display())),
@@ -150,6 +158,17 @@ pub fn run() -> ExitCode {
             }
             Ok(())
         })),
+        Stage::Build(Build::Completions { out }) => outcome(
+            build::completions::build(&out)
+                .map(|written| {
+                    for path in written {
+                        println!("{}", path.display());
+                    }
+                })
+                .map_err(|error| {
+                    format!("cannot write the completions to {}: {error}", out.display())
+                }),
+        ),
         Stage::Build(Build::Man { out }) => match build::man::build(&out) {
             Ok(written) => {
                 for path in written {
@@ -179,6 +198,10 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
         Check::Lint => rust(root, cargo, component(Component::Lint)),
         Check::Test => rust(root, cargo, component(Component::Test)),
         Check::Package => rust(root, cargo, component(Component::Package)),
+        Check::Completions => outcome(
+            check::completions(&System, std::env::var_os("CI").is_some())
+                .map(|summary| println!("{summary}")),
+        ),
         Check::Brand => outcome(check::brand(root).map(|summary| println!("{summary}"))),
         Check::Deps => rust(root, cargo, |checkout| {
             println!(

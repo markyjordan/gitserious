@@ -101,6 +101,9 @@ formula = f'''class Gitserious < Formula
   def install
     bin.install "gitserious"
     man1.install Dir["man/man1/*.1"]
+    bash_completion.install "completions/gitserious.bash" => "gitserious"
+    zsh_completion.install "completions/_gitserious"
+    fish_completion.install "completions/gitserious.fish"
   end
 
   test do

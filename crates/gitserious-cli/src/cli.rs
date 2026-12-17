@@ -134,7 +134,8 @@ fn documented_command(arguments: &[OsString]) -> Option<&str> {
 }
 
 /// The command line as the CLI parses and prints it, where `help` takes only a command's name.
-pub(crate) fn root() -> clap::Command {
+#[must_use]
+pub fn root() -> clap::Command {
     let root = Cli::command();
     let names: Vec<String> = root
         .get_subcommands()

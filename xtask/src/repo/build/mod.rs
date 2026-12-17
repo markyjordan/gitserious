@@ -1,6 +1,7 @@
 //! `cargo xtask build`: files made from the repository.
 
 pub mod brand;
+pub mod completions;
 pub mod man;
 
 use std::ffi::OsStr;
