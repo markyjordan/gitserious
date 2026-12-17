@@ -4,6 +4,7 @@ pub mod compiled_sources;
 pub mod constant;
 pub mod crate_layers;
 pub mod dead_code;
+pub mod publishable;
 pub mod unused_pub;
 
 use std::collections::BTreeSet;

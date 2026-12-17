@@ -9,10 +9,11 @@ pub mod tag;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+use cargo_metadata::MetadataCommand;
 use clap::Subcommand;
 
 use crate::kit::cmd::{self, Cmd};
-use crate::kit::{github, tools};
+use crate::kit::{github, rust, tools};
 
 #[derive(Clone, Copy, Debug, Subcommand)]
 pub enum Task {
@@ -27,6 +28,8 @@ pub enum Task {
     Readiness,
     /// Check readiness, then run the release gate.
     Check,
+    /// Print each publishable crate and its version, in the order to publish them.
+    ListPublishable,
 }
 
 /// The first of `names` set to something, else empty.
@@ -101,38 +104,142 @@ pub fn run(
             println!("{created}");
             Ok(())
         }
-        Task::Readiness => readiness(runner, root, cargo),
-        // The gate runs as its own command, as the release workflow's job runs it.
-        Task::Check => {
-            readiness(runner, root, cargo)?;
+        Task::Readiness => readiness(runner, root, &readiness_request(), cargo),
+        Task::Check => check(runner, root, &readiness_request(), cargo),
+        Task::ListPublishable => {
             let program = cargo()?;
-            cmd::succeed(
-                runner,
-                &program,
-                &["xtask", "check", "gate", "release"].map(OsStr::new),
-            )
+            let args = ["metadata", "--locked", "--format-version", "1"].map(OsStr::new);
+            let output = runner
+                .read(&program, &args)
+                .map_err(|error| format!("cannot run {program}: {error}"))?;
+            if !output.success {
+                return Err(format!("`{program} metadata` failed"));
+            }
+            let metadata = MetadataCommand::parse(&output.stdout)
+                .map_err(|error| format!("cannot read cargo metadata: {error}"))?;
+            for (name, version) in rust::publishable::order(&metadata)? {
+                println!("{name}\t{version}");
+            }
+            Ok(())
         }
     }
 }
 
+/// What readiness checks, from `RELEASE_MODE`, `RELEASE_TAG`, and `RELEASE_REF` or
+/// `GITHUB_REF_NAME`.
+fn readiness_request() -> (String, String, String) {
+    (
+        or(env(&["RELEASE_MODE"]), "dry-run"),
+        env(&["RELEASE_TAG"]),
+        env(&["RELEASE_REF", "GITHUB_REF_NAME"]),
+    )
+}
+
 /// Checks the checkout can be released, printing what it validated for a tag.
-pub fn readiness(
+fn readiness(
     runner: &dyn Cmd,
     root: &Path,
+    (mode, tag, release_ref): &(String, String, String),
     cargo: &mut dyn FnMut() -> Result<String, String>,
 ) -> Result<(), String> {
-    let validated = readiness::check(
-        runner,
-        root,
-        &readiness::Readiness {
-            mode: &or(env(&["RELEASE_MODE"]), "dry-run"),
-            tag: &env(&["RELEASE_TAG"]),
-            release_ref: &env(&["RELEASE_REF", "GITHUB_REF_NAME"]),
-        },
-        cargo,
-    )?;
-    if let Some(validated) = validated {
+    let request = readiness::Readiness {
+        mode,
+        tag,
+        release_ref,
+    };
+    if let Some(validated) = readiness::check(runner, root, &request, cargo)? {
         println!("{validated}");
     }
     Ok(())
+}
+
+/// Checks readiness, then runs the release gate as its own command, as the release
+/// workflow's job runs it, and only when the checkout is ready.
+fn check(
+    runner: &dyn Cmd,
+    root: &Path,
+    request: &(String, String, String),
+    cargo: &mut dyn FnMut() -> Result<String, String>,
+) -> Result<(), String> {
+    readiness(runner, root, request, cargo)?;
+    let program = cargo()?;
+    cmd::succeed(
+        runner,
+        &program,
+        &["xtask", "check", "gate", "release"].map(OsStr::new),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::kit::cmd::{Fake, Output};
+
+    use super::*;
+
+    fn untagged(release_ref: &str) -> (String, String, String) {
+        ("dry-run".to_owned(), String::new(), release_ref.to_owned())
+    }
+
+    fn checkout() -> std::io::Result<tempfile::TempDir> {
+        let root = tempfile::tempdir()?;
+        for file in [
+            "Cargo.toml",
+            "Cargo.lock",
+            "README.md",
+            "CHANGELOG.md",
+            "LICENSE-MIT",
+            "LICENSE-APACHE-2.0",
+        ] {
+            std::fs::write(root.path().join(file), file)?;
+        }
+        Ok(root)
+    }
+
+    fn cargo_answers() -> Fake {
+        Fake::new(vec![(
+            "cargo",
+            Output {
+                success: true,
+                stdout: String::new(),
+                stderr: String::new(),
+            },
+        )])
+    }
+
+    #[test]
+    fn check_runs_the_release_gate_once_the_checkout_is_ready() -> std::io::Result<()> {
+        let root = checkout()?;
+        let runner = cargo_answers();
+
+        assert_eq!(
+            check(&runner, root.path(), &untagged("main"), &mut || Ok(
+                "cargo".to_owned()
+            )),
+            Ok(())
+        );
+        assert_eq!(runner.calls(), ["cargo xtask check gate release"]);
+        Ok(())
+    }
+
+    #[test]
+    fn check_runs_no_gate_for_a_checkout_that_is_not_ready() -> std::io::Result<()> {
+        let root = checkout()?;
+        let runner = cargo_answers();
+
+        assert_eq!(
+            check(&runner, root.path(), &untagged("marky/topic"), &mut || Ok(
+                "cargo".to_owned()
+            )),
+            Err("Unsupported release ref: marky/topic".to_owned())
+        );
+        std::fs::remove_file(root.path().join("LICENSE-MIT"))?;
+        assert_eq!(
+            check(&runner, root.path(), &untagged("main"), &mut || Ok(
+                "cargo".to_owned()
+            )),
+            Err("LICENSE-MIT is required for release readiness.".to_owned())
+        );
+        assert!(runner.calls().is_empty(), "{:?}", runner.calls());
+        Ok(())
+    }
 }
