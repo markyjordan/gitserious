@@ -57,6 +57,8 @@ for target, filename in targets:
         "LICENSE-MIT": "MIT fixture\n",
         "README.md": "# gitserious fixture\n",
     }
+    for script in ("gitserious.bash", "_gitserious", "gitserious.fish", "_gitserious.ps1"):
+        members[f"completions/{script}"] = f"# {script}\n"
     if filename.endswith(".zip"):
         members["gitserious.exe"] = "windows fixture binary\n"
         with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -230,7 +232,9 @@ PY
   refresh_index
 }
 
-base_members=(LICENSE-APACHE-2.0 LICENSE-MIT README.md gitserious)
+base_members=(LICENSE-APACHE-2.0 LICENSE-MIT README.md gitserious
+  completions/gitserious.bash completions/_gitserious completions/gitserious.fish
+  completions/_gitserious.ps1)
 man_pages=(man/man1/gitserious.1 man/man1/gitserious-init.1)
 
 build_fixture
@@ -246,6 +250,10 @@ expect_fail "a target archive with an unexpected member"
 build_fixture
 rewrite_linux_archive "${base_members[@]}"
 expect_fail "a Unix archive without its man pages"
+
+build_fixture
+rewrite_linux_archive "${base_members[@]:0:4}" "${man_pages[@]}"
+expect_fail "an archive without its shell completions"
 
 build_fixture
 rewrite_linux_archive "${base_members[@]}" "${man_pages[@]}" man/man1/gitserious-extra.1

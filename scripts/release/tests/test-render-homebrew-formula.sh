@@ -31,6 +31,9 @@ grep -F 'releases/download/v0.1.0/gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.
 grep -F 'depends_on arch: :arm64' "$formula" >/dev/null
 grep -F 'system bin/"gitserious"' "$formula" >/dev/null
 grep -F 'man1.install Dir["man/man1/*.1"]' "$formula" >/dev/null
+grep -F 'bash_completion.install "completions/gitserious.bash" => "gitserious"' "$formula" >/dev/null
+grep -F 'zsh_completion.install "completions/_gitserious"' "$formula" >/dev/null
+grep -F 'fish_completion.install "completions/gitserious.fish"' "$formula" >/dev/null
 if grep -F 'windows' "$formula" >/dev/null; then
   echo "Rendered Homebrew formula exposed the Windows-only asset." >&2
   exit 1

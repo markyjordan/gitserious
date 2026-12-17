@@ -66,6 +66,8 @@ cp README.md LICENSE-MIT LICENSE-APACHE-2.0 "$stage_dir/"
 if [[ -z "$binary_suffix" ]]; then
   "$CARGO" xtask build man --out "$stage_dir/man" >/dev/null
 fi
+# Every archive carries the completions, PowerShell's for Windows.
+"$CARGO" xtask build completions --out "$stage_dir/completions" >/dev/null
 
 mkdir -p "$output_dir"
 archive="gitserious-${target}.${archive_format}"

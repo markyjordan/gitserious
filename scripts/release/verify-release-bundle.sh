@@ -78,6 +78,13 @@ archive_members = {
     "LICENSE-MIT",
     "README.md",
 }
+# Every archive holds a completion script for each supported shell.
+archive_members |= {
+    "completions/gitserious.bash",
+    "completions/_gitserious",
+    "completions/gitserious.fish",
+    "completions/_gitserious.ps1",
+}
 # Unix archives also hold the man pages: the overview and one page per command.
 man_page_pattern = re.compile(r"^man/man1/gitserious(-[a-z]+)?\.1$")
 unix_man_pages = None
