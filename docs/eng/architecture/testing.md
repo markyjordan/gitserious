@@ -89,17 +89,18 @@ The test prints one line per seed on stderr with its depth, states, transitions,
 
 ## Verification
 
-`cargo xtask check <component>` runs one component, and `cargo xtask check gate dev` runs `rust`, `fmt`, `lint`, and `test` in order; the `main` and `release` gates add `package`. CI runs `rust` and `test` on Ubuntu, macOS, and Windows.
+`cargo xtask check <component>` runs one component, and `cargo xtask check gate dev` runs `rust`, `drift`, `fmt`, `lint`, and `test` in order; the `main` and `release` gates add `package`. CI runs `rust`, `drift`, and `test` on Ubuntu, macOS, and Windows.
 
 | Component | Commands |
 |---|---|
 | `fmt` | `cargo fmt --all --check` |
-| `rust` | `cargo xtask check deps`, then `cargo check --locked --workspace --all-targets --all-features`, then `cargo xtask check compiled-sources`, on every OS. On Linux only, it runs `cargo xtask check dead-code`, then `cargo xtask check man`, which lints every man page with the `mandoc` the workflow installs. |
+| `rust` | `cargo xtask check deps`, then `cargo check --locked --workspace --all-targets --all-features`, then `cargo xtask check compiled-sources`, on every OS. On Linux only, it runs `cargo xtask check dead-code`. |
+| `drift` | `cargo xtask check brand`, which fails when `assets/brand` no longer matches the TUI wordmark, on every OS. Outside Windows, `cargo xtask check completions` parses the bash, zsh, and fish completions with each shell it finds; CI must have bash. On Linux only, `cargo xtask check man` lints every man page with the `mandoc` the workflow installs. |
 | `lint` | `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` |
 | `test` | `cargo test --locked --workspace --all-targets --all-features`, then `cargo test --locked --workspace --doc` |
 | `package` | `cargo build --locked --workspace --all-targets --all-features --release`, then `cargo package --locked --workspace --list` |
 
-`rust` skips the dead-code scan and the man-page lint on macOS and Windows, so a local pass on a Mac does not cover them. Run `cargo xtask check man` to lint the man pages locally; without `mandoc` or `groff` it says so and passes, and in CI it fails instead. `cargo xtask check dead-code` runs anywhere, and looks for `allow(dead_code)` only under `crates/*/src`, so in `tests/` only the compiler reports an unused fixture. The `#![allow(dead_code)]` at the top of `crates/gitserious-fs/tests/support/mod.rs` hides every unused FS fixture from it. `crates/gitserious/tests/support/mod.rs` has no blanket allow. Each executable test target compiles its own copy of the module, so each public item that some target leaves unused carries its own `#[allow(dead_code)]`. The compiler reports any other unused item, but not an allowed item that no target uses.
+`rust` skips the dead-code scan and `drift` the man-page lint on macOS and Windows, so a local pass on a Mac does not cover them. Run `cargo xtask check man` to lint the man pages locally; without `mandoc` or `groff` it says so and passes, and in CI it fails instead. `cargo xtask check dead-code` runs anywhere, and looks for `allow(dead_code)` only under `crates/*/src`, so in `tests/` only the compiler reports an unused fixture. The `#![allow(dead_code)]` at the top of `crates/gitserious-fs/tests/support/mod.rs` hides every unused FS fixture from it. `crates/gitserious/tests/support/mod.rs` has no blanket allow. Each executable test target compiles its own copy of the module, so each public item that some target leaves unused carries its own `#[allow(dead_code)]`. The compiler reports any other unused item, but not an allowed item that no target uses.
 
 A change that moves, adds, or removes tests reports the test list before and after. On macOS at `f6a082c` with the follow-ups, `cargo test --workspace -- --list` lists 605 tests. No crate has a doc test.
 
