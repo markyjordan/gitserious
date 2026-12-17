@@ -6,9 +6,9 @@ release_workflow="$repo_root/.github/workflows/release.yml"
 builder_workflow="$repo_root/.github/workflows/build-release-binaries.yml"
 prepare_workflow="$repo_root/.github/workflows/prepare-release.yml"
 homebrew_workflow="$repo_root/.github/workflows/update-homebrew-tap.yml"
-automation_runner="$repo_root/scripts/ci/run-automation-quality.sh"
+automation_runner="$repo_root/xtask/src/repo/check.rs"
 
-grep -F 'bash scripts/release/tests/run.sh' "$automation_runner" >/dev/null
+grep -F '"scripts/release/tests/run.sh"' "$automation_runner" >/dev/null
 if rg -n 'scripts/release/test-[^/[:space:]]+\.sh' \
   "$repo_root/.github/workflows" "$automation_runner" >/dev/null; then
   echo "Release tests must be invoked from scripts/release/tests/." >&2

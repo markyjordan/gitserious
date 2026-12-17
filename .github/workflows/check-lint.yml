@@ -32,4 +32,4 @@ jobs:
       - name: Lint Rust workspace
         run: |
           set -euo pipefail
-          bash scripts/ci/run-rust-quality.sh lint
+          cargo xtask check lint

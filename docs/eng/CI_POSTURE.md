@@ -8,8 +8,8 @@ The authoritative analyzer is zizmor **1.30.0**, separately from the pinned
 zizmor-action **v0.6.4** (`cc914d7f3750a2d13d75c7f184a1060aa0e9d482`). The
 previous action v0.6.2 only mapped versions through 1.29.0; v0.6.4 includes
 the 1.30.0 container digest. Local verification uses
-`bash scripts/ci/run-zizmor.sh` with `GH_TOKEN` or `GITHUB_TOKEN` supplied by
-the caller. It rejects other analyzer versions and runs authenticated audits
+`cargo xtask check security zizmor` with `GH_TOKEN` or `GITHUB_TOKEN` supplied
+by the caller. It rejects other analyzer versions and runs authenticated audits
 with the hosted pedantic persona and medium confidence/severity thresholds.
 `--offline` is explicitly partial verification, never evidence of online parity.
 
@@ -40,8 +40,8 @@ These labels pin OS generations, not immutable images: GitHub continues to
 update installed packages within each generation. Contract fixtures reject
 floating `*-latest` OS labels.
 
-Automation entrypoints identify missing actionlint, ShellCheck, and cargo-audit
-on stderr with the workflow containing the required version. Installed-tool
+`cargo xtask check automation` and `cargo xtask check security` name a missing
+actionlint, ShellCheck, cargo-audit, or zizmor on stderr. Installed-tool
 failures still propagate as failures rather than missing-prerequisite messages.
 
 `./scripts/setup/bootstrap.sh` requires just 1.33.0 or newer and rustup,
@@ -59,9 +59,10 @@ same pin. Installation failures stop setup; successful installation is
 validated with the shared guard and reports resolved Cargo/rustc versions.
 The runtime guard remains validation-only.
 
-All ten hosted Rust setup blocks call this entrypoint using Bash. Native
-release builds forward their matrix target explicitly. The musl test lanes
-forward theirs only when set, and `run-rust-quality.sh test` passes a
+All sixteen hosted Rust setup blocks call this entrypoint using Bash; six are
+in `automation-quality.yml`, whose jobs run `cargo xtask check automation`.
+Native release builds forward their matrix target explicitly. The musl test
+lanes forward theirs only when set, and `cargo xtask check test` passes a
 non-empty `TARGET` to both `cargo test` runs. Downstream scripts
 retain their guards: setup-step shell exports do not persist between Actions
 steps. Workflow contract fixtures enforce shared setup and target forwarding.
@@ -137,16 +138,19 @@ The `justfile` is a convenience interface, not an independent policy engine.
 It declares one module per stage under `just/` (`setup`, `check`, `build`,
 `release`, `ops`, and `evals`), and `just` lists every recipe. Each module
 sets its own working directory and shell, because modules do not inherit the
-root file's settings. The `check` recipes call the same scripts used by hosted
-workflows:
+root file's settings. The `check` recipes run the same `cargo xtask check`
+commands as hosted workflows:
 
 | Recipe | What it runs | What it does not prove |
 | --- | --- | --- |
-| `just check rust` | Locked Cargo metadata and `cargo check` for the workspace, all targets, and all features | Other quality categories or hosted runner coverage |
+| `just check rust` | Locked Cargo metadata and `cargo check` for the workspace, all targets, and all features, then the compiled-sources and crate-dependency checks | Other quality categories or hosted runner coverage |
 | `just check fmt` | `cargo fmt --all --check` | Lint or tests |
 | `just check lint` | Locked workspace Clippy with warnings denied | Tests or dependency advisories |
 | `just check test` | Locked workspace tests plus doctests | Formatting, Clippy, or hosted policy |
-| `just check` | `just check gate dev`: check, format, lint, tests, and doctests sequentially through `scripts/ci/check-merge-into-dev.sh` | The entire hosted pipeline |
+| `just check` | `just check gate dev`: rust, format, lint, tests, and doctests in order through `cargo xtask check gate dev` | The entire hosted pipeline |
+| `just check package` | Release build of every target, then each package's file list | Tests or publication |
+| `just check security` | cargo-audit, then zizmor 1.30.0 online, or offline with `--offline` | Dependency review or rulesets |
+| `just check automation` | actionlint, ShellCheck, the script, release, and status fixtures, and the brand check | Rust quality |
 | `just check fixtures` | Every fixture suite under `scripts/` | Rust matrices, live APIs, rulesets, environments, or publication |
 
 The slightly confusing part is `just check`: it is the complete local
@@ -154,8 +158,9 @@ Rust-quality loop, not a local simulation of GitHub Actions. It does not run
 actionlint, ShellCheck, zizmor, `cargo audit`, dependency review, native
 release builders, release readiness, or trusted-review API checks. Those jobs
 need their own tools, runner operating systems, GitHub event data, or hosted
-controls. Keeping the gate narrow makes it fast and deterministic while the
-more explicit `fixtures` recipe exercises portable policy helpers.
+controls. Keeping the gate narrow makes it fast and deterministic. The
+`security` and `automation` recipes run the tool checks once their tools are
+installed, and the `fixtures` recipe exercises portable policy helpers.
 `just check gate main` and `just check gate release` run the gates for those
 branches.
 

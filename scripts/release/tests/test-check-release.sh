@@ -45,7 +45,7 @@ EOF
 cat >"$fake_bin/quality-runner" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\n' "${1:?component is required}" >>"${QUALITY_LOG:?QUALITY_LOG is required}"
+printf '%s\n' "${*:?a check is required}" >>"${QUALITY_LOG:?QUALITY_LOG is required}"
 EOF
 chmod +x "$fake_bin/cargo" "$fake_bin/quality-runner"
 
@@ -66,7 +66,7 @@ git -C "$repo" push -q origin v0.1.0
     QUALITY_LOG="$quality_log" RELEASE_TAG=v0.1.0 bash "$validator" >/dev/null
 )
 
-expected_components=$'check\nfmt\nlint\ntest\nrelease'
+expected_components='gate release'
 if [[ "$(cat "$quality_log")" != "$expected_components" ]]; then
   echo "Release readiness did not run the complete quality surface." >&2
   exit 1

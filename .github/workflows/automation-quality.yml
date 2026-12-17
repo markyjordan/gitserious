@@ -38,10 +38,16 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$install_dir"
           printf '%s\n' "$install_dir" >>"$GITHUB_PATH"
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Validate workflow syntax and expressions
         run: |
           set -euo pipefail
-          bash scripts/ci/run-automation-quality.sh actionlint
+          cargo xtask check automation actionlint
 
   shellcheck:
     name: shellcheck
@@ -68,10 +74,16 @@ jobs:
           tar -xzf "/tmp/$archive" -C /tmp
           printf '%s\n' "/tmp/shellcheck-${SHELLCHECK_VERSION}" >>"$GITHUB_PATH"
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Validate shell scripts
         run: |
           set -euo pipefail
-          bash scripts/ci/run-automation-quality.sh shellcheck
+          cargo xtask check automation shellcheck
 
   release-policy-fixtures:
     name: release-policy-fixtures
@@ -85,10 +97,16 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Exercise release policy fixtures
         run: |
           set -euo pipefail
-          bash scripts/ci/run-automation-quality.sh release-policy-fixtures
+          cargo xtask check automation release-fixtures
 
   status-fixtures:
     name: status-fixtures
@@ -102,10 +120,16 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Exercise status script fixtures
         run: |
           set -euo pipefail
-          bash scripts/ci/run-automation-quality.sh status-fixtures
+          cargo xtask check automation status-fixtures
 
   brand:
     name: brand
@@ -119,10 +143,16 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Check brand assets match the TUI wordmark
         run: |
           set -euo pipefail
-          bash scripts/ci/run-automation-quality.sh brand
+          cargo xtask check automation brand
 
   ci-script-fixtures:
     name: ci-script-fixtures
@@ -136,12 +166,16 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Exercise CI script fixtures
         run: |
           set -euo pipefail
-          bash scripts/setup/tests/run.sh
-          bash scripts/govern/tests/run.sh
-          bash scripts/ci/tests/run.sh
+          cargo xtask check automation script-fixtures
 
   zizmor:
     name: zizmor

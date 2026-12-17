@@ -113,7 +113,7 @@ jobs:
       - name: Build and inspect release packages
         run: |
           set -euo pipefail
-          bash scripts/ci/run-rust-quality.sh release
+          cargo xtask check package
 
   native-binaries:
     name: native-binaries

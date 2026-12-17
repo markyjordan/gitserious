@@ -32,4 +32,4 @@ jobs:
       - name: Check Rust formatting
         run: |
           set -euo pipefail
-          bash scripts/ci/run-rust-quality.sh fmt
+          cargo xtask check fmt

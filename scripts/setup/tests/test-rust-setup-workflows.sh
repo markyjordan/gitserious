@@ -8,7 +8,7 @@ import sys
 
 workflows = pathlib.Path(sys.argv[1]) / '.github/workflows'
 expected = {
-    'build-release-binaries.yml': 1, 'check-code.yml': 1,
+    'automation-quality.yml': 6, 'build-release-binaries.yml': 1, 'check-code.yml': 1,
     'check-fmt.yml': 1, 'check-lint.yml': 1, 'ci.yml': 1,
     'dependency-security.yml': 1, 'release-readiness.yml': 1,
     'release.yml': 2, 'test.yml': 1,

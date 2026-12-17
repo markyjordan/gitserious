@@ -5,7 +5,6 @@ test_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 fixtures=(
   test-strict-workflows.sh
-  test-prerequisite-errors.sh
   test-maintainer-registry.sh
   test-maintainer-signatures.sh
   test-report-trusted-automation-status.sh
