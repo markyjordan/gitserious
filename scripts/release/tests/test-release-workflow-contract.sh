@@ -25,15 +25,10 @@ grep -F 'cargo test --locked -p xtask -- repo::release::readiness' \
 for fixture_reference in \
   'cargo test --locked -p xtask -- repo::release::request' \
   'cargo test --locked -p xtask -- repo::release::bundle repo::release::verify' \
-  'scripts/release/tests/test-publish-release-candidate.sh' \
-  'scripts/release/tests/test-publish-stable.sh'; do
+  'cargo test --locked -p xtask -- repo::release::publish'; do
   grep -F "$fixture_reference" "$release_workflow" >/dev/null
 done
-for fixture_reference in \
-  'scripts/release/tests/test-render-homebrew-formula.sh' \
-  'scripts/release/tests/test-update-homebrew-tap.sh'; do
-  grep -F "$fixture_reference" "$homebrew_workflow" >/dev/null
-done
+grep -F 'cargo test --locked -p xtask -- repo::release::homebrew' "$homebrew_workflow" >/dev/null
 
 grep -F 'environment: release-branch-management' "$prepare_workflow" >/dev/null
 if grep -F 'environment: release-management' "$prepare_workflow" >/dev/null; then
@@ -61,7 +56,7 @@ done
 grep -F 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6' \
   "$release_workflow" >/dev/null
 grep -F 'target/release-artifacts/release-manifest.json' "$release_workflow" >/dev/null
-grep -F '          bash scripts/release/write-release-summary.sh' "$release_workflow" >/dev/null
+grep -F '          cargo xtask release summary' "$release_workflow" >/dev/null
 
 request_validation_line="$(
   grep -nF '          cargo xtask release request' "$release_workflow" |
@@ -162,14 +157,13 @@ grep -F 'uses: ./.github/workflows/update-homebrew-tap.yml' "$release_workflow" 
 homebrew_job="$(sed -n '/^  update-homebrew-tap:/,$p' "$release_workflow")"
 printf '%s\n' "$homebrew_job" | grep -F 'attestations: read' >/dev/null
 printf '%s\n' "$homebrew_job" | grep -F 'contents: read' >/dev/null
-grep -F 'bash scripts/release/validate-homebrew-release.sh' "$homebrew_workflow" >/dev/null
+grep -F 'cargo xtask release homebrew-release' "$homebrew_workflow" >/dev/null
 grep -F -- '--json isDraft,isPrerelease,tagName,url' "$homebrew_workflow" >/dev/null
 grep -F "repos/\${SOURCE_REPOSITORY}/commits/\${RELEASE_TAG}" \
   "$homebrew_workflow" >/dev/null
 
 if rg -n -- '--clobber|gh release upload' \
-  "$repo_root/scripts/release/publish-release-candidate.sh" \
-  "$repo_root/scripts/release/publish-stable.sh" \
+  "$repo_root/xtask/src/repo/release/publish.rs" \
   "$release_workflow" >/dev/null; then
   echo "Release path still permits mutable asset uploads." >&2
   exit 1

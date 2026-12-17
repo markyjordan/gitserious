@@ -29,8 +29,6 @@ mkdir -p "$fake_bin" "$SIMULATION_STATE" "$TMPDIR"
 # Built with the real toolchain before the fakes take its place on PATH.
 cargo build --quiet --locked --package xtask --manifest-path "$repo_root/Cargo.toml"
 xtask="${CARGO_TARGET_DIR:-$repo_root/target}/debug/xtask"
-# The fake Cargo runs `cargo xtask release` through it, as Cargo runs the alias.
-export SIMULATION_XTASK="$xtask"
 
 # shellcheck source=scripts/release/tests/toolchain-fixture.sh
 source "$script_dir/tests/toolchain-fixture.sh"
@@ -136,7 +134,7 @@ TARGETS
     RELEASE_SOURCE_COMMIT="$commit" ARTIFACT_DIR=target/release-artifacts \
     "$xtask" release verify-bundle
   run "write-release-summary $tag" ARTIFACT_DIR=target/release-artifacts \
-    RELEASE_SOURCE_REF="$tag" bash "$script_dir/write-release-summary.sh"
+    RELEASE_SOURCE_REF="$tag" "$xtask" release summary
   bundle "$tag"
 }
 
@@ -182,13 +180,13 @@ PY
 release v0.1.0-rc1 publish
 step "publish-release-candidate v0.1.0-rc1"
 (cd "$source_repo" && RELEASE_MODE=publish RELEASE_TAG=v0.1.0-rc1 \
-  ARTIFACT_DIR=target/release-artifacts bash "$script_dir/publish-release-candidate.sh") \
+  ARTIFACT_DIR=target/release-artifacts "$xtask" release publish-candidate) \
   >>"$SIMULATION_LOG" 2>&1 || stopped "publish-release-candidate"
 
 release v0.1.0 publish
 step "publish-stable v0.1.0"
-(cd "$source_repo" && RELEASE_MODE=publish RELEASE_TAG=v0.1.0 CRATES_IO_TOKEN=simulation \
-  ARTIFACT_DIR=target/release-artifacts bash "$script_dir/publish-stable.sh") \
+(cd "$source_repo" && RELEASE_MODE=publish RELEASE_TAG=v0.1.0 CARGO_REGISTRY_TOKEN=simulation \
+  ARTIFACT_DIR=target/release-artifacts "$xtask" release publish-stable) \
   >>"$SIMULATION_LOG" 2>&1 || stopped "publish-stable"
 
 # update-homebrew-tap.yml.
@@ -198,7 +196,7 @@ gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrer
   >"$work/release-metadata.json"
 run "validate-homebrew-release" RELEASE_TAG=v0.1.0 SOURCE_REPOSITORY="$GITHUB_REPOSITORY" \
   MANIFEST_FILE="$assets/release-manifest.json" RELEASE_METADATA_FILE="$work/release-metadata.json" \
-  TAG_COMMIT="$commit" bash "$script_dir/validate-homebrew-release.sh"
+  TAG_COMMIT="$commit" "$xtask" release homebrew-release
 tap="$work/tap"
 mkdir -p "$tap"
 cat >"$tap/README.md" <<'README'
@@ -219,7 +217,7 @@ git -C "$tap" push -q -u origin main
 run "update-homebrew-tap" RELEASE_TAG=v0.1.0 SOURCE_REPOSITORY="$GITHUB_REPOSITORY" \
   TAP_REPOSITORY=markyjordan/homebrew-tap ASSET_DIR="$assets" \
   MANIFEST_FILE="$assets/release-manifest.json" TAP_DIR="$tap" \
-  bash "$script_dir/update-homebrew-tap.sh"
+  "$xtask" release homebrew-tap
 printf '\n== tap\n' >>"$SIMULATION_LOG"
 git --git-dir="$tap_origin" for-each-ref --format='branch: %(refname:short)' refs/heads >>"$SIMULATION_LOG"
 for branch in $(git --git-dir="$tap_origin" for-each-ref --format='%(refname:short)' refs/heads); do

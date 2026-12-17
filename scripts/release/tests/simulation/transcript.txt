@@ -284,7 +284,6 @@ file: release-notes.md
   | - Simulated release.
 
 == publish-release-candidate v0.1.0-rc1
-cargo xtask release verify-bundle
 Verified publish release bundle for v0.1.0-rc1 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
 gh release view v0.1.0-rc1 --repo markyjordan/gitserious
 gh release create v0.1.0-rc1 target/release-artifacts/CHANGELOG.md target/release-artifacts/SHA256SUMS target/release-artifacts/gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-source.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip target/release-artifacts/gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/install.sh target/release-artifacts/package-files.txt target/release-artifacts/release-manifest.json target/release-artifacts/release-notes.md --repo markyjordan/gitserious --verify-tag --prerelease --title v0.1.0-rc1 --notes-file target/release-artifacts/release-notes.md
@@ -565,7 +564,6 @@ file: release-notes.md
   | - Simulated release.
 
 == publish-stable v0.1.0
-cargo xtask release verify-bundle
 Verified publish release bundle for v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
 gh release view v0.1.0 --repo markyjordan/gitserious
 cargo --version
@@ -606,7 +604,7 @@ Validated stable GitHub Release v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62
 
 == update-homebrew-tap
 gh pr list --repo markyjordan/homebrew-tap --state open --head automation/gitserious-v0.1.0 --json number --jq .[0].number // empty
-gh pr create --repo markyjordan/homebrew-tap --base main --head automation/gitserious-v0.1.0 --title gitserious v0.1.0 --body-file <tmp>/pr-body.md
+gh pr create --repo markyjordan/homebrew-tap --base main --head automation/gitserious-v0.1.0 --title gitserious v0.1.0 --body-file <tmp>
   | Updates `gitserious` to [v0.1.0](https://github.com/markyjordan/gitserious/releases/tag/v0.1.0).
   | 
   | Source commit: `a6bade62fed3204e3c614369a1963c3e513a62e0`
