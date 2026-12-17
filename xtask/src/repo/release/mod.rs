@@ -1,10 +1,13 @@
 //! `cargo xtask release`: the steps of making a release, one per workflow job. Each reads
 //! the environment its workflow step sets, as the release scripts did.
 
+pub mod binary;
+pub mod bundle;
 pub mod prepare;
 pub mod readiness;
 pub mod request;
 pub mod tag;
+pub mod verify;
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -14,6 +17,16 @@ use clap::Subcommand;
 
 use crate::kit::cmd::{self, Cmd};
 use crate::kit::{github, rust, tools};
+
+/// The targets every release ships, in the order the bundle and manifest list them.
+pub const TARGETS: [&str; 6] = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+];
 
 #[derive(Clone, Copy, Debug, Subcommand)]
 pub enum Task {
@@ -30,6 +43,13 @@ pub enum Task {
     Check,
     /// Print each publishable crate and its version, in the order to publish them.
     ListPublishable,
+    /// Build and archive gitserious for `TARGET` as `ARCHIVE_FORMAT` in `OUTPUT_DIR`.
+    Binary,
+    /// Assemble the release bundle for `RELEASE_TAG` from `BINARY_ARTIFACT_DIR` into
+    /// `ARTIFACT_DIR`.
+    Bundle,
+    /// Verify the release bundle in `ARTIFACT_DIR` for `RELEASE_TAG` and `RELEASE_MODE`.
+    VerifyBundle,
 }
 
 /// The first of `names` set to something, else empty.
@@ -106,6 +126,9 @@ pub fn run(
         }
         Task::Readiness => readiness(runner, root, &readiness_request(), cargo),
         Task::Check => check(runner, root, &readiness_request(), cargo),
+        Task::Binary => build_binary(runner, root, cargo),
+        Task::Bundle => assemble_bundle(runner, root, cargo),
+        Task::VerifyBundle => verify_bundle(runner, root),
         Task::ListPublishable => {
             let program = cargo()?;
             let args = ["metadata", "--locked", "--format-version", "1"].map(OsStr::new);
@@ -123,6 +146,86 @@ pub fn run(
             Ok(())
         }
     }
+}
+
+/// Builds and archives one target, from `TARGET`, `ARCHIVE_FORMAT`, and `OUTPUT_DIR`.
+fn build_binary(
+    runner: &dyn Cmd,
+    root: &Path,
+    cargo: &mut dyn FnMut() -> Result<String, String>,
+) -> Result<(), String> {
+    let output_dir = PathBuf::from(or(env(&["OUTPUT_DIR"]), "target/release-binaries"));
+    let built = binary::build(
+        runner,
+        root,
+        &binary::Binary {
+            target: &required("TARGET")?,
+            format: &or(env(&["ARCHIVE_FORMAT"]), "tar.gz"),
+            output_dir: &output_dir,
+        },
+        cargo,
+    )?;
+    println!("{built}");
+    Ok(())
+}
+
+/// Assembles the bundle, from `RELEASE_TAG`, `RELEASE_MODE`, `BINARY_ARTIFACT_DIR`, and
+/// `ARTIFACT_DIR`, recording the current time.
+fn assemble_bundle(
+    runner: &dyn Cmd,
+    root: &Path,
+    cargo: &mut dyn FnMut() -> Result<String, String>,
+) -> Result<(), String> {
+    let format =
+        time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z");
+    let created_at = time::OffsetDateTime::now_utc()
+        .format(format)
+        .map_err(|error| error.to_string())?;
+    let artifact_dir = PathBuf::from(or(env(&["ARTIFACT_DIR"]), "target/release-artifacts"));
+    let assembled = bundle::assemble(
+        runner,
+        root,
+        &bundle::Bundle {
+            tag: &required("RELEASE_TAG")?,
+            mode: &or(env(&["RELEASE_MODE"]), "dry-run"),
+            binary_dir: &PathBuf::from(or(
+                env(&["BINARY_ARTIFACT_DIR"]),
+                "target/release-binaries",
+            )),
+            artifact_dir: &artifact_dir,
+            created_at: &created_at,
+        },
+        cargo,
+    )?;
+    println!("{assembled}");
+    Ok(())
+}
+
+/// Verifies the bundle, from `RELEASE_TAG`, `RELEASE_MODE`, `ARTIFACT_DIR`, and
+/// `RELEASE_SOURCE_COMMIT`, else the checked-out commit.
+fn verify_bundle(runner: &dyn Cmd, root: &Path) -> Result<(), String> {
+    let tag = required("RELEASE_TAG")?;
+    let mode = or(env(&["RELEASE_MODE"]), "dry-run");
+    let artifact_dir = PathBuf::from(or(env(&["ARTIFACT_DIR"]), "target/release-artifacts"));
+    verify::check_request(&tag, &mode, &artifact_dir)?;
+    let mut source_commit = env(&["RELEASE_SOURCE_COMMIT"]);
+    if source_commit.is_empty() {
+        source_commit = match runner.run("git", &["rev-parse", "HEAD^{commit}"].map(OsStr::new)) {
+            Ok(output) if output.success => output.stdout.trim().to_owned(),
+            _ => return Err("cannot resolve the checked-out commit".to_owned()),
+        };
+    }
+    let verified = verify::verify(&verify::Verification {
+        tag: &tag,
+        mode: &mode,
+        artifact_dir: &artifact_dir,
+        source_commit: &source_commit,
+        installer: &root.join("scripts/release/install.sh"),
+    })?;
+    github::write_outputs(outputs_file().as_deref(), &verified.outputs)
+        .map_err(|error| format!("cannot write the step outputs: {error}"))?;
+    println!("{}", verified.message);
+    Ok(())
 }
 
 /// What readiness checks, from `RELEASE_MODE`, `RELEASE_TAG`, and `RELEASE_REF` or
