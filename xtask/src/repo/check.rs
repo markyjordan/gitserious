@@ -42,38 +42,17 @@ pub fn run(checkout: &Checkout<'_>, component: Component) -> Result<(), String> 
     }
 }
 
-/// Checks that the workspace builds for every target and feature, that every source is
-/// compiled, that crates depend only as the architecture allows, and on Linux that nothing is
-/// dead and the man pages lint clean.
+/// Checks that crates depend only as the architecture allows, that the workspace builds for
+/// every target and feature, and that some build compiles every source; on Linux also that
+/// nothing is dead and the man pages lint clean.
 fn rust(checkout: &Checkout<'_>) -> Result<(), String> {
-    let runner = checkout.runner;
-    checkout.cargo.metadata()?;
-    let messages = checkout.cargo.check_messages()?;
-    if checkout.os.checks_sources() {
-        let file = tempfile::NamedTempFile::new()
-            .and_then(|file| std::fs::write(file.path(), &messages).map(|()| file))
-            .map_err(|error| format!("cannot save Cargo's messages: {error}"))?;
-        let script = Path::new("scripts/ci/check-compiled-sources.sh");
-        cmd::succeed(
-            runner,
-            "bash",
-            &[script.as_os_str(), file.path().as_os_str()],
-        )?;
-        cmd::succeed(
-            runner,
-            "python3",
-            &[OsStr::new("scripts/ci/check-crate-dependencies.py")],
-        )?;
-    } else {
-        println!("Skipping the compiled-sources and crate-dependency checks on Windows.");
-    }
+    let cargo = checkout.cargo.program();
+    println!("{}", deps(checkout.runner, cargo)?);
+    checkout.cargo.check()?;
+    println!("{}", compiled_sources(checkout.runner, cargo)?);
     if checkout.os.checks_dead_code_and_man() {
-        cmd::succeed(
-            runner,
-            "bash",
-            &[OsStr::new("scripts/ci/check-dead-code.sh")],
-        )?;
-        println!("{}", man(runner, checkout.ci)?);
+        println!("{}", dead_code(checkout.runner, cargo)?);
+        println!("{}", man(checkout.runner, checkout.ci)?);
     } else {
         println!("Skipping the dead-code and man-page checks; they run on the Linux leg.");
     }
@@ -408,26 +387,14 @@ mod tests {
         }
     }
 
-    /// Each call, with the temporary file of Cargo's messages as `MESSAGES`.
-    fn calls(runner: &Fake) -> Vec<String> {
-        runner
-            .calls()
-            .into_iter()
-            .map(
-                |call| match call.strip_prefix("bash scripts/ci/check-compiled-sources.sh ") {
-                    Some(_) => "bash scripts/ci/check-compiled-sources.sh MESSAGES".to_owned(),
-                    None => call,
-                },
-            )
-            .collect()
-    }
+    /// What `cargo metadata` prints for a workspace with no members.
+    const METADATA: &str = r#"{"packages":[],"workspace_members":[],"resolve":null,"workspace_root":"/r","target_directory":"/r/target","version":1}"#;
 
     const RUST: [&str; 4] = [
         "cargo metadata --locked --no-deps --format-version 1",
-        "cargo check --locked --workspace --all-targets --all-features \
-         --message-format=json-render-diagnostics",
-        "bash scripts/ci/check-compiled-sources.sh MESSAGES",
-        "python3 scripts/ci/check-crate-dependencies.py",
+        "cargo check --locked --workspace --all-targets --all-features",
+        "cargo metadata --locked --no-deps --format-version 1",
+        "git ls-files -- crates/*.rs xtask/*.rs",
     ];
     const FMT_LINT_TEST: [&str; 4] = [
         "cargo fmt --all --check",
@@ -442,20 +409,20 @@ mod tests {
 
     #[test]
     fn the_dev_gate_runs_rust_fmt_lint_and_test_in_order() {
-        let runner = Fake::new(vec![("cargo", ok()), ("bash", ok()), ("python3", ok())]);
+        let runner = Fake::new(vec![("cargo", says(METADATA)), ("git", ok())]);
 
         assert_eq!(gate(&checkout(&runner, Os::Other, None), Gate::Dev), Ok(()));
-        assert_eq!(calls(&runner), [RUST, FMT_LINT_TEST].concat());
+        assert_eq!(runner.calls(), [RUST, FMT_LINT_TEST].concat());
     }
 
     #[test]
     fn the_main_and_release_gates_also_build_and_package_for_release() {
         for target in [Gate::Main, Gate::Release] {
-            let runner = Fake::new(vec![("cargo", ok()), ("bash", ok()), ("python3", ok())]);
+            let runner = Fake::new(vec![("cargo", says(METADATA)), ("git", ok())]);
 
             assert_eq!(gate(&checkout(&runner, Os::Other, None), target), Ok(()));
             assert_eq!(
-                calls(&runner),
+                runner.calls(),
                 [&RUST[..], &FMT_LINT_TEST, &PACKAGE].concat(),
                 "{target:?}"
             );
@@ -465,49 +432,44 @@ mod tests {
     #[test]
     fn a_gate_stops_at_its_first_failure_and_names_the_command() {
         let runner = Fake::new(vec![
-            ("cargo", ok()),
-            ("bash", ok()),
-            ("python3", failing()),
+            ("cargo", says(METADATA)),
+            (
+                "git",
+                Output {
+                    stderr: "fatal: not a git repository\n".to_owned(),
+                    ..failing()
+                },
+            ),
         ]);
 
         assert_eq!(
             gate(&checkout(&runner, Os::Other, None), Gate::Dev),
-            Err("`python3 scripts/ci/check-crate-dependencies.py` exited with 1".to_owned())
+            Err(
+                "`git ls-files -- crates/*.rs xtask/*.rs` failed: fatal: not a git repository"
+                    .to_owned()
+            )
         );
-        assert_eq!(calls(&runner), RUST);
+        assert_eq!(runner.calls(), RUST);
     }
 
     #[test]
-    fn windows_skips_the_source_and_dependency_scripts() {
-        let runner = Fake::new(vec![("cargo", ok())]);
+    fn linux_also_scans_for_dead_code_before_the_man_pages() {
+        let runner = Fake::new(vec![("cargo", says(METADATA)), ("git", ok())]);
 
-        assert_eq!(
-            run(&checkout(&runner, Os::Windows, None), Component::Rust),
-            Ok(())
-        );
-        assert_eq!(calls(&runner), RUST[..2]);
-    }
-
-    #[test]
-    fn linux_also_scans_for_dead_code_and_lints_the_man_pages() {
-        let runner = Fake::new(vec![
-            ("cargo", ok()),
-            ("bash", ok()),
-            ("python3", ok()),
-            ("mandoc", ok()),
-        ]);
-
-        assert_eq!(
-            run(&checkout(&runner, Os::Linux, None), Component::Rust),
-            Ok(())
-        );
-        let calls = calls(&runner);
-        assert_eq!(calls[..4], RUST);
-        assert_eq!(calls[4], "bash scripts/ci/check-dead-code.sh");
-        assert_eq!(calls.len(), 10, "{calls:?}");
+        let result = run(&checkout(&runner, Os::Linux, None), Component::Rust);
         assert!(
-            calls[5..].iter().all(|call| call.starts_with("mandoc ")),
-            "{calls:?}"
+            result
+                .as_ref()
+                .is_err_and(|error| error.starts_with("cannot narrow gitserious-tui")),
+            "{result:?}"
+        );
+        assert_eq!(
+            runner.calls(),
+            [
+                &RUST[..],
+                &["git ls-files -z --cached --others --exclude-standard"],
+            ]
+            .concat()
         );
     }
 
@@ -521,7 +483,7 @@ mod tests {
             Ok(())
         );
         assert_eq!(
-            calls(&runner),
+            runner.calls(),
             [
                 "cargo test --locked --workspace --all-targets --all-features \
                  --target x86_64-unknown-linux-musl",
