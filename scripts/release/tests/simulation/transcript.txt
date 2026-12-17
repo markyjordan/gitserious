@@ -1,0 +1,673 @@
+
+== validate-prepare-release-request
+Accepted release/0.1 preparation from refs/heads/main using main.
+output: base_ref=main
+output: release_branch=release/0.1
+
+== prepare-release
+gh api repos/markyjordan/gitserious/git/ref/heads/release/0.1
+gh api --method POST repos/markyjordan/gitserious/git/refs -f ref=refs/heads/release/0.1 -f sha=a6bade62fed3204e3c614369a1963c3e513a62e0
+Created release/0.1 from main at a6bade62fed3204e3c614369a1963c3e513a62e0 for 0.1 by simulation.
+
+== validate-release-request v0.1.0-rc1 publish
+Accepted publish request for v0.1.0-rc1 from refs/tags/v0.1.0-rc1.
+output: release_tag=v0.1.0-rc1
+output: release_mode=publish
+output: is_rc=true
+output: is_dry_run=false
+output: checkout_ref=refs/tags/v0.1.0-rc1
+output: readiness_tag=v0.1.0-rc1
+output: source_ref=
+
+== check-release v0.1.0-rc1
+cargo --version
+cargo metadata --locked --no-deps --format-version 1
+Validated release candidate v0.1.0-rc1 from release/0.1.
+cargo xtask check gate release
+
+== build-release-binary x86_64-unknown-linux-gnu
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-unknown-linux-gnu
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-unknown-linux-gnu.tar.gz.
+
+== build-release-binary x86_64-unknown-linux-musl
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-unknown-linux-musl
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-unknown-linux-musl.tar.gz.
+
+== build-release-binary aarch64-unknown-linux-musl
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target aarch64-unknown-linux-musl
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-aarch64-unknown-linux-musl.tar.gz.
+
+== build-release-binary x86_64-apple-darwin
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-apple-darwin
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-apple-darwin.tar.gz.
+
+== build-release-binary aarch64-apple-darwin
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target aarch64-apple-darwin
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-aarch64-apple-darwin.tar.gz.
+
+== build-release-binary x86_64-pc-windows-msvc
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-pc-windows-msvc
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-pc-windows-msvc.zip.
+
+== build-artifacts v0.1.0-rc1
+cargo --version
+cargo metadata --locked --no-deps --format-version 1
+cargo package --locked --workspace --list
+Assembled publish release bundle in target/release-artifacts.
+
+== verify-release-bundle v0.1.0-rc1
+Verified publish release bundle for v0.1.0-rc1 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+output: linux_x86_64_gnu_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz
+output: linux_x86_64_musl_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz
+output: linux_aarch64_musl_archive=gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz
+output: macos_x86_64_archive=gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz
+output: macos_aarch64_archive=gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz
+output: windows_x86_64_archive=gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip
+output: source_archive=gitserious-0.1.0-rc1-source.tar.gz
+output: manifest_digest=<sha256 of release-manifest.json>
+
+== write-release-summary v0.1.0-rc1
+cargo --version
+cargo metadata --locked --format-version 1
+Wrote release authorization state to <WORK>/summary.
+summary: # Release authorization state
+summary: 
+summary: | Field | Value |
+summary: | --- | --- |
+summary: | Tag | `v0.1.0-rc1` |
+summary: | Mode | `publish` |
+summary: | Classification | release candidate |
+summary: | Requested ref | `v0.1.0-rc1` |
+summary: | Release branch | `release/0.1` |
+summary: | Release-branch head | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
+summary: | Tag commit | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
+summary: | Workspace version | `0.1.0` |
+summary: | Rust toolchain | `1.96.0` |
+summary: | `release-manifest.json` SHA256 | `<sha256 of release-manifest.json>` |
+summary: 
+summary: ## Required native targets
+summary: 
+summary: - `x86_64-unknown-linux-gnu`
+summary: - `x86_64-unknown-linux-musl`
+summary: - `aarch64-unknown-linux-musl`
+summary: - `x86_64-apple-darwin`
+summary: - `aarch64-apple-darwin`
+summary: - `x86_64-pc-windows-msvc`
+summary: 
+summary: ## Stable crate publication order
+summary: 
+summary: 1. `gitserious-core` `0.1.0`
+summary: 2. `gitserious-app` `0.1.0`
+summary: 3. `gitserious` `0.1.0`
+summary: 
+summary: > The checksum index was verified before this summary was written. Protected publication jobs consume this exact run's assembled bundle.
+
+== bundle v0.1.0-rc1
+file: CHANGELOG.md
+  | # Changelog
+  | 
+  | ## [0.1.0] - 2026-08-01
+  | 
+  | - Simulated release.
+file: SHA256SUMS
+  | <sha256 of CHANGELOG.md>  CHANGELOG.md
+  | <sha256 of gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz>  gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz
+  | <sha256 of gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz.sha256>  gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz>  gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz
+  | <sha256 of gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz.sha256>  gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-rc1-source.tar.gz>  gitserious-0.1.0-rc1-source.tar.gz
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz>  gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz.sha256>  gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip>  gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip.sha256>  gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip.sha256
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz>  gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz.sha256>  gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz>  gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz
+  | <sha256 of gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz.sha256>  gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz.sha256
+  | <sha256 of install.sh>  install.sh
+  | <sha256 of package-files.txt>  package-files.txt
+  | <sha256 of release-manifest.json>  release-manifest.json
+  | <sha256 of release-notes.md>  release-notes.md
+file: gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 e51bc188d462af3a5b7aed7295e35105ff93a9ede1abab7e9260efb9bfa99bed
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz.sha256
+file: gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 4e250c655c1c5e30a8eb45c6f9e114c674c721bef0bfb18f5869a5b02ff16e07
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz.sha256
+file: gitserious-0.1.0-rc1-source.tar.gz
+  gitserious-0.1.0-rc1 0o775 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  gitserious-0.1.0-rc1/CHANGELOG.md 0o664 <sha256 of CHANGELOG.md>
+  gitserious-0.1.0-rc1/Cargo.lock 0o664 18276eb479682b0431f7b5c781d001e854dd19816ce4863ac38f6dfa71b2ece5
+  gitserious-0.1.0-rc1/Cargo.toml 0o664 46e5decf295623ccdb7d2437991f3ca83b562f5473c0004c9c3f2ec3fa735063
+  gitserious-0.1.0-rc1/LICENSE-APACHE-2.0 0o664 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  gitserious-0.1.0-rc1/LICENSE-MIT 0o664 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  gitserious-0.1.0-rc1/README.md 0o664 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  gitserious-0.1.0-rc1/rust-toolchain.toml 0o664 66894b16254576f70fc56e3e3abf4d489c678e08feaec17e101ec405207b9d84
+  gitserious-0.1.0-rc1/scripts 0o775 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  gitserious-0.1.0-rc1/scripts/release 0o775 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  gitserious-0.1.0-rc1/scripts/release/install.sh 0o775 <sha256 of install.sh>
+file: gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 427402aaee2778bc49acfbd7573d978cca4f6ff6fab155d55971801d706fe5d3
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz.sha256
+file: gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip
+  LICENSE-APACHE-2.0 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious.exe c7b170f855b7c5e729c619689e0473e68788b5f1eb91e4ea1f0469fa7d574361
+file: gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip.sha256
+file: gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 54223a939fc86d81998757e75ea4845ea2e8e6f4fd7de9167b3d753da8e35c6c
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz.sha256
+file: gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 89946ea9f09062bbc12e716f69f5cc98349fb4ad00a0c1a0ccb63dc49b5cae6c
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz.sha256
+file: install.sh
+file: package-files.txt
+  | Cargo.toml
+  | Cargo.lock
+  | README.md
+  | src/lib.rs
+file: release-manifest.json
+  | {
+  |   "release_tag": "v0.1.0-rc1",
+  |   "release_mode": "publish",
+  |   "source_commit": "a6bade62fed3204e3c614369a1963c3e513a62e0",
+  |   "workspace_version": "0.1.0",
+  |   "rust_toolchain": "1.96.0",
+  |   "created_at": "<now>",
+  |   "targets": [
+  |     {
+  |       "target": "x86_64-unknown-linux-gnu",
+  |       "filename": "gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz>"
+  |     },
+  |     {
+  |       "target": "x86_64-unknown-linux-musl",
+  |       "filename": "gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz>"
+  |     },
+  |     {
+  |       "target": "aarch64-unknown-linux-musl",
+  |       "filename": "gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz>"
+  |     },
+  |     {
+  |       "target": "x86_64-apple-darwin",
+  |       "filename": "gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz>"
+  |     },
+  |     {
+  |       "target": "aarch64-apple-darwin",
+  |       "filename": "gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz>"
+  |     },
+  |     {
+  |       "target": "x86_64-pc-windows-msvc",
+  |       "filename": "gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip",
+  |       "sha256": "<sha256 of gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip>"
+  |     }
+  |   ],
+  |   "source_archive": {
+  |     "filename": "gitserious-0.1.0-rc1-source.tar.gz",
+  |     "sha256": "<sha256 of gitserious-0.1.0-rc1-source.tar.gz>"
+  |   }
+  | }
+file: release-notes.md
+  | ## [0.1.0] - 2026-08-01
+  | 
+  | - Simulated release.
+
+== publish-release-candidate v0.1.0-rc1
+Verified publish release bundle for v0.1.0-rc1 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+gh release view v0.1.0-rc1 --repo markyjordan/gitserious
+gh release create v0.1.0-rc1 target/release-artifacts/CHANGELOG.md target/release-artifacts/SHA256SUMS target/release-artifacts/gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-source.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip target/release-artifacts/gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/install.sh target/release-artifacts/package-files.txt target/release-artifacts/release-manifest.json target/release-artifacts/release-notes.md --repo markyjordan/gitserious --verify-tag --prerelease --title v0.1.0-rc1 --notes-file target/release-artifacts/release-notes.md
+Published release candidate v0.1.0-rc1.
+
+== validate-release-request v0.1.0 publish
+Accepted publish request for v0.1.0 from refs/tags/v0.1.0.
+output: release_tag=v0.1.0
+output: release_mode=publish
+output: is_rc=false
+output: is_dry_run=false
+output: checkout_ref=refs/tags/v0.1.0
+output: readiness_tag=v0.1.0
+output: source_ref=
+
+== check-release v0.1.0
+cargo --version
+cargo metadata --locked --no-deps --format-version 1
+Validated stable release v0.1.0 from release/0.1.
+cargo xtask check gate release
+
+== build-release-binary x86_64-unknown-linux-gnu
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-unknown-linux-gnu
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-unknown-linux-gnu.tar.gz.
+
+== build-release-binary x86_64-unknown-linux-musl
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-unknown-linux-musl
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-unknown-linux-musl.tar.gz.
+
+== build-release-binary aarch64-unknown-linux-musl
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target aarch64-unknown-linux-musl
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-aarch64-unknown-linux-musl.tar.gz.
+
+== build-release-binary x86_64-apple-darwin
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-apple-darwin
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-apple-darwin.tar.gz.
+
+== build-release-binary aarch64-apple-darwin
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target aarch64-apple-darwin
+cargo xtask build man --out <tmp>/man
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-aarch64-apple-darwin.tar.gz.
+
+== build-release-binary x86_64-pc-windows-msvc
+cargo --version
+cargo build --locked --package gitserious --bin gitserious --release --target x86_64-pc-windows-msvc
+cargo xtask build completions --out <tmp>/completions
+Built and exercised gitserious-x86_64-pc-windows-msvc.zip.
+
+== build-artifacts v0.1.0
+cargo --version
+cargo metadata --locked --no-deps --format-version 1
+cargo package --locked --workspace --list
+Assembled publish release bundle in target/release-artifacts.
+
+== verify-release-bundle v0.1.0
+Verified publish release bundle for v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+output: linux_x86_64_gnu_archive=gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+output: linux_x86_64_musl_archive=gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz
+output: linux_aarch64_musl_archive=gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz
+output: macos_x86_64_archive=gitserious-0.1.0-x86_64-apple-darwin.tar.gz
+output: macos_aarch64_archive=gitserious-0.1.0-aarch64-apple-darwin.tar.gz
+output: windows_x86_64_archive=gitserious-0.1.0-x86_64-pc-windows-msvc.zip
+output: source_archive=gitserious-0.1.0-source.tar.gz
+output: manifest_digest=<sha256 of release-manifest.json>
+
+== write-release-summary v0.1.0
+cargo --version
+cargo metadata --locked --format-version 1
+Wrote release authorization state to <WORK>/summary.
+summary: # Release authorization state
+summary: 
+summary: | Field | Value |
+summary: | --- | --- |
+summary: | Tag | `v0.1.0` |
+summary: | Mode | `publish` |
+summary: | Classification | stable release |
+summary: | Requested ref | `v0.1.0` |
+summary: | Release branch | `release/0.1` |
+summary: | Release-branch head | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
+summary: | Tag commit | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
+summary: | Workspace version | `0.1.0` |
+summary: | Rust toolchain | `1.96.0` |
+summary: | `release-manifest.json` SHA256 | `<sha256 of release-manifest.json>` |
+summary: 
+summary: ## Required native targets
+summary: 
+summary: - `x86_64-unknown-linux-gnu`
+summary: - `x86_64-unknown-linux-musl`
+summary: - `aarch64-unknown-linux-musl`
+summary: - `x86_64-apple-darwin`
+summary: - `aarch64-apple-darwin`
+summary: - `x86_64-pc-windows-msvc`
+summary: 
+summary: ## Stable crate publication order
+summary: 
+summary: 1. `gitserious-core` `0.1.0`
+summary: 2. `gitserious-app` `0.1.0`
+summary: 3. `gitserious` `0.1.0`
+summary: 
+summary: > The checksum index was verified before this summary was written. Protected publication jobs consume this exact run's assembled bundle.
+
+== bundle v0.1.0
+file: CHANGELOG.md
+  | # Changelog
+  | 
+  | ## [0.1.0] - 2026-08-01
+  | 
+  | - Simulated release.
+file: SHA256SUMS
+  | <sha256 of CHANGELOG.md>  CHANGELOG.md
+  | <sha256 of gitserious-0.1.0-aarch64-apple-darwin.tar.gz>  gitserious-0.1.0-aarch64-apple-darwin.tar.gz
+  | <sha256 of gitserious-0.1.0-aarch64-apple-darwin.tar.gz.sha256>  gitserious-0.1.0-aarch64-apple-darwin.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz>  gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz
+  | <sha256 of gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz.sha256>  gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-source.tar.gz>  gitserious-0.1.0-source.tar.gz
+  | <sha256 of gitserious-0.1.0-x86_64-apple-darwin.tar.gz>  gitserious-0.1.0-x86_64-apple-darwin.tar.gz
+  | <sha256 of gitserious-0.1.0-x86_64-apple-darwin.tar.gz.sha256>  gitserious-0.1.0-x86_64-apple-darwin.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-x86_64-pc-windows-msvc.zip>  gitserious-0.1.0-x86_64-pc-windows-msvc.zip
+  | <sha256 of gitserious-0.1.0-x86_64-pc-windows-msvc.zip.sha256>  gitserious-0.1.0-x86_64-pc-windows-msvc.zip.sha256
+  | <sha256 of gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz>  gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+  | <sha256 of gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz.sha256>  gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz.sha256
+  | <sha256 of gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz>  gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz
+  | <sha256 of gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256>  gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256
+  | <sha256 of install.sh>  install.sh
+  | <sha256 of package-files.txt>  package-files.txt
+  | <sha256 of release-manifest.json>  release-manifest.json
+  | <sha256 of release-notes.md>  release-notes.md
+file: gitserious-0.1.0-aarch64-apple-darwin.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 e51bc188d462af3a5b7aed7295e35105ff93a9ede1abab7e9260efb9bfa99bed
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-aarch64-apple-darwin.tar.gz.sha256
+file: gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 4e250c655c1c5e30a8eb45c6f9e114c674c721bef0bfb18f5869a5b02ff16e07
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz.sha256
+file: gitserious-0.1.0-source.tar.gz
+  gitserious-0.1.0 0o775 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  gitserious-0.1.0/CHANGELOG.md 0o664 <sha256 of CHANGELOG.md>
+  gitserious-0.1.0/Cargo.lock 0o664 18276eb479682b0431f7b5c781d001e854dd19816ce4863ac38f6dfa71b2ece5
+  gitserious-0.1.0/Cargo.toml 0o664 46e5decf295623ccdb7d2437991f3ca83b562f5473c0004c9c3f2ec3fa735063
+  gitserious-0.1.0/LICENSE-APACHE-2.0 0o664 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  gitserious-0.1.0/LICENSE-MIT 0o664 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  gitserious-0.1.0/README.md 0o664 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  gitserious-0.1.0/rust-toolchain.toml 0o664 66894b16254576f70fc56e3e3abf4d489c678e08feaec17e101ec405207b9d84
+  gitserious-0.1.0/scripts 0o775 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  gitserious-0.1.0/scripts/release 0o775 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  gitserious-0.1.0/scripts/release/install.sh 0o775 <sha256 of install.sh>
+file: gitserious-0.1.0-x86_64-apple-darwin.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 427402aaee2778bc49acfbd7573d978cca4f6ff6fab155d55971801d706fe5d3
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-x86_64-apple-darwin.tar.gz.sha256
+file: gitserious-0.1.0-x86_64-pc-windows-msvc.zip
+  LICENSE-APACHE-2.0 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious.exe c7b170f855b7c5e729c619689e0473e68788b5f1eb91e4ea1f0469fa7d574361
+file: gitserious-0.1.0-x86_64-pc-windows-msvc.zip.sha256
+file: gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 54223a939fc86d81998757e75ea4845ea2e8e6f4fd7de9167b3d753da8e35c6c
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz.sha256
+file: gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz
+  LICENSE-APACHE-2.0 0o644 e3f7c3ce6dbfea6bf20b704752481fc317af645e0de0d13f7143811ccbe9071a
+  LICENSE-MIT 0o644 a1121f7c9d1446cda0a0f04357b10ea93ef0103f0d955e9c32d472f5bf860e77
+  README.md 0o644 5b5cac5b0052d4d4e4922a1aad0998ea09768052b33621fc3850fb25f9aac99a
+  completions/_gitserious 0o644 3181b0f5782e9628a6508e7268d4ad308f327a1ea70e5ce56b7be6f6a3c663c1
+  completions/_gitserious.ps1 0o644 af5050cb17b007e3fd3c1371f1b70acb6ca61616262c379e518a603cb325fa60
+  completions/gitserious.bash 0o644 988ac5d5222b6c3fcfd186b15a9e173293e0dab89fbdf6eb59be48e7c650e1ab
+  completions/gitserious.fish 0o644 5a453a23aa428bf5701a81f9c636d3a02da291917f8504e64a2c14d04335d58a
+  gitserious 0o755 89946ea9f09062bbc12e716f69f5cc98349fb4ad00a0c1a0ccb63dc49b5cae6c
+  man/man1/gitserious-commit.1 0o644 13beaff6ce5a91154041f5f2f367bff7295c959c57dbfcbc60ede44a91403e28
+  man/man1/gitserious.1 0o644 315bc1ee162dc6e2b52632fe148872fff7da45f169f6e5b2b54423fc65c136c3
+file: gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256
+file: install.sh
+file: package-files.txt
+  | Cargo.toml
+  | Cargo.lock
+  | README.md
+  | src/lib.rs
+file: release-manifest.json
+  | {
+  |   "release_tag": "v0.1.0",
+  |   "release_mode": "publish",
+  |   "source_commit": "a6bade62fed3204e3c614369a1963c3e513a62e0",
+  |   "workspace_version": "0.1.0",
+  |   "rust_toolchain": "1.96.0",
+  |   "created_at": "<now>",
+  |   "targets": [
+  |     {
+  |       "target": "x86_64-unknown-linux-gnu",
+  |       "filename": "gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz>"
+  |     },
+  |     {
+  |       "target": "x86_64-unknown-linux-musl",
+  |       "filename": "gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz>"
+  |     },
+  |     {
+  |       "target": "aarch64-unknown-linux-musl",
+  |       "filename": "gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz>"
+  |     },
+  |     {
+  |       "target": "x86_64-apple-darwin",
+  |       "filename": "gitserious-0.1.0-x86_64-apple-darwin.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-x86_64-apple-darwin.tar.gz>"
+  |     },
+  |     {
+  |       "target": "aarch64-apple-darwin",
+  |       "filename": "gitserious-0.1.0-aarch64-apple-darwin.tar.gz",
+  |       "sha256": "<sha256 of gitserious-0.1.0-aarch64-apple-darwin.tar.gz>"
+  |     },
+  |     {
+  |       "target": "x86_64-pc-windows-msvc",
+  |       "filename": "gitserious-0.1.0-x86_64-pc-windows-msvc.zip",
+  |       "sha256": "<sha256 of gitserious-0.1.0-x86_64-pc-windows-msvc.zip>"
+  |     }
+  |   ],
+  |   "source_archive": {
+  |     "filename": "gitserious-0.1.0-source.tar.gz",
+  |     "sha256": "<sha256 of gitserious-0.1.0-source.tar.gz>"
+  |   }
+  | }
+file: release-notes.md
+  | ## [0.1.0] - 2026-08-01
+  | 
+  | - Simulated release.
+
+== publish-stable v0.1.0
+Verified publish release bundle for v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+gh release view v0.1.0 --repo markyjordan/gitserious
+cargo --version
+cargo metadata --locked --format-version 1
+cargo info gitserious-core@0.1.0
+Dry-running gitserious-core 0.1.0.
+cargo publish --locked --dry-run -p gitserious-core
+Publishing gitserious-core 0.1.0.
+cargo publish --locked -p gitserious-core
+cargo info gitserious-core@0.1.0
+cargo package --locked --no-verify -p gitserious-core
+curl -fsSL --retry 5 --retry-all-errors https://crates.io/api/v1/crates/gitserious-core/0.1.0
+Verified indexed identity for gitserious-core 0.1.0.
+cargo info gitserious-app@0.1.0
+Dry-running gitserious-app 0.1.0.
+cargo publish --locked --dry-run -p gitserious-app
+Publishing gitserious-app 0.1.0.
+cargo publish --locked -p gitserious-app
+cargo info gitserious-app@0.1.0
+cargo package --locked --no-verify -p gitserious-app
+curl -fsSL --retry 5 --retry-all-errors https://crates.io/api/v1/crates/gitserious-app/0.1.0
+Verified indexed identity for gitserious-app 0.1.0.
+cargo info gitserious@0.1.0
+Dry-running gitserious 0.1.0.
+cargo publish --locked --dry-run -p gitserious
+Publishing gitserious 0.1.0.
+cargo publish --locked -p gitserious
+cargo info gitserious@0.1.0
+cargo package --locked --no-verify -p gitserious
+curl -fsSL --retry 5 --retry-all-errors https://crates.io/api/v1/crates/gitserious/0.1.0
+Verified indexed identity for gitserious 0.1.0.
+gh release create v0.1.0 target/release-artifacts/CHANGELOG.md target/release-artifacts/SHA256SUMS target/release-artifacts/gitserious-0.1.0-aarch64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-aarch64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-source.tar.gz target/release-artifacts/gitserious-0.1.0-x86_64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-x86_64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-x86_64-pc-windows-msvc.zip target/release-artifacts/gitserious-0.1.0-x86_64-pc-windows-msvc.zip.sha256 target/release-artifacts/gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz target/release-artifacts/gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/install.sh target/release-artifacts/package-files.txt target/release-artifacts/release-manifest.json target/release-artifacts/release-notes.md --repo markyjordan/gitserious --verify-tag --title v0.1.0 --notes-file target/release-artifacts/release-notes.md
+Published stable release v0.1.0.
+gh release view v0.1.0 --repo markyjordan/gitserious --json tagName,isDraft,isPrerelease,url
+
+== validate-homebrew-release
+Validated stable GitHub Release v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62e0.
+
+== update-homebrew-tap
+gh pr list --repo markyjordan/homebrew-tap --state open --head automation/gitserious-v0.1.0 --json number --jq .[0].number // empty
+gh pr create --repo markyjordan/homebrew-tap --base main --head automation/gitserious-v0.1.0 --title gitserious v0.1.0 --body-file <tmp>/pr-body.md
+  | Updates `gitserious` to [v0.1.0](https://github.com/markyjordan/gitserious/releases/tag/v0.1.0).
+  | 
+  | Source commit: `a6bade62fed3204e3c614369a1963c3e513a62e0`
+  | 
+  | | Target | Asset | SHA256 |
+  | | --- | --- | --- |
+  | | `x86_64-unknown-linux-gnu` | `gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz` | `<sha256 of gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz>` |
+  | | `aarch64-apple-darwin` | `gitserious-0.1.0-aarch64-apple-darwin.tar.gz` | `<sha256 of gitserious-0.1.0-aarch64-apple-darwin.tar.gz>` |
+  | 
+  | Verification:
+  | 
+  | ```sh
+  | gh release download v0.1.0 --repo markyjordan/gitserious
+  | shasum -a 256 -c SHA256SUMS
+  | gh attestation verify release-manifest.json --repo markyjordan/gitserious
+  | brew install markyjordan/tap/gitserious
+  | brew test markyjordan/tap/gitserious
+  | ```
+Opened tap pull request for v0.1.0.
+
+== tap
+branch: automation/gitserious-v0.1.0
+branch: main
+file: Formula/gitserious.rb
+  | class Gitserious < Formula
+  |   desc "Semantic Git policy CLI for humans and agents"
+  |   homepage "https://github.com/markyjordan/gitserious"
+  |   version "0.1.0"
+  |   license any_of: ["MIT", "Apache-2.0"]
+  | 
+  |   on_macos do
+  |     depends_on arch: :arm64
+  | 
+  |     on_arm do
+  |       url "https://github.com/markyjordan/gitserious/releases/download/v0.1.0/gitserious-0.1.0-aarch64-apple-darwin.tar.gz"
+  |       sha256 "<sha256 of gitserious-0.1.0-aarch64-apple-darwin.tar.gz>"
+  |     end
+  |   end
+  | 
+  |   on_linux do
+  |     on_intel do
+  |       url "https://github.com/markyjordan/gitserious/releases/download/v0.1.0/gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+  |       sha256 "<sha256 of gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz>"
+  |     end
+  |   end
+  | 
+  |   def install
+  |     bin.install "gitserious"
+  |     man1.install Dir["man/man1/*.1"]
+  |     bash_completion.install "completions/gitserious.bash" => "gitserious"
+  |     zsh_completion.install "completions/_gitserious"
+  |     fish_completion.install "completions/gitserious.fish"
+  |   end
+  | 
+  |   test do
+  |     system bin/"gitserious"
+  |   end
+  | end
+file: README.md
+  | # Homebrew Tap
+  | 
+  | ## Tap Registry Table
+  | 
+  | | Formula | Description | Source | Status | Install |
+  | | --- | --- | --- | --- | --- |
+  | | `gitserious` | Semantic Git policy CLI for humans and agents | source | Stable [v0.1.0](https://github.com/markyjordan/gitserious/releases/tag/v0.1.0) available | install |
