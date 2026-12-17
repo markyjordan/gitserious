@@ -10,7 +10,7 @@ if (($#)); then
   target="$2"
 fi
 
-# shellcheck source=scripts/shared/rust-toolchain.sh
+# shellcheck source=scripts/setup/rust-toolchain.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rust-toolchain.sh"
 pin="$(read_rust_toolchain_pin)"
 rustup_command="$(find_rustup)"

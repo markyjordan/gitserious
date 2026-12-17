@@ -182,7 +182,7 @@ class Coordinator:
         env = dict(os.environ, GITHUB_REPOSITORY=self.repository, PR_HEAD_SHA=head,
                    TRUST_STATUS=state, TRUST_STATUS_DESCRIPTION=description,
                    TRUST_STATUS_TARGET_URL=self.target)
-        run(["bash", str(ROOT / "scripts/ci/report-trusted-automation-status.sh")], env=env)
+        run(["bash", str(ROOT / "scripts/govern/report-trusted-automation-status.sh")], env=env)
 
     @staticmethod
     def tsv(path, rows):
@@ -209,7 +209,7 @@ class Coordinator:
                    APPROVAL_MODE="stack" if top else "standalone",
                    APPROVAL_PR_NUMBER=str(top.number if top else member.number),
                    APPROVAL_HEAD_SHA=top.head if top else member.head)
-        result = run(["bash", str(ROOT / "scripts/ci/validate-trusted-automation-review.sh")],
+        result = run(["bash", str(ROOT / "scripts/govern/validate-trusted-automation-review.sh")],
                      env=env, check=False)
         if result.returncode:
             print(f"#{member.number}: {result.stderr.strip() or result.stdout.strip()}", file=sys.stderr)

@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh
+          bash scripts/setup/setup-rust-toolchain.sh
 
       - name: Check Rust formatting
         run: |

@@ -201,7 +201,7 @@ class GitHistoryTests(unittest.TestCase):
                 git(origin, "update-ref", f"refs/pull/{number}/head", head)
             subprocess.run(["git", "init", str(work)], check=True, capture_output=True)
             git(work, "remote", "add", "origin", str(origin))
-            scripts = work / "scripts/ci"
+            scripts = work / "scripts/govern"
             scripts.mkdir(parents=True)
             (scripts / "validate-trusted-automation-review.sh").write_text(
                 '#!/bin/sh\nif [ "$VERIFY_SIGNATURE_FETCH" != false ]; then\n'

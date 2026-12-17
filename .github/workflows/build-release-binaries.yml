@@ -57,7 +57,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh --target "$TARGET"
+          bash scripts/setup/setup-rust-toolchain.sh --target "$TARGET"
 
       - name: Build, execute, and package native binary
         shell: bash

@@ -102,8 +102,9 @@ protected_path_cases=(
   scripts/status/count-downloads.py
   scripts/status/publish-downloads.sh
   scripts/archive/example.sh
-  scripts/security/example.sh
-  scripts/dev/example.sh
+  scripts/setup/bootstrap.sh
+  scripts/govern/validate-trusted-automation-review.sh
+  scripts/ops/tree.sh
   Cargo.toml
   crates/gitserious-core/Cargo.toml
   Cargo.lock

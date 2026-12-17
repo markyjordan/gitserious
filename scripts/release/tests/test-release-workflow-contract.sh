@@ -69,7 +69,7 @@ request_validation_line="$(
 )"
 # shellcheck disable=SC2016
 tag_verification_line="$(
-  grep -nF '          bash scripts/ci/verify-maintainer-signature.sh tag "$RELEASE_TAG"' \
+  grep -nF '          bash scripts/govern/verify-maintainer-signature.sh tag "$RELEASE_TAG"' \
     "$release_workflow" | head -n 1 | cut -d: -f1
 )"
 # shellcheck disable=SC2016
@@ -88,7 +88,7 @@ readiness_verifier_line="$(
 )"
 # shellcheck disable=SC2016
 readiness_signature_line="$(
-  grep -nF '          bash scripts/ci/verify-maintainer-signature.sh tag "$RELEASE_TAG"' \
+  grep -nF '          bash scripts/govern/verify-maintainer-signature.sh tag "$RELEASE_TAG"' \
     "$repo_root/.github/workflows/release-readiness.yml" | head -n 1 | cut -d: -f1
 )"
 # shellcheck disable=SC2016
@@ -107,7 +107,7 @@ homebrew_policy_line="$(
 )"
 # shellcheck disable=SC2016
 homebrew_signature_line="$(
-  grep -nF '          bash scripts/ci/verify-maintainer-signature.sh tag "$RELEASE_TAG"' \
+  grep -nF '          bash scripts/govern/verify-maintainer-signature.sh tag "$RELEASE_TAG"' \
     "$homebrew_workflow" | head -n 1 | cut -d: -f1
 )"
 homebrew_tag_checkout_line="$(

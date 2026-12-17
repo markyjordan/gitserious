@@ -8,7 +8,7 @@ default:
 # PROJECT SETUP
 # Prepares a contributor checkout for local verification.
 bootstrap:
-    bash scripts/dev/justfile/bootstrap.sh
+    bash scripts/setup/bootstrap.sh
 
 # LOCAL DEVELOPMENT
 # Builds the workspace with Cargo's debug profile for local testing.
@@ -42,9 +42,11 @@ ci:
 
 # Exercises portable CI policy and helper fixtures without running hosted-only jobs.
 ci-fixtures:
+    bash scripts/setup/tests/run.sh
+    bash scripts/govern/tests/run.sh
     bash scripts/ci/tests/run.sh
 
 # DOCS NAVIGATION
 # Displays a subtree with repo-aware path resolution for quick structure checks. Use `just tree -h` for usage.
 tree *args:
-    @bash scripts/dev/justfile/tree.sh "$@"
+    @bash scripts/ops/tree.sh "$@"

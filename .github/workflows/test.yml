@@ -41,7 +41,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh ${TARGET:+--target "$TARGET"}
+          bash scripts/setup/setup-rust-toolchain.sh ${TARGET:+--target "$TARGET"}
 
       - name: Test Rust workspace
         shell: bash

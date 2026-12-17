@@ -44,8 +44,8 @@ if [[ -z "$python_command" ]]; then
   fi
 fi
 
-# shellcheck source=scripts/shared/rust-toolchain.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/shared/rust-toolchain.sh"
+# shellcheck source=scripts/setup/rust-toolchain.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup/rust-toolchain.sh"
 require_pinned_toolchain
 
 "$CARGO" build --locked --package gitserious --bin gitserious --release --target "$target"

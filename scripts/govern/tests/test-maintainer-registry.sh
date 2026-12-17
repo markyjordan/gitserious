@@ -2,7 +2,7 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=scripts/ci/maintainer-registry.sh
+# shellcheck source=scripts/govern/maintainer-registry.sh
 source "$script_dir/maintainer-registry.sh"
 
 fixture_dir="$(mktemp -d)"

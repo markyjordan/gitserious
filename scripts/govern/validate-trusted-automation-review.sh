@@ -2,7 +2,7 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/ci/maintainer-registry.sh
+# shellcheck source=scripts/govern/maintainer-registry.sh
 source "$script_dir/maintainer-registry.sh"
 
 pr_number="${PR_NUMBER:?PR_NUMBER is required}"

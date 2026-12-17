@@ -3,8 +3,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
-mkdir -p "$fixture/repo/scripts/shared" "$fixture/custom cargo/bin"
-cp "$root/scripts/shared/"*.sh "$fixture/repo/scripts/shared/"
+mkdir -p "$fixture/repo/scripts/setup" "$fixture/custom cargo/bin"
+cp "$root/scripts/setup/"*.sh "$fixture/repo/scripts/setup/"
 export CARGO_HOME="$fixture/custom cargo" FIXTURE="$fixture"
 unset CARGO
 cat >"$CARGO_HOME/bin/rustup" <<'SH'
@@ -44,7 +44,7 @@ CARGO
 esac
 SH
 chmod +x "$CARGO_HOME/bin/rustup"
-setup="$fixture/repo/scripts/shared/setup-rust-toolchain.sh"
+setup="$fixture/repo/scripts/setup/setup-rust-toolchain.sh"
 for pin in 9.8.7 9.8.8; do
   export EXPECTED_PIN="$pin"
   printf '[toolchain]\nchannel = "%s"\n' "$pin" >"$fixture/repo/rust-toolchain.toml"
@@ -72,9 +72,8 @@ if bash "$setup" --target '--bad' >/dev/null 2>&1; then exit 1; fi
 [[ ! -s "$fixture/log" ]]
 echo 'Explicit toolchain setup fixtures passed.'
 
-mkdir -p "$fixture/repo/scripts/dev/justfile" "$fixture/isolated" "$fixture/empty-home"
-cp "$root/scripts/dev/justfile/bootstrap.sh" "$fixture/repo/scripts/dev/justfile/"
-bootstrap="$fixture/repo/scripts/dev/justfile/bootstrap.sh"
+mkdir -p "$fixture/isolated" "$fixture/empty-home"
+bootstrap="$fixture/repo/scripts/setup/bootstrap.sh"
 (cd /; bash "$bootstrap") >/dev/null
 [[ "$(cat "$fixture/fetch-log")" == fetched ]]
 for failure in FAIL_INSTALL FAIL_VALIDATE; do
