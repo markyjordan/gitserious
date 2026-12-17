@@ -3,23 +3,35 @@ set windows-shell := ["sh", "-cu"]
 set positional-arguments
 # Runs everything a merge into TARGET (dev, main, or release) requires of Rust.
 gate target='dev':
-    bash "scripts/ci/check-merge-into-$1.sh"
+    cargo xtask check gate "$1"
 
-# Runs locked Cargo metadata and cargo check for every target and feature.
+# Checks that every target builds, every source compiles, and crates depend as allowed.
 rust:
-    bash scripts/ci/run-quality.sh check
+    cargo xtask check rust
 
 # Checks formatting.
 fmt:
-    bash scripts/ci/run-quality.sh fmt
+    cargo xtask check fmt
 
 # Runs Clippy with warnings denied.
 lint:
-    bash scripts/ci/run-quality.sh lint
+    cargo xtask check lint
 
 # Runs the workspace tests and doctests.
 test:
-    bash scripts/ci/run-quality.sh test
+    cargo xtask check test
+
+# Builds for release and lists each package's files.
+package:
+    cargo xtask check package
+
+# Audits the dependencies and workflows. Pass audit or zizmor for one, and --offline to skip online audits.
+security *args:
+    cargo xtask check security "$@"
+
+# Lints the workflows and scripts and runs their fixtures. Pass a name for one check.
+automation *args:
+    cargo xtask check automation "$@"
 
 # Lints the man pages with mandoc, else groff.
 man:
