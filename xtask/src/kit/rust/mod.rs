@@ -2,6 +2,7 @@
 
 pub mod compiled_sources;
 pub mod crate_layers;
+pub mod unused_pub;
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;

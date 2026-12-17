@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::kit::cargo::Cargo;
 use crate::kit::cmd::{self, Cmd};
 use crate::kit::man::{self, Lint};
-use crate::kit::rust::{self, compiled_sources, crate_layers};
+use crate::kit::rust::{self, compiled_sources, crate_layers, unused_pub};
 use crate::kit::tools;
 
 use super::build;
@@ -123,6 +123,64 @@ pub fn compiled_sources(runner: &dyn Cmd, cargo: &str) -> Result<String, String>
         })
         .collect::<Vec<_>>()
         .join("\nerror: "))
+}
+
+/// The files `git` sees in the working tree: tracked, and untracked but not ignored.
+fn working_tree(runner: &dyn Cmd) -> Result<Vec<String>, String> {
+    let args = [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ]
+    .map(OsStr::new);
+    let listed = runner
+        .run("git", &args)
+        .map_err(|error| format!("cannot run git: {error}"))?;
+    if !listed.success {
+        return Err(format!(
+            "`{}` failed: {}",
+            cmd::command_line("git", &args),
+            listed.stderr.trim()
+        ));
+    }
+    Ok(listed
+        .stdout
+        .split('\0')
+        .filter(|path| !path.is_empty() && Path::new(path).is_file())
+        .map(str::to_owned)
+        .collect())
+}
+
+/// The unused public items of the library crates policy names.
+fn unused_pub_items(
+    runner: &dyn Cmd,
+    cargo: &str,
+    files: &[String],
+) -> Result<std::collections::BTreeSet<unused_pub::Unused>, String> {
+    let root = std::env::current_dir()
+        .map_err(|error| format!("cannot read the current folder: {error}"))?;
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| root.join("target/unused-pub"), std::path::PathBuf::from);
+    unused_pub::scan(
+        runner,
+        cargo,
+        &root,
+        files,
+        &policy::UNUSED_PUB_CRATES,
+        &target_dir,
+    )
+}
+
+/// Lists each public item of the scanned library crates that no workspace target uses.
+pub fn unused_pub(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
+    let files = working_tree(runner)?;
+    Ok(unused_pub_items(runner, cargo, &files)?
+        .iter()
+        .map(|(path, item)| format!("{path}\t{item}"))
+        .collect::<Vec<_>>()
+        .join("\n"))
 }
 
 /// The supply-chain checks.

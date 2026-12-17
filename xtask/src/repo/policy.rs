@@ -71,6 +71,16 @@ pub const CRATE_LAYERS: Layers = Layers {
 /// The folders whose tracked Rust files must all be compiled, as `git ls-files` pathspecs.
 pub const SOURCES: [&str; 2] = ["crates/*.rs", "xtask/*.rs"];
 
+/// The library crates whose public items must each be used by some workspace target. The
+/// binary crate has no public API, and the scan restarts the build for each crate, so the rest
+/// are left out.
+pub const UNUSED_PUB_CRATES: [&str; 4] = [
+    "gitserious-tui",
+    "gitserious-app",
+    "gitserious-core",
+    "gitserious-manpage",
+];
+
 /// The branch a merge targets, which decides the checks it needs.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
 pub enum Gate {

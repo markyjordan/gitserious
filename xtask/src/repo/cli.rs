@@ -80,6 +80,8 @@ enum Check {
     Deps,
     /// Check that some build compiles every tracked Rust file.
     CompiledSources,
+    /// List each public item of the scanned library crates that no workspace target uses.
+    UnusedPub,
     /// Audit the dependencies and workflows: both, or the one named.
     Security {
         #[arg(value_enum)]
@@ -174,6 +176,13 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
                 "{}",
                 check::compiled_sources(checkout.runner, checkout.cargo.program())?
             );
+            Ok(())
+        }),
+        Check::UnusedPub => rust(root, cargo, |checkout| {
+            let unused = check::unused_pub(checkout.runner, checkout.cargo.program())?;
+            if !unused.is_empty() {
+                println!("{unused}");
+            }
             Ok(())
         }),
         Check::Security { check, offline } => {
