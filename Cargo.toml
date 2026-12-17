@@ -23,6 +23,7 @@ readme = "README.md"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
+cargo_metadata = "0.23.1"
 clap = { version = "4.6.6", features = ["derive", "string", "wrap_help"] }
 directories = "6.0.0"
 gitserious-app = { path = "crates/gitserious-app", version = "0.1.0" }
@@ -32,9 +33,11 @@ gitserious-fs = { path = "crates/gitserious-fs", version = "0.1.0" }
 gitserious-manpage = { path = "crates/gitserious-manpage", version = "0.1.0" }
 gitserious-tui = { path = "crates/gitserious-tui", version = "0.1.0" }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+regex = "1.13.2"
 serde = { version = "1.0.229", features = ["derive"] }
 signal-hook = { version = "0.3.18", default-features = false }
 sha2 = { version = "0.11.0", default-features = false }
+syn = { version = "2.0.119", features = ["full", "visit"] }
 tempfile = "3.27.0"
 terminal_size = "0.4.4"
 time = { version = "0.3.55", features = ["macros", "parsing"] }

@@ -76,6 +76,10 @@ enum Check {
     Package,
     /// Build the man pages into a temporary folder and lint each with mandoc, else groff.
     Man,
+    /// Check that each workspace crate depends only on what the architecture allows.
+    Deps,
+    /// Check that some build compiles every tracked Rust file.
+    CompiledSources,
     /// Audit the dependencies and workflows: both, or the one named.
     Security {
         #[arg(value_enum)]
@@ -158,6 +162,20 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
         Check::Lint => rust(root, cargo, component(Component::Lint)),
         Check::Test => rust(root, cargo, component(Component::Test)),
         Check::Package => rust(root, cargo, component(Component::Package)),
+        Check::Deps => rust(root, cargo, |checkout| {
+            println!(
+                "{}",
+                check::deps(checkout.runner, checkout.cargo.program())?
+            );
+            Ok(())
+        }),
+        Check::CompiledSources => rust(root, cargo, |checkout| {
+            println!(
+                "{}",
+                check::compiled_sources(checkout.runner, checkout.cargo.program())?
+            );
+            Ok(())
+        }),
         Check::Security { check, offline } => {
             let online = if offline {
                 Online::Offline

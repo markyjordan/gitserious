@@ -3,5 +3,6 @@
 pub mod cargo;
 pub mod cmd;
 pub mod man;
+pub mod rust;
 pub mod toolchain;
 pub mod tools;
