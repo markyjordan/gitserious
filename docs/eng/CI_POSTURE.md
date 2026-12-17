@@ -143,7 +143,7 @@ commands as hosted workflows:
 
 | Recipe | What it runs | What it does not prove |
 | --- | --- | --- |
-| `just check rust` | Locked Cargo metadata and `cargo check` for the workspace, all targets, and all features, then the compiled-sources and crate-dependency checks | Other quality categories or hosted runner coverage |
+| `just check rust` | The crate-dependency check, `cargo check` for the workspace, all targets, and all features, then the compiled-sources check; on Linux also the dead-code scan and man-page lint | Other quality categories or hosted runner coverage |
 | `just check fmt` | `cargo fmt --all --check` | Lint or tests |
 | `just check lint` | Locked workspace Clippy with warnings denied | Tests or dependency advisories |
 | `just check test` | Locked workspace tests plus doctests | Formatting, Clippy, or hosted policy |
@@ -196,7 +196,7 @@ fail-closed aggregate pattern for their internal jobs.
 Security-critical trust fixtures are intentionally run twice:
 
 - `automation-quality.yml` runs the complete
-  `scripts/{setup,govern,ci}/tests/run.sh` suites as a visible
+  `scripts/{setup,govern}/tests/run.sh` suites as a visible
   `ci-script-fixtures` job; and
 - `trusted-automation-review.yml` runs its exact-head status and review fixtures
   from protected code immediately before evaluating a live pull request.
