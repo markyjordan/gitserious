@@ -74,6 +74,12 @@ jobs:
           persist-credentials: false
           ref: ${{ env.RELEASE_TAG }}
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Download published release bundle
         env:
           GH_TOKEN: ${{ github.token }}
@@ -97,7 +103,7 @@ jobs:
           RELEASE_METADATA_FILE="$release_metadata" \
             MANIFEST_FILE=target/homebrew-release-assets/release-manifest.json \
             TAG_COMMIT="$tag_commit" \
-            bash scripts/release/validate-homebrew-release.sh
+            cargo xtask release homebrew-release
 
       - name: Verify GitHub provenance
         env:
@@ -123,8 +129,7 @@ jobs:
       - name: Exercise formula and handoff fixtures
         run: |
           set -euo pipefail
-          bash scripts/release/tests/test-render-homebrew-formula.sh
-          bash scripts/release/tests/test-update-homebrew-tap.sh
+          cargo test --locked -p xtask -- repo::release::homebrew
 
       - name: Create or update versioned tap pull request
         env:
@@ -134,4 +139,4 @@ jobs:
           TAP_DIR: ${{ runner.temp }}/homebrew-tap
         run: |
           set -euo pipefail
-          bash scripts/release/update-homebrew-tap.sh
+          cargo xtask release homebrew-tap

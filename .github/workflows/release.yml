@@ -188,7 +188,7 @@ jobs:
           RELEASE_SOURCE_REF: ${{ needs.validate.outputs.checkout_ref }}
         run: |
           set -euo pipefail
-          bash scripts/release/write-release-summary.sh
+          cargo xtask release summary
 
       # actions/upload-artifact@v7.0.1
       - name: Upload release bundle
@@ -236,10 +236,10 @@ jobs:
           set -euo pipefail
           bash scripts/setup/setup-rust-toolchain.sh
 
-      - name: Exercise release-candidate publication fixtures
+      - name: Exercise publication tests
         run: |
           set -euo pipefail
-          bash scripts/release/tests/test-publish-release-candidate.sh
+          cargo test --locked -p xtask -- repo::release::publish
 
       - name: Verify release-candidate bundle
         id: verify-release-candidate
@@ -271,7 +271,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          bash scripts/release/publish-release-candidate.sh
+          cargo xtask release publish-candidate
 
   publish-stable:
     name: publish-stable
@@ -287,7 +287,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
       RELEASE_MODE: ${{ needs.validate.outputs.release_mode }}
       RELEASE_TAG: ${{ needs.validate.outputs.release_tag }}
 
@@ -311,10 +310,10 @@ jobs:
           name: ${{ env.RELEASE_TAG }}-${{ github.run_id }}-artifacts
           path: target/release-artifacts
 
-      - name: Exercise stable publication fixtures
+      - name: Exercise publication tests
         run: |
           set -euo pipefail
-          bash scripts/release/tests/test-publish-stable.sh
+          cargo test --locked -p xtask -- repo::release::publish
 
       - name: Verify stable release bundle
         id: verify-stable
@@ -342,11 +341,12 @@ jobs:
 
       - name: Publish crates and immutable GitHub release
         env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          bash scripts/release/publish-stable.sh
+          cargo xtask release publish-stable
 
   update-homebrew-tap:
     name: update-homebrew-tap
