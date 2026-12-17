@@ -41,6 +41,10 @@ brand:
 completions:
     cargo xtask check completions
 
+# Checks every generated file: brand assets, completions, and on Linux the man pages.
+drift:
+    cargo xtask check drift
+
 # Lints the man pages with mandoc, else groff.
 man:
     cargo xtask check man

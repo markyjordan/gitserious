@@ -89,6 +89,8 @@ enum Check {
     Brand,
     /// Write the completions into a temporary folder and parse each with its shell.
     Completions,
+    /// Check every generated file: brand assets, completions, and on Linux the man pages.
+    Drift,
     /// Check that each workspace crate depends only on what the architecture allows.
     Deps,
     /// Check that some build compiles every tracked Rust file.
@@ -202,6 +204,12 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
             check::completions(&System, std::env::var_os("CI").is_some())
                 .map(|summary| println!("{summary}")),
         ),
+        Check::Drift => outcome(check::drift(
+            &System,
+            root,
+            Os::current(),
+            std::env::var_os("CI").is_some(),
+        )),
         Check::Brand => outcome(check::brand(root).map(|summary| println!("{summary}"))),
         Check::Deps => rust(root, cargo, |checkout| {
             println!(
@@ -288,6 +296,7 @@ fn rust(
     let checkout = Checkout {
         runner: &System,
         cargo: Cargo::new(&System, &toolchain.cargo),
+        root,
         os: Os::current(),
         ci: std::env::var_os("CI").is_some(),
         target: target.as_deref(),

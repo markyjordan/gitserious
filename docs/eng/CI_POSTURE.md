@@ -59,7 +59,7 @@ same pin. Installation failures stop setup; successful installation is
 validated with the shared guard and reports resolved Cargo/rustc versions.
 The runtime guard remains validation-only.
 
-All sixteen hosted Rust setup blocks call this entrypoint using Bash; six are
+All fifteen hosted Rust setup blocks call this entrypoint using Bash; five are
 in `automation-quality.yml`, whose jobs run `cargo xtask check automation`.
 Native release builds forward their matrix target explicitly. The musl test
 lanes forward theirs only when set, and `cargo xtask check test` passes a
@@ -143,14 +143,15 @@ commands as hosted workflows:
 
 | Recipe | What it runs | What it does not prove |
 | --- | --- | --- |
-| `just check rust` | The crate-dependency check, `cargo check` for the workspace, all targets, and all features, then the compiled-sources check; on Linux also the dead-code scan and man-page lint | Other quality categories or hosted runner coverage |
+| `just check rust` | The crate-dependency check, `cargo check` for the workspace, all targets, and all features, then the compiled-sources check; on Linux also the dead-code scan | Other quality categories or hosted runner coverage |
 | `just check fmt` | `cargo fmt --all --check` | Lint or tests |
 | `just check lint` | Locked workspace Clippy with warnings denied | Tests or dependency advisories |
 | `just check test` | Locked workspace tests plus doctests | Formatting, Clippy, or hosted policy |
-| `just check` | `just check gate dev`: rust, format, lint, tests, and doctests in order through `cargo xtask check gate dev` | The entire hosted pipeline |
+| `just check drift` | The brand assets against the TUI wordmark, the completions parsed by their shells, and on Linux the man-page lint | Release packaging |
+| `just check` | `just check gate dev`: rust, drift, format, lint, tests, and doctests in order through `cargo xtask check gate dev` | The entire hosted pipeline |
 | `just check package` | Release build of every target, then each package's file list | Tests or publication |
 | `just check security` | cargo-audit, then zizmor 1.30.0 online, or offline with `--offline` | Dependency review or rulesets |
-| `just check automation` | actionlint, ShellCheck, the script, release, and status fixtures, and the brand check | Rust quality |
+| `just check automation` | actionlint, ShellCheck, and the script, release, and status fixtures | Rust quality |
 | `just check fixtures` | Every fixture suite under `scripts/` | Rust matrices, live APIs, rulesets, environments, or publication |
 
 The slightly confusing part is `just check`: it is the complete local
