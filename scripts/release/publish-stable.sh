@@ -78,8 +78,8 @@ fi
 metadata_file="$(mktemp)"
 package_order_file="$(mktemp)"
 trap 'rm -f "$metadata_file" "$package_order_file"' EXIT
-# shellcheck source=scripts/shared/rust-toolchain.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/shared/rust-toolchain.sh"
+# shellcheck source=scripts/setup/rust-toolchain.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup/rust-toolchain.sh"
 require_pinned_toolchain
 
 "$CARGO" metadata --locked --format-version 1 >"$metadata_file"

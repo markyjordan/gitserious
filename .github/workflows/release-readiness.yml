@@ -53,7 +53,7 @@ jobs:
         working-directory: .trusted-release-verifier
         run: |
           set -euo pipefail
-          bash scripts/ci/verify-maintainer-signature.sh tag "$RELEASE_TAG"
+          bash scripts/govern/verify-maintainer-signature.sh tag "$RELEASE_TAG"
 
       # actions/checkout@v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,7 +80,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh
+          bash scripts/setup/setup-rust-toolchain.sh
 
       - name: Run full manual release readiness
         if: github.event_name == 'workflow_dispatch'

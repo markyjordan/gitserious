@@ -48,7 +48,7 @@ failures still propagate as failures rather than missing-prerequisite messages.
 then selects it in the bootstrap process and fetches dependencies with
 `--locked` from the repository root. Setup and version failures stop the fetch.
 
-`bash scripts/shared/setup-rust-toolchain.sh [--target <triple>]` explicitly
+`bash scripts/setup/setup-rust-toolchain.sh [--target <triple>]` explicitly
 installs the repository pin with the minimal profile, Clippy, and rustfmt,
 without updating rustup itself. Optional targets are installed against that
 same pin. Installation failures stop setup; successful installation is
@@ -62,7 +62,7 @@ non-empty `TARGET` to both `cargo test` runs. Downstream scripts
 retain their guards: setup-step shell exports do not persist between Actions
 steps. Workflow contract fixtures enforce shared setup and target forwarding.
 
-`scripts/shared/rust-toolchain.sh` exposes `require_pinned_toolchain` for
+`scripts/setup/rust-toolchain.sh` exposes `require_pinned_toolchain` for
 scripts to call before Rust operations. It reads the repository's exact pin
 relative to its own location, resolves installed tools through rustup, and
 checks Cargo and rustc versions. The selected tool directory precedes PATH
@@ -139,7 +139,7 @@ Its recipes call the same scripts used by hosted workflows:
 | `just ci-lint` | Locked workspace Clippy with warnings denied | Tests or dependency advisories |
 | `just ci-test` | Locked workspace tests plus doctests | Formatting, Clippy, or hosted policy |
 | `just ci` | Check, format, lint, tests, and doctests sequentially through `scripts/ci/check-merge-into-dev.sh` | The entire hosted pipeline |
-| `just ci-fixtures` | All fixture tests colocated under `scripts/ci/tests/` | Rust matrices, live APIs, rulesets, environments, or publication |
+| `just ci-fixtures` | The fixture suites under `scripts/{setup,govern,ci}/tests/` | Rust matrices, live APIs, rulesets, environments, or publication |
 
 The slightly confusing part is `just ci`: despite the name, it is the complete
 local Rust-quality loop, not a local simulation of GitHub Actions. It does not
@@ -177,8 +177,9 @@ fail-closed aggregate pattern for their internal jobs.
 
 Security-critical trust fixtures are intentionally run twice:
 
-- `automation-quality.yml` runs the complete `scripts/ci/tests/run.sh` suite as
-  a visible `ci-script-fixtures` job; and
+- `automation-quality.yml` runs the complete
+  `scripts/{setup,govern,ci}/tests/run.sh` suites as a visible
+  `ci-script-fixtures` job; and
 - `trusted-automation-review.yml` runs its exact-head status and review fixtures
   from protected code immediately before evaluating a live pull request.
 

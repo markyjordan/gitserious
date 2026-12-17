@@ -2,7 +2,7 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/ci/maintainer-registry.sh
+# shellcheck source=scripts/govern/maintainer-registry.sh
 source "$script_dir/maintainer-registry.sh"
 
 pr_number="${PR_NUMBER:?PR_NUMBER is required}"
@@ -58,7 +58,7 @@ is_protected_change_path() {
   case "$1" in
     .github/workflows/* | .github/actions/* | .github/dependabot.yml | .github/zizmor.yml | \
       .github/maintainers/* | scripts/* | Cargo.toml | */Cargo.toml | Cargo.lock | \
-      rust-toolchain.toml | clippy.toml | rustfmt.toml | justfile | Justfile | \
+      rust-toolchain.toml | clippy.toml | rustfmt.toml | justfile | Justfile | just/* | \
       .cargo/* | */.cargo/* | Dockerfile | Dockerfile.* | */Dockerfile | */Dockerfile.* | \
       Makefile | */Makefile | Taskfile.yml | Taskfile.yaml | */Taskfile.yml | */Taskfile.yaml | \
       *.rs)

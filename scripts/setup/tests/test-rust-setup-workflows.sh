@@ -13,7 +13,7 @@ expected = {
     'dependency-security.yml': 1, 'release-readiness.yml': 1,
     'release.yml': 2, 'test.yml': 1,
 }
-command = 'bash scripts/shared/setup-rust-toolchain.sh'
+command = 'bash scripts/setup/setup-rust-toolchain.sh'
 target_suffixes = {
     'build-release-binaries.yml': ' --target "$TARGET"',
     'test.yml': ' ${TARGET:+--target "$TARGET"}',
@@ -25,7 +25,7 @@ for name, count in expected.items():
     assert len(setups) == count, (name, 'missing setup blocks')
     for step in setups:
         assert '        shell: bash' in step, (name, 'setup must use Bash')
-        run = next(line.strip() for line in step.splitlines() if 'bash scripts/shared/setup-rust-toolchain.sh' in line)
+        run = next(line.strip() for line in step.splitlines() if 'bash scripts/setup/setup-rust-toolchain.sh' in line)
         assert run == command + target_suffixes.get(name, ''), (name, run)
     if name in target_suffixes:
         assert 'TARGET: ${{ matrix.target }}' in setups[0]

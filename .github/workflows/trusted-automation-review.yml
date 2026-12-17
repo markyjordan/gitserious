@@ -51,9 +51,9 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          bash scripts/ci/tests/test-trusted-automation-review.sh
-          bash scripts/ci/tests/test-report-trusted-automation-status.sh
-          python3 scripts/ci/tests/test-reconcile-trusted-automation-review.py
+          bash scripts/govern/tests/test-trusted-automation-review.sh
+          bash scripts/govern/tests/test-report-trusted-automation-status.sh
+          python3 scripts/govern/tests/test-reconcile-trusted-automation-review.py
 
       - name: Reconcile current approval scopes
         if: always() && steps.policy.outcome == 'success'
@@ -64,4 +64,4 @@ jobs:
           TRUST_STATUS_TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/reconcile-trusted-automation-review.py
+          python3 scripts/govern/reconcile-trusted-automation-review.py

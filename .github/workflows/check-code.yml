@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh
+          bash scripts/setup/setup-rust-toolchain.sh
 
       - name: Install the man-page linter
         if: runner.os == 'Linux'

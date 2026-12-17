@@ -60,8 +60,8 @@ if [[ -n "$tag" && "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-rc([1-9][0-9]*))?$ 
     exit 1
   fi
 
-  # shellcheck source=scripts/shared/rust-toolchain.sh
-  source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/shared/rust-toolchain.sh"
+  # shellcheck source=scripts/setup/rust-toolchain.sh
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup/rust-toolchain.sh"
   require_pinned_toolchain
 
   workspace_versions="$(

@@ -47,8 +47,8 @@ release_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 metadata_file="$(mktemp)"
 target_file="$(mktemp)"
 trap 'rm -f "$metadata_file" "$target_file"' EXIT
-# shellcheck source=scripts/shared/rust-toolchain.sh
-source "$(dirname "$release_script_dir")/shared/rust-toolchain.sh"
+# shellcheck source=scripts/setup/rust-toolchain.sh
+source "$(dirname "$release_script_dir")/setup/rust-toolchain.sh"
 require_pinned_toolchain
 
 "$CARGO" metadata --locked --no-deps --format-version 1 >"$metadata_file"

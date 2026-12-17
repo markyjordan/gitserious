@@ -139,6 +139,8 @@ jobs:
       - name: Exercise CI script fixtures
         run: |
           set -euo pipefail
+          bash scripts/setup/tests/run.sh
+          bash scripts/govern/tests/run.sh
           bash scripts/ci/tests/run.sh
 
   zizmor:
@@ -195,4 +197,4 @@ jobs:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          bash scripts/ci/require-job-results.sh
+          bash scripts/govern/require-job-results.sh

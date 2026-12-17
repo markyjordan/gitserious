@@ -6,8 +6,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
-mkdir -p "$fixture/repo/scripts/shared" "$fixture/custom cargo/bin" "$fixture/tools" "$fixture/hostile"
-cp "$root/scripts/shared/rust-toolchain.sh" "$fixture/repo/scripts/shared/"
+mkdir -p "$fixture/repo/scripts/setup" "$fixture/custom cargo/bin" "$fixture/tools" "$fixture/hostile"
+cp "$root/scripts/setup/rust-toolchain.sh" "$fixture/repo/scripts/setup/"
 printf '[toolchain]\nchannel = "9.8.7"\n' >"$fixture/repo/rust-toolchain.toml"
 cat >"$fixture/custom cargo/bin/rustup" <<'SH'
 #!/usr/bin/env bash
@@ -32,8 +32,8 @@ cp "$fixture/hostile/cargo" "$fixture/hostile/cargo-clippy"
 export FIXTURE="$fixture" CARGO_HOME="$fixture/custom cargo"
 export PATH="$fixture/hostile:$PATH"
 unset CARGO
-# shellcheck source=scripts/shared/rust-toolchain.sh
-source "$fixture/repo/scripts/shared/rust-toolchain.sh"
+# shellcheck source=scripts/setup/rust-toolchain.sh
+source "$fixture/repo/scripts/setup/rust-toolchain.sh"
 mv "$fixture/tools" "$fixture/uninstalled"
 (
   cd /
@@ -97,7 +97,7 @@ mkdir -p "$fixture/isolated" "$fixture/empty-home" "$fixture/xdg/cargo/bin" "$fi
 for tool in bash dirname awk; do
   ln -s "$(command -v "$tool")" "$fixture/isolated/$tool"
 done
-helper="$fixture/repo/scripts/shared/rust-toolchain.sh"
+helper="$fixture/repo/scripts/setup/rust-toolchain.sh"
 if env -i PATH="$fixture/isolated" HOME="$fixture/empty-home" \
   bash -c 'source "$1"; find_rustup' bash "$helper" >"$fixture/error" 2>&1; then exit 1; fi
 grep -q 'install rustup' "$fixture/error"

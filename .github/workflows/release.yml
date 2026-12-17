@@ -81,7 +81,7 @@ jobs:
           RELEASE_TAG: ${{ steps.release.outputs.release_tag }}
         run: |
           set -euo pipefail
-          bash scripts/ci/verify-maintainer-signature.sh tag "$RELEASE_TAG"
+          bash scripts/govern/verify-maintainer-signature.sh tag "$RELEASE_TAG"
 
   release-check:
     name: release-check
@@ -102,7 +102,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh
+          bash scripts/setup/setup-rust-toolchain.sh
 
       - name: Run complete release readiness
         env:
@@ -285,7 +285,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/shared/setup-rust-toolchain.sh
+          bash scripts/setup/setup-rust-toolchain.sh
 
       # actions/download-artifact@v8
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c

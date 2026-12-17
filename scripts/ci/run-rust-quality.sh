@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=scripts/shared/rust-toolchain.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/shared/rust-toolchain.sh"
+# shellcheck source=scripts/setup/rust-toolchain.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup/rust-toolchain.sh"
 require_pinned_toolchain
 
 repo_root="$(git rev-parse --show-toplevel)"
