@@ -201,7 +201,7 @@ archive explicitly and also covers the source archive, installer, aggregate
 checksum index, and manifest.
 
 Stable crate publication follows the dependency order that
-`scripts/release/list-publishable-packages.py` prints: `gitserious-core`,
+`cargo xtask release list-publishable` prints: `gitserious-core`,
 `gitserious-app`, `gitserious-manpage`, `gitserious-cli`, `gitserious-fs`,
 `gitserious-tui`, then `gitserious`. A retry skips an already
 indexed crate only after its crates.io archive checksum is shown to match the
@@ -364,7 +364,7 @@ published gitserious release.
 ### Simulate the whole pipeline locally
 
 `bash scripts/release/tests/test-release-simulation.sh` runs every release
-script in workflow order against a fixture repository. It covers preparing
+step in workflow order against a fixture repository. It covers preparing
 `release/0.1`, an RC and a stable request, the six native builds, assembly,
 bundle verification, the summary, RC and stable publication, Homebrew
 validation, and the tap update. Fake `cargo`, `gh`, and `curl` in
