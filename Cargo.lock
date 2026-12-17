@@ -1537,6 +1537,7 @@ dependencies = [
  "gitserious-cli",
  "gitserious-manpage",
  "regex",
+ "syn 2.0.119",
  "tempfile",
  "toml",
 ]

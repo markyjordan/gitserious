@@ -1,7 +1,9 @@
 //! Static checks of a Cargo workspace's Rust sources.
 
+pub mod compiled_sources;
 pub mod crate_layers;
 
+use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
@@ -19,6 +21,9 @@ pub struct Package {
     pub name: String,
     /// The folder holding the package's `Cargo.toml`.
     pub dir: PathBuf,
+    pub features: BTreeSet<String>,
+    /// Each target's root source file.
+    pub targets: Vec<PathBuf>,
     pub dependencies: Vec<Dependency>,
 }
 
@@ -52,6 +57,12 @@ pub fn workspace(runner: &dyn Cmd, cargo: &str) -> Result<Workspace, String> {
                 .manifest_path
                 .parent()
                 .map_or_else(PathBuf::new, |dir| dir.as_std_path().to_path_buf()),
+            features: package.features.keys().cloned().collect(),
+            targets: package
+                .targets
+                .iter()
+                .map(|target| target.src_path.as_std_path().to_path_buf())
+                .collect(),
             dependencies: package
                 .dependencies
                 .iter()

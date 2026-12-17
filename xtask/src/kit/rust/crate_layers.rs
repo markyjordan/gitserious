@@ -18,7 +18,7 @@ pub struct Layers {
 }
 
 /// A string-literal `#[path]`, `include!`, `include_str!`, or `include_bytes!`.
-static INCLUSION: LazyLock<Regex> = LazyLock::new(|| {
+pub(super) static INCLUSION: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"#\[path\s*=\s*"([^"]+)"\]|\binclude(?:_str|_bytes)?!\(\s*"([^"]+)"\s*\)"#)
         .unwrap_or_else(|error| unreachable!("{error}"))
 });
@@ -106,6 +106,8 @@ mod tests {
         Package {
             name: name.to_owned(),
             dir: root.join("crates").join(name),
+            features: std::collections::BTreeSet::new(),
+            targets: Vec::new(),
             dependencies: dependencies
                 .iter()
                 .map(|(name, kind)| Dependency {

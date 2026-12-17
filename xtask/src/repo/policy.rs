@@ -68,6 +68,9 @@ pub const CRATE_LAYERS: Layers = Layers {
     presentation_free: &["gitserious-app", "gitserious-core", "gitserious-manpage"],
 };
 
+/// The folders whose tracked Rust files must all be compiled, as `git ls-files` pathspecs.
+pub const SOURCES: [&str; 2] = ["crates/*.rs", "xtask/*.rs"];
+
 /// The branch a merge targets, which decides the checks it needs.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
 pub enum Gate {

@@ -78,6 +78,8 @@ enum Check {
     Man,
     /// Check that each workspace crate depends only on what the architecture allows.
     Deps,
+    /// Check that some build compiles every tracked Rust file.
+    CompiledSources,
     /// Audit the dependencies and workflows: both, or the one named.
     Security {
         #[arg(value_enum)]
@@ -164,6 +166,13 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
             println!(
                 "{}",
                 check::deps(checkout.runner, checkout.cargo.program())?
+            );
+            Ok(())
+        }),
+        Check::CompiledSources => rust(root, cargo, |checkout| {
+            println!(
+                "{}",
+                check::compiled_sources(checkout.runner, checkout.cargo.program())?
             );
             Ok(())
         }),
