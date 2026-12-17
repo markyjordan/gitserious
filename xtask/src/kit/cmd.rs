@@ -12,10 +12,21 @@ pub struct Output {
     pub stderr: String,
 }
 
+/// How a program that shared the terminal ended.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Exit {
+    /// The exit code, or `None` when a signal ended the program.
+    pub code: Option<i32>,
+}
+
 pub trait Cmd {
     /// Runs `program` with `args` and waits for it. An error of kind `NotFound` means the
     /// program is not installed.
     fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output>;
+
+    /// Runs `program` with `args` on this process's stdin, stdout, and stderr, so its output
+    /// shows as it happens and it can take input, and waits for it.
+    fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit>;
 }
 
 /// The programs installed on this machine.
@@ -28,6 +39,13 @@ impl Cmd for System {
             success: output.status.success(),
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+        })
+    }
+
+    fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit> {
+        let status = Command::new(program).args(args).status()?;
+        Ok(Exit {
+            code: status.code(),
         })
     }
 }
@@ -76,5 +94,13 @@ impl Fake {
 impl Cmd for Fake {
     fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
         self.answer(program, args)
+    }
+
+    /// Exits 0 when the program's answer succeeds, and 1 otherwise.
+    fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit> {
+        let output = self.answer(program, args)?;
+        Ok(Exit {
+            code: Some(i32::from(!output.success)),
+        })
     }
 }
