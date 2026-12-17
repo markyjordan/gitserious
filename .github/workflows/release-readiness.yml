@@ -62,10 +62,16 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.tag || github.ref }}
 
-      - name: Exercise release validation fixtures
+      - name: Set up Rust toolchain
+        shell: bash
         run: |
           set -euo pipefail
-          bash scripts/release/tests/test-check-release.sh
+          bash scripts/setup/setup-rust-toolchain.sh
+
+      - name: Exercise release validation tests
+        run: |
+          set -euo pipefail
+          cargo test --locked -p xtask -- repo::release::readiness
 
       - name: Validate promotion readiness without rerunning quality
         if: github.event_name == 'pull_request'
@@ -73,14 +79,7 @@ jobs:
           RELEASE_REF: ${{ inputs.release-ref }}
         run: |
           set -euo pipefail
-          bash scripts/release/validate-release-readiness.sh
-
-      - name: Set up Rust toolchain for manual readiness
-        shell: bash
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          set -euo pipefail
-          bash scripts/setup/setup-rust-toolchain.sh
+          cargo xtask release readiness
 
       - name: Run full manual release readiness
         if: github.event_name == 'workflow_dispatch'
@@ -89,4 +88,4 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          bash scripts/release/check-release.sh
+          cargo xtask release check

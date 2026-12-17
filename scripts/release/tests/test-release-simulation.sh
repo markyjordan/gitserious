@@ -26,13 +26,18 @@ export LC_ALL=C
 mkdir -p "$fake_bin" "$SIMULATION_STATE" "$TMPDIR"
 : >"$SIMULATION_LOG"
 
+# Built with the real toolchain before the fakes take its place on PATH.
+cargo build --quiet --locked --package xtask --manifest-path "$repo_root/Cargo.toml"
+xtask="${CARGO_TARGET_DIR:-$repo_root/target}/debug/xtask"
+
 # shellcheck source=scripts/release/tests/toolchain-fixture.sh
 source "$script_dir/tests/toolchain-fixture.sh"
 for tool in cargo gh curl; do
   cp "$simulation/fake-$tool.sh" "$fake_bin/$tool"
 done
 chmod +x "$fake_bin/cargo" "$fake_bin/gh" "$fake_bin/curl"
-export PATH="$fake_bin:$PATH"
+# The fixture's rustup answers xtask's toolchain check for the fake Cargo.
+export PATH="$fake_bin:$CARGO_HOME/bin:$PATH"
 export GITHUB_REPOSITORY=markyjordan/gitserious GH_TOKEN=simulation
 export GIT_AUTHOR_NAME=Simulation GIT_AUTHOR_EMAIL=simulation@example.invalid
 export GIT_COMMITTER_NAME=Simulation GIT_COMMITTER_EMAIL=simulation@example.invalid
@@ -85,9 +90,9 @@ stopped() {
 # prepare-release.yml: cut release/0.1 from main.
 run "validate-prepare-release-request" EVENT_NAME=workflow_dispatch REQUEST_REF=refs/heads/main \
   DEFAULT_BRANCH=main BASE_REF=main VERSION_FAMILY=0.1 \
-  bash "$script_dir/validate-prepare-release-request.sh"
+  "$xtask" release prepare-request
 run "prepare-release" VERSION_FAMILY=0.1 BASE_REF=main GITHUB_ACTOR=simulation \
-  bash "$script_dir/prepare-release.sh"
+  "$xtask" release prepare
 git -C "$source_repo" switch -q -c release/0.1
 git -C "$source_repo" push -q origin release/0.1
 
@@ -102,12 +107,12 @@ release() {
   # release.yml validate, dispatched from the tag; later jobs check out and read its outputs.
   run "validate-release-request $tag $mode" EVENT_NAME=workflow_dispatch \
     RELEASE_REF="refs/tags/$tag" RELEASE_MODE="$mode" RELEASE_TAG="$tag" \
-    bash "$script_dir/validate-release-request.sh"
+    "$xtask" release request
   cp "$work/output" "$work/request"
   git -C "$source_repo" switch -q --detach "$(output_of checkout_ref)"
   # release.yml release-check.
   run "check-release $tag" RELEASE_MODE="$mode" RELEASE_REF="$(output_of source_ref)" \
-    RELEASE_TAG="$(output_of readiness_tag)" bash "$script_dir/check-release.sh"
+    RELEASE_TAG="$(output_of readiness_tag)" "$xtask" release check
   # build-release-binaries.yml, one job per target.
   local target format
   while read -r target format; do

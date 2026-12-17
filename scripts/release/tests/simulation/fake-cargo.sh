@@ -22,9 +22,28 @@ case "${1:-}" in
     printf 'cargo %s\n' "${FIXTURE_RUST_PIN:?}"
     ;;
   metadata)
-    cat <<'JSON'
-{"workspace_members":["core 0.1.0","app 0.1.0","cli 0.1.0"],"packages":[{"id":"core 0.1.0","name":"gitserious-core","version":"0.1.0","source":null,"publish":null},{"id":"app 0.1.0","name":"gitserious-app","version":"0.1.0","source":null,"publish":null},{"id":"cli 0.1.0","name":"gitserious","version":"0.1.0","source":null,"publish":null}],"resolve":{"nodes":[{"id":"core 0.1.0","dependencies":[],"deps":[]},{"id":"app 0.1.0","dependencies":["core 0.1.0"],"deps":[{"pkg":"core 0.1.0"}]},{"id":"cli 0.1.0","dependencies":["app 0.1.0","core 0.1.0"],"deps":[{"pkg":"app 0.1.0"},{"pkg":"core 0.1.0"}]}]}}
-JSON
+    # Shaped as real Cargo prints it, as cargo_metadata needs every field.
+    python3 - <<'PY'
+import json
+
+crates = [("core", "gitserious-core", []), ("app", "gitserious-app", ["core"]),
+          ("cli", "gitserious", ["app", "core"])]
+print(json.dumps({
+    "packages": [{
+        "id": f"{key} 0.1.0", "name": name, "version": "0.1.0", "source": None,
+        "publish": None, "dependencies": [], "targets": [], "features": {},
+        "manifest_path": f"/simulation/crates/{key}/Cargo.toml",
+    } for key, name, _ in crates],
+    "workspace_members": [f"{key} 0.1.0" for key, _, _ in crates],
+    "resolve": {"root": None, "nodes": [{
+        "id": f"{key} 0.1.0", "features": [],
+        "dependencies": [f"{dependency} 0.1.0" for dependency in dependencies],
+        "deps": [{"name": dependency, "pkg": f"{dependency} 0.1.0", "dep_kinds": []}
+                 for dependency in dependencies],
+    } for key, _, dependencies in crates]},
+    "workspace_root": "/simulation", "target_directory": "/simulation/target", "version": 1,
+}))
+PY
     ;;
   build)
     target="$(flag_value --target "$@")"
