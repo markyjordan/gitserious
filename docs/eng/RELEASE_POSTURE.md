@@ -361,6 +361,25 @@ published gitserious release.
    layouts, and native job results. Confirm no tag, GitHub Release, crates.io
    package, or tap branch was created.
 
+### Simulate the whole pipeline locally
+
+`bash scripts/release/tests/test-release-simulation.sh` runs every release
+script in workflow order against a fixture repository. It covers preparing
+`release/0.1`, an RC and a stable request, the six native builds, assembly,
+bundle verification, the summary, RC and stable publication, Homebrew
+validation, and the tap update. Fake `cargo`, `gh`, and `curl` in
+`scripts/release/tests/simulation/` stand in for Cargo, GitHub, and crates.io,
+so nothing is tagged, published, or pushed outside the run's temporary folder.
+
+The run is compared line by line with `simulation/transcript.txt`, which
+records each call to Cargo, GitHub, and crates.io, each stage's outputs, every
+bundle file with its archives' members and digests, and the tap's final
+formula and README. Run-specific values are masked: temporary paths, the
+current time, and the digests of files that hold build times, which appear as
+`<sha256 of FILE>`. A change in what the pipeline does fails the run with a
+diff. When the change is intended, rerun with `UPDATE_TRANSCRIPT=1` and review
+the transcript's diff with the code's.
+
 ### Publish an optional RC
 
 Use an RC when the release benefits from public candidate testing. Finalize the

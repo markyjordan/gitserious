@@ -11,6 +11,7 @@ fixtures=(
   test-prepare-release.sh
   test-publish-release-candidate.sh
   test-publish-stable.sh
+  test-release-simulation.sh
   test-release-workflow-contract.sh
   test-render-homebrew-formula.sh
   test-update-homebrew-tap.sh
