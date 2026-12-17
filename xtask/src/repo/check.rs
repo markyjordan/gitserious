@@ -7,9 +7,10 @@ use std::path::Path;
 use crate::kit::cargo::Cargo;
 use crate::kit::cmd::{self, Cmd};
 use crate::kit::man::{self, Lint};
+use crate::kit::tools;
 
 use super::build;
-use super::policy::{Component, Gate, Os};
+use super::policy::{self, Component, Gate, Os};
 
 /// What every Rust check runs with.
 pub struct Checkout<'a> {
@@ -78,6 +79,134 @@ fn rust(checkout: &Checkout<'_>) -> Result<(), String> {
     Ok(())
 }
 
+/// The supply-chain checks.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
+pub enum Security {
+    /// `RustSec` advisories for the locked dependencies, with `cargo-audit`.
+    Audit,
+    /// The GitHub Actions workflows, with zizmor.
+    Zizmor,
+}
+
+/// How zizmor reaches GitHub.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Online {
+    /// Online audits run with the token in `GH_TOKEN` or `GITHUB_TOKEN`.
+    WithToken,
+    /// No token is set; online audits cannot run.
+    NoToken,
+    /// Online audits are skipped on request, so the result is partial.
+    Offline,
+}
+
+pub fn security(
+    cargo: &Cargo<'_>,
+    runner: &dyn Cmd,
+    check: Security,
+    online: Online,
+) -> Result<(), String> {
+    match check {
+        Security::Audit => {
+            if !runner
+                .run(
+                    cargo.program(),
+                    &[OsStr::new("audit"), OsStr::new("--version")],
+                )
+                .is_ok_and(|output| output.success)
+            {
+                return Err("missing cargo-audit; install the version pinned in \
+                     dependency-security.yml and add it to PATH"
+                    .to_owned());
+            }
+            cargo.audit()
+        }
+        Security::Zizmor => {
+            let mut args = [
+                "--pedantic",
+                "--min-confidence",
+                "medium",
+                "--min-severity",
+                "medium",
+                "--collect",
+                "all",
+            ]
+            .map(OsStr::new)
+            .to_vec();
+            match online {
+                Online::WithToken => eprintln!("zizmor: authenticated ONLINE audit"),
+                Online::NoToken => {
+                    return Err(
+                        "an online zizmor audit needs GH_TOKEN or GITHUB_TOKEN; pass \
+                         --offline only for partial verification"
+                            .to_owned(),
+                    );
+                }
+                Online::Offline => {
+                    eprintln!("zizmor: OFFLINE / PARTIAL; online audits are excluded");
+                    args.push(OsStr::new("--offline"));
+                }
+            }
+            args.extend(["--config", ".github/zizmor.yml", "."].map(OsStr::new));
+            tools::run(runner, &policy::ZIZMOR, &args)
+        }
+    }
+}
+
+/// The checks of the repository's automation: workflows, shell scripts, and their fixtures.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
+pub enum Automation {
+    /// Lint the GitHub Actions workflows.
+    Actionlint,
+    /// Lint every shell script under scripts/.
+    Shellcheck,
+    /// Run the setup, governance, and CI script fixtures.
+    ScriptFixtures,
+    /// Run the release script fixtures.
+    ReleaseFixtures,
+    /// Run the download-status fixtures.
+    StatusFixtures,
+    /// Check that the brand assets match the TUI wordmark.
+    Brand,
+}
+
+pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
+    let bash = |script: &str| cmd::succeed(runner, "bash", &[OsStr::new(script)]);
+    match check {
+        Automation::Actionlint => tools::run(runner, &policy::ACTIONLINT, &[]),
+        Automation::Shellcheck => {
+            let scripts = shell_scripts(Path::new("scripts"))
+                .map_err(|error| format!("cannot list scripts/: {error}"))?;
+            let args: Vec<&OsStr> = scripts.iter().map(|path| path.as_os_str()).collect();
+            tools::run(runner, &policy::SHELLCHECK, &args)
+        }
+        Automation::ScriptFixtures => ["setup", "govern", "ci"]
+            .iter()
+            .try_for_each(|folder| bash(&format!("scripts/{folder}/tests/run.sh"))),
+        Automation::ReleaseFixtures => bash("scripts/release/tests/run.sh"),
+        Automation::StatusFixtures => bash("scripts/status/tests/run.sh"),
+        Automation::Brand => cmd::succeed(
+            runner,
+            "python3",
+            &["scripts/brand/render-brand.py", "--check"].map(OsStr::new),
+        ),
+    }
+}
+
+/// Every `.sh` file under `folder`, sorted.
+fn shell_scripts(folder: &Path) -> std::io::Result<Vec<std::path::PathBuf>> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            found.extend(shell_scripts(&path)?);
+        } else if path.extension().is_some_and(|extension| extension == "sh") {
+            found.push(path);
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
 /// Builds every man page into a temporary folder and lints each one. Passes with a summary when
 /// every page is clean, or with the reason when no linter is installed outside CI. Fails with
 /// the findings otherwise, and in CI when there is nothing to lint with, so the check can never
@@ -118,6 +247,13 @@ mod tests {
             success: true,
             stdout: String::new(),
             stderr: String::new(),
+        }
+    }
+
+    fn says(stdout: &str) -> Output {
+        Output {
+            stdout: stdout.to_owned(),
+            ..ok()
         }
     }
 
@@ -258,6 +394,140 @@ mod tests {
                 "cargo test --locked --workspace --doc --target x86_64-unknown-linux-musl",
             ]
         );
+    }
+
+    #[test]
+    fn the_audit_needs_cargo_audit() {
+        let present = Fake::new(vec![("cargo", ok())]);
+        let missing = Fake::new(vec![("cargo", failing())]);
+
+        assert_eq!(
+            security(
+                &Cargo::new(&present, "cargo"),
+                &present,
+                Security::Audit,
+                Online::NoToken
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            present.calls(),
+            ["cargo audit --version", "cargo audit --file Cargo.lock"]
+        );
+        assert_eq!(
+            security(
+                &Cargo::new(&missing, "cargo"),
+                &missing,
+                Security::Audit,
+                Online::NoToken
+            ),
+            Err(
+                "missing cargo-audit; install the version pinned in dependency-security.yml \
+                 and add it to PATH"
+                    .to_owned()
+            )
+        );
+        assert_eq!(missing.calls(), ["cargo audit --version"]);
+    }
+
+    #[test]
+    fn zizmor_runs_online_with_a_token_and_offline_only_on_request() {
+        let zizmor = || Fake::new(vec![("zizmor", says("zizmor 1.30.0\n"))]);
+        let audit = "zizmor --pedantic --min-confidence medium --min-severity medium \
+                     --collect all";
+
+        let runner = zizmor();
+        let cargo = Cargo::new(&runner, "cargo");
+        assert_eq!(
+            security(&cargo, &runner, Security::Zizmor, Online::WithToken),
+            Ok(())
+        );
+        assert_eq!(
+            runner.calls(),
+            [
+                "zizmor --version".to_owned(),
+                format!("{audit} --config .github/zizmor.yml ."),
+            ]
+        );
+
+        let runner = zizmor();
+        let cargo = Cargo::new(&runner, "cargo");
+        assert_eq!(
+            security(&cargo, &runner, Security::Zizmor, Online::Offline),
+            Ok(())
+        );
+        assert_eq!(
+            runner.calls()[1],
+            format!("{audit} --offline --config .github/zizmor.yml .")
+        );
+
+        let runner = zizmor();
+        let cargo = Cargo::new(&runner, "cargo");
+        assert!(security(&cargo, &runner, Security::Zizmor, Online::NoToken).is_err());
+        assert!(runner.calls().is_empty());
+    }
+
+    #[test]
+    fn zizmor_must_be_the_release_ci_pins() {
+        let runner = Fake::new(vec![("zizmor", says("zizmor 1.31.1\n"))]);
+        let cargo = Cargo::new(&runner, "cargo");
+
+        assert_eq!(
+            security(&cargo, &runner, Security::Zizmor, Online::Offline),
+            Err("zizmor 1.31.1 is not the pinned 1.30.0; install zizmor 1.30.0".to_owned())
+        );
+    }
+
+    #[test]
+    fn each_automation_check_runs_its_tool_or_suites() {
+        let runner = Fake::new(vec![
+            ("actionlint", says("1.7.12\n")),
+            ("bash", ok()),
+            ("python3", ok()),
+        ]);
+
+        for check in [
+            Automation::Actionlint,
+            Automation::ScriptFixtures,
+            Automation::ReleaseFixtures,
+            Automation::StatusFixtures,
+            Automation::Brand,
+        ] {
+            assert_eq!(automation(&runner, check), Ok(()), "{check:?}");
+        }
+        assert_eq!(
+            runner.calls(),
+            [
+                "actionlint --version",
+                "actionlint",
+                "bash scripts/setup/tests/run.sh",
+                "bash scripts/govern/tests/run.sh",
+                "bash scripts/ci/tests/run.sh",
+                "bash scripts/release/tests/run.sh",
+                "bash scripts/status/tests/run.sh",
+                "python3 scripts/brand/render-brand.py --check",
+            ]
+        );
+    }
+
+    #[test]
+    fn shellcheck_reads_every_shell_script_in_order() -> std::io::Result<()> {
+        let scripts = tempfile::tempdir()?;
+        std::fs::create_dir(scripts.path().join("tests"))?;
+        for file in ["b.sh", "a.sh", "notes.md", "tests/run.sh"] {
+            std::fs::write(scripts.path().join(file), "")?;
+        }
+
+        let found: Vec<_> = shell_scripts(scripts.path())?
+            .into_iter()
+            .map(|path| path.strip_prefix(scripts.path()).map(Path::to_path_buf))
+            .collect::<Result<_, _>>()
+            .map_err(std::io::Error::other)?;
+        assert_eq!(
+            found,
+            ["a.sh", "b.sh", "tests/run.sh"].map(std::path::PathBuf::from)
+        );
+        Ok(())
     }
 
     fn mandoc(success: bool, stderr: &str) -> Fake {

@@ -4,9 +4,9 @@ use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 
-use super::check::Checkout;
+use super::check::{Automation, Checkout, Online, Security};
 use super::policy::{self, Component, Gate, Os};
 use super::{build, check, setup};
 use crate::kit::cargo::{Cargo, workspace_root};
@@ -76,6 +76,19 @@ enum Check {
     Package,
     /// Build the man pages into a temporary folder and lint each with mandoc, else groff.
     Man,
+    /// Audit the dependencies and workflows: both, or the one named.
+    Security {
+        #[arg(value_enum)]
+        check: Option<Security>,
+        /// Skip zizmor's online audits, which need `GH_TOKEN` or `GITHUB_TOKEN`.
+        #[arg(long)]
+        offline: bool,
+    },
+    /// Lint the workflows and scripts and run their fixtures: all, or the one named.
+    Automation {
+        #[arg(value_enum)]
+        check: Option<Automation>,
+    },
 }
 
 /// `name` in the workspace's `target` folder, wherever `cargo xtask` runs from.
@@ -145,6 +158,33 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
         Check::Lint => rust(root, cargo, component(Component::Lint)),
         Check::Test => rust(root, cargo, component(Component::Test)),
         Check::Package => rust(root, cargo, component(Component::Package)),
+        Check::Security { check, offline } => {
+            let online = if offline {
+                Online::Offline
+            } else if ["GH_TOKEN", "GITHUB_TOKEN"]
+                .iter()
+                .any(|name| std::env::var_os(name).is_some_and(|token| !token.is_empty()))
+            {
+                Online::WithToken
+            } else {
+                Online::NoToken
+            };
+            let checks = check.map_or(vec![Security::Audit, Security::Zizmor], |one| vec![one]);
+            rust(root, cargo, |checkout| {
+                checks.iter().try_for_each(|one| {
+                    check::security(&checkout.cargo, checkout.runner, *one, online)
+                })
+            })
+        }
+        Check::Automation { check } => {
+            let checks =
+                check.map_or_else(|| Automation::value_variants().to_vec(), |one| vec![one]);
+            outcome(
+                checks
+                    .iter()
+                    .try_for_each(|one| check::automation(&System, *one)),
+            )
+        }
         Check::Man => match check::man(&System, std::env::var_os("CI").is_some()) {
             Ok(summary) => {
                 println!("{summary}");

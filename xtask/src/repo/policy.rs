@@ -5,20 +5,35 @@ use std::path::Path;
 
 use crate::kit::cmd::Cmd;
 use crate::kit::toolchain::{self, Toolchain};
-use crate::kit::tools::{Tool, Version};
+use crate::kit::tools::{Release, Tool, Version};
 
 /// The tools a contributor needs besides the Rust toolchain. `just` reads `mod` lines from 1.31
 /// and `set working-directory` from 1.33.
 pub const REQUIRED_TOOLS: [Tool; 2] = [
     Tool {
         name: "git",
-        minimum: None,
+        release: Release::Any,
     },
     Tool {
         name: "just",
-        minimum: Some(Version(1, 33, 0)),
+        release: Release::AtLeast(Version(1, 33, 0)),
     },
 ];
+
+/// `actionlint` and `ShellCheck`; CI installs the releases `automation-quality.yml` pins.
+pub const ACTIONLINT: Tool = Tool {
+    name: "actionlint",
+    release: Release::Any,
+};
+pub const SHELLCHECK: Tool = Tool {
+    name: "shellcheck",
+    release: Release::Any,
+};
+/// zizmor's audits change between releases, so local runs must match the one CI pins.
+pub const ZIZMOR: Tool = Tool {
+    name: "zizmor",
+    release: Release::Exactly(Version(1, 30, 0)),
+};
 
 /// The branch a merge targets, which decides the checks it needs.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]

@@ -12,7 +12,7 @@ pub fn workspace_root() -> PathBuf {
     xtask.parent().unwrap_or(xtask).to_path_buf()
 }
 
-/// One Cargo program. Every command but `fmt` is `--locked`.
+/// One Cargo program. Every command but `fmt` and `audit` is `--locked`.
 pub struct Cargo<'a> {
     runner: &'a dyn Cmd,
     program: &'a str,
@@ -21,6 +21,10 @@ pub struct Cargo<'a> {
 impl<'a> Cargo<'a> {
     pub fn new(runner: &'a dyn Cmd, program: &'a str) -> Self {
         Self { runner, program }
+    }
+
+    pub fn program(&self) -> &str {
+        self.program
     }
 
     /// `cargo build` for every workspace member.
@@ -126,6 +130,11 @@ impl<'a> Cargo<'a> {
             None,
         )?;
         self.succeed(&["package", "--locked", "--workspace", "--list"], None)
+    }
+
+    /// `RustSec` advisories for every locked dependency, through the `cargo-audit` plugin.
+    pub fn audit(&self) -> Result<(), String> {
+        self.succeed(&["audit", "--file", "Cargo.lock"], None)
     }
 
     fn succeed(&self, line: &[&str], target: Option<&OsStr>) -> Result<(), String> {
