@@ -8,7 +8,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::{Automation, Checkout, Online, Security};
 use super::policy::{self, Component, Gate, Os};
-use super::{build, check, release, setup};
+use super::{build, check, ops, release, setup};
 use crate::kit::cargo::{Cargo, workspace_root};
 use crate::kit::cmd::{Exit, System};
 use crate::kit::generated;
@@ -35,6 +35,9 @@ enum Stage {
     /// Prepare, check, and make a release, one workflow step at a time.
     #[command(subcommand)]
     Release(release::Task),
+    /// Operate the repository: its download count, topic archives, and tree.
+    #[command(subcommand)]
+    Ops(ops::Task),
 }
 
 #[derive(Debug, Subcommand)]
@@ -152,6 +155,10 @@ pub fn run() -> ExitCode {
         };
         return outcome(release::run(&System, &checkout, task, &mut pinned));
     }
+    // An archive is of the checkout the job runs in, as a release step's is.
+    if let Stage::Ops(task) = stage {
+        return outcome(ops::run(&System, &root, task));
+    }
     if let Err(error) = std::env::set_current_dir(&root) {
         return fail(&format!("cannot enter {}: {error}", root.display()));
     }
@@ -209,7 +216,7 @@ pub fn run() -> ExitCode {
             }
         },
         Stage::Check(task) => check(&root, cargo.as_deref(), task),
-        Stage::Release(_) => unreachable!("release steps return above"),
+        Stage::Release(_) | Stage::Ops(_) => unreachable!("release and ops tasks return above"),
     }
 }
 
