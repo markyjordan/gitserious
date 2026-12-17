@@ -4,7 +4,7 @@ use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::cmd::{self, Cmd, Exit, Output};
+use super::cmd::{self, Cmd, Exit};
 
 /// The workspace root: the folder above this crate's own.
 pub fn workspace_root() -> PathBuf {
@@ -43,41 +43,18 @@ impl<'a> Cargo<'a> {
         self.runner.stream(self.program, &all)
     }
 
-    /// Reads the workspace metadata, which fails when `Cargo.lock` is out of date.
-    pub fn metadata(&self) -> Result<(), String> {
-        let line = ["metadata", "--locked", "--no-deps", "--format-version", "1"];
-        match self.runner.read(self.program, &args(&line)) {
-            Ok(Output { success: true, .. }) => Ok(()),
-            Ok(_) => Err(format!(
-                "`{}` failed",
-                cmd::command_line(self.program, &args(&line))
-            )),
-            Err(error) => Err(format!("cannot run {}: {error}", self.program)),
-        }
-    }
-
-    /// `cargo check` for every target and feature, returning Cargo's JSON messages.
-    pub fn check_messages(&self) -> Result<String, String> {
-        let line = args(&[
-            "check",
-            "--locked",
-            "--workspace",
-            "--all-targets",
-            "--all-features",
-            "--message-format=json-render-diagnostics",
-        ]);
-        match self.runner.read(self.program, &line) {
-            Ok(Output {
-                success: true,
-                stdout,
-                ..
-            }) => Ok(stdout),
-            Ok(_) => Err(format!(
-                "`{}` failed",
-                cmd::command_line(self.program, &line)
-            )),
-            Err(error) => Err(format!("cannot run {}: {error}", self.program)),
-        }
+    /// `cargo check` for every target and feature.
+    pub fn check(&self) -> Result<(), String> {
+        self.succeed(
+            &[
+                "check",
+                "--locked",
+                "--workspace",
+                "--all-targets",
+                "--all-features",
+            ],
+            None,
+        )
     }
 
     pub fn fmt_check(&self) -> Result<(), String> {

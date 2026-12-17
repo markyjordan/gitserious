@@ -30,8 +30,7 @@ impl fmt::Display for Reason {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::CommentedOutMod => "commented-out mod",
-            // Split so check-compiled-sources.sh, which matches the text, passes this file.
-            Self::GatedByCfgAny => concat!("gated by cfg(any", "())"),
+            Self::GatedByCfgAny => "gated by cfg(any())",
             Self::NeverCompiled => "never compiled",
         })
     }
@@ -43,7 +42,7 @@ static COMMENTED_OUT_MOD: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 /// Each of `tracked`, root-relative paths with `/`, that no build compiles, compiles to
-/// nothing through an empty `cfg` `any`, or holds a commented-out `mod`, sorted by path.
+/// nothing through `cfg(any())`, or holds a commented-out `mod`, sorted by path.
 pub fn offenders(
     packages: &[Package],
     root: &Path,
@@ -295,15 +294,11 @@ mod tests {
         ("crates/demo/tests/unit/mod.rs", "#[test]\nfn unit() {}\n"),
         (
             "crates/demo/tests/gated.rs",
-            concat!("#![cfg(any", "())]\nmod hidden;\n"),
+            "#![cfg(any())]\nmod hidden;\n",
         ),
         (
             "crates/demo/src/declared.rs",
-            concat!(
-                "/// Not `#[cfg(any",
-                "())]`.\nconst NOTE: &str = \"cfg(any",
-                "())\";\n"
-            ),
+            "/// Not `#[cfg(any())]`.\nconst NOTE: &str = \"cfg(any())\";\n",
         ),
     ];
 
@@ -328,7 +323,7 @@ mod tests {
                 "crates/demo/src/impossible.rs (never compiled)",
                 "crates/demo/src/lib.rs (commented-out mod)",
                 "crates/demo/src/missing.rs (never compiled)",
-                concat!("crates/demo/tests/gated.rs (gated by cfg(any", "()))"),
+                "crates/demo/tests/gated.rs (gated by cfg(any()))",
             ]
         );
         Ok(())

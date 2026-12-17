@@ -145,12 +145,6 @@ impl Os {
         }
     }
 
-    /// Unix-only modules such as `platform/xdg.rs` never compile on Windows, and crate metadata
-    /// is the same everywhere, so compiled-sources and crate-dependency checks skip it.
-    pub fn checks_sources(self) -> bool {
-        self != Self::Windows
-    }
-
     /// The dead-code scan rebuilds the workspace several times, and the man pages are the same
     /// everywhere, so one OS is enough for both.
     pub fn checks_dead_code_and_man(self) -> bool {
