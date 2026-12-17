@@ -29,6 +29,8 @@ mkdir -p "$fake_bin" "$SIMULATION_STATE" "$TMPDIR"
 # Built with the real toolchain before the fakes take its place on PATH.
 cargo build --quiet --locked --package xtask --manifest-path "$repo_root/Cargo.toml"
 xtask="${CARGO_TARGET_DIR:-$repo_root/target}/debug/xtask"
+# The fake Cargo runs `cargo xtask release` through it, as Cargo runs the alias.
+export SIMULATION_XTASK="$xtask"
 
 # shellcheck source=scripts/release/tests/toolchain-fixture.sh
 source "$script_dir/tests/toolchain-fixture.sh"
@@ -117,7 +119,7 @@ release() {
   local target format
   while read -r target format; do
     run "build-release-binary $target" TARGET="$target" ARCHIVE_FORMAT="$format" \
-      OUTPUT_DIR=target/release-binaries bash "$script_dir/build-release-binary.sh"
+      OUTPUT_DIR=target/release-binaries "$xtask" release binary
   done <<'TARGETS'
 x86_64-unknown-linux-gnu tar.gz
 x86_64-unknown-linux-musl tar.gz
@@ -129,10 +131,10 @@ TARGETS
   # release.yml assemble.
   run "build-artifacts $tag" RELEASE_MODE="$mode" RELEASE_TAG="$tag" \
     ARTIFACT_DIR=target/release-artifacts BINARY_ARTIFACT_DIR=target/release-binaries \
-    bash "$script_dir/build-artifacts.sh"
+    "$xtask" release bundle
   run "verify-release-bundle $tag" RELEASE_MODE="$mode" RELEASE_TAG="$tag" \
     RELEASE_SOURCE_COMMIT="$commit" ARTIFACT_DIR=target/release-artifacts \
-    bash "$script_dir/verify-release-bundle.sh"
+    "$xtask" release verify-bundle
   run "write-release-summary $tag" ARTIFACT_DIR=target/release-artifacts \
     RELEASE_SOURCE_REF="$tag" bash "$script_dir/write-release-summary.sh"
   bundle "$tag"
@@ -249,8 +251,9 @@ for segment in segments:
         segment = segment.replace(digest, f"<sha256 of {name}>")
     text += segment
 text = text.replace(sys.argv[2], "<WORK>")
-# A whole temporary path, as GNU mktemp puts it under TMPDIR and macOS's does not.
-text = re.sub(r"[^\s'\"]*/tmp\.[A-Za-z0-9]{10}", "<tmp>", text)
+# A whole temporary path, from mktemp or Rust's tempfile, as GNU mktemp puts it under
+# TMPDIR and macOS's does not.
+text = re.sub(r"[^\s'\"]*/(?:tmp\.[A-Za-z0-9]{10}|\.tmp[A-Za-z0-9]{6})", "<tmp>", text)
 text = re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", lambda m: m[0] if m[0] == "2026-08-01T12:00:00Z" else "<now>", text)
 # Git's progress messages differ between Git releases; the tap section records the result.
 git_chatter = re.compile(

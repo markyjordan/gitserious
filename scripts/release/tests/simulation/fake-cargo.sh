@@ -54,6 +54,9 @@ PY
     chmod +x "target/$target/release/gitserious$suffix"
     ;;
   xtask)
+    if [[ "${2:-}" == release ]]; then
+      exec "${SIMULATION_XTASK:?}" "${@:2}"
+    fi
     out="$(flag_value --out "$@")"
     case "$2 $3" in
       "build man")
