@@ -156,10 +156,16 @@ jobs:
           path: target/release-binaries
           merge-multiple: true
 
-      - name: Exercise bundle assembly fixtures
+      - name: Set up Rust toolchain
+        shell: bash
         run: |
           set -euo pipefail
-          bash scripts/release/tests/test-build-artifacts.sh
+          bash scripts/setup/setup-rust-toolchain.sh
+
+      - name: Exercise bundle assembly tests
+        run: |
+          set -euo pipefail
+          cargo test --locked -p xtask -- repo::release::bundle repo::release::verify
 
       - name: Assemble final release bundle
         env:
@@ -167,14 +173,14 @@ jobs:
           BINARY_ARTIFACT_DIR: target/release-binaries
         run: |
           set -euo pipefail
-          bash scripts/release/build-artifacts.sh
+          cargo xtask release bundle
 
       - name: Verify assembled release bundle
         env:
           ARTIFACT_DIR: target/release-artifacts
         run: |
           set -euo pipefail
-          bash scripts/release/verify-release-bundle.sh
+          cargo xtask release verify-bundle
 
       - name: Summarize release authorization state
         env:
@@ -224,6 +230,12 @@ jobs:
           name: ${{ env.RELEASE_TAG }}-${{ github.run_id }}-artifacts
           path: target/release-artifacts
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Exercise release-candidate publication fixtures
         run: |
           set -euo pipefail
@@ -235,7 +247,7 @@ jobs:
           ARTIFACT_DIR: target/release-artifacts
         run: |
           set -euo pipefail
-          bash scripts/release/verify-release-bundle.sh
+          cargo xtask release verify-bundle
 
       # actions/attest@v4.2.2
       - name: Attest release artifacts
@@ -310,7 +322,7 @@ jobs:
           ARTIFACT_DIR: target/release-artifacts
         run: |
           set -euo pipefail
-          bash scripts/release/verify-release-bundle.sh
+          cargo xtask release verify-bundle
 
       # actions/attest@v4.2.2
       - name: Attest release artifacts

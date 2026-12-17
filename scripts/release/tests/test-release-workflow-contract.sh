@@ -24,7 +24,7 @@ grep -F 'cargo test --locked -p xtask -- repo::release::readiness' \
   "$repo_root/.github/workflows/release-readiness.yml" >/dev/null
 for fixture_reference in \
   'cargo test --locked -p xtask -- repo::release::request' \
-  'scripts/release/tests/test-build-artifacts.sh' \
+  'cargo test --locked -p xtask -- repo::release::bundle repo::release::verify' \
   'scripts/release/tests/test-publish-release-candidate.sh' \
   'scripts/release/tests/test-publish-stable.sh'; do
   grep -F "$fixture_reference" "$release_workflow" >/dev/null
@@ -120,7 +120,7 @@ if ((homebrew_policy_line >= homebrew_signature_line || homebrew_signature_line 
 fi
 
 bundle_verifications="$(
-  grep -Fc '          bash scripts/release/verify-release-bundle.sh' "$release_workflow"
+  grep -Fc '          cargo xtask release verify-bundle' "$release_workflow"
 )"
 [[ "$bundle_verifications" == 3 ]] || {
   echo "Release assembly, RC publication, and stable publication must verify the bundle." >&2

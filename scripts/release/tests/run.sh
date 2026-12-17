@@ -4,8 +4,6 @@ set -euo pipefail
 test_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 fixtures=(
-  test-build-artifacts.sh
-  test-build-release-binary.sh
   test-install.sh
   test-list-publishable-packages.sh
   test-publish-release-candidate.sh
@@ -15,7 +13,6 @@ fixtures=(
   test-render-homebrew-formula.sh
   test-update-homebrew-tap.sh
   test-validate-homebrew-release.sh
-  test-verify-release-bundle.sh
   test-write-release-summary.sh
 )
 

@@ -67,7 +67,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          bash scripts/release/build-release-binary.sh
+          cargo xtask release binary
 
       # actions/upload-artifact@v7.0.1
       - name: Upload target archive
