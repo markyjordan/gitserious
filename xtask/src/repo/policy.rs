@@ -4,6 +4,7 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 use crate::kit::cmd::Cmd;
+use crate::kit::rust::crate_layers::Layers;
 use crate::kit::toolchain::{self, Toolchain};
 use crate::kit::tools::{Release, Tool, Version};
 
@@ -33,6 +34,38 @@ pub const SHELLCHECK: Tool = Tool {
 pub const ZIZMOR: Tool = Tool {
     name: "zizmor",
     release: Release::Exactly(Version(1, 30, 0)),
+};
+
+/// The dependency invariants of `docs/eng/architecture/workspace-baseline.md`.
+pub const CRATE_LAYERS: Layers = Layers {
+    permitted: &[
+        (
+            "gitserious",
+            &[
+                "gitserious-app",
+                "gitserious-cli",
+                "gitserious-core",
+                "gitserious-fs",
+                "gitserious-manpage",
+                "gitserious-tui",
+            ],
+        ),
+        ("gitserious-app", &["gitserious-core"]),
+        (
+            "gitserious-cli",
+            &["gitserious-app", "gitserious-core", "gitserious-manpage"],
+        ),
+        ("gitserious-core", &[]),
+        ("gitserious-fs", &["gitserious-app", "gitserious-core"]),
+        ("gitserious-manpage", &[]),
+        (
+            "gitserious-tui",
+            &["gitserious-app", "gitserious-core", "gitserious-manpage"],
+        ),
+        ("xtask", &["gitserious-cli", "gitserious-manpage"]),
+    ],
+    presentation: &["clap", "crossterm", "ratatui", "tui-textarea"],
+    presentation_free: &["gitserious-app", "gitserious-core", "gitserious-manpage"],
 };
 
 /// The branch a merge targets, which decides the checks it needs.
