@@ -2,7 +2,7 @@
 
 use std::ffi::OsStr;
 use std::io;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// What a finished program reported.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -27,6 +27,38 @@ pub trait Cmd {
     /// Runs `program` with `args` on this process's stdin, stdout, and stderr, so its output
     /// shows as it happens and it can take input, and waits for it.
     fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit>;
+
+    /// Runs `program` with `args` and keeps its stdout, while its stderr shows as it happens.
+    /// The returned `stderr` is empty.
+    fn read(&self, program: &str, args: &[&OsStr]) -> io::Result<Output>;
+}
+
+/// Runs `program` with `args` on this terminal, and fails, naming the command, unless it
+/// exits 0.
+pub fn succeed(runner: &dyn Cmd, program: &str, args: &[&OsStr]) -> Result<(), String> {
+    match runner.stream(program, args) {
+        Ok(Exit { code: Some(0) }) => Ok(()),
+        Ok(Exit { code: Some(code) }) => Err(format!(
+            "`{}` exited with {code}",
+            command_line(program, args)
+        )),
+        Ok(Exit { code: None }) => Err(format!(
+            "`{}` was ended by a signal",
+            command_line(program, args)
+        )),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            Err(format!("missing {program}; install it and add it to PATH"))
+        }
+        Err(error) => Err(format!("cannot run {program}: {error}")),
+    }
+}
+
+/// `program args...`, as a person would type it.
+pub fn command_line(program: &str, args: &[&OsStr]) -> String {
+    std::iter::once(program.into())
+        .chain(args.iter().map(|arg| arg.to_string_lossy()))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The programs installed on this machine.
@@ -46,6 +78,18 @@ impl Cmd for System {
         let status = Command::new(program).args(args).status()?;
         Ok(Exit {
             code: status.code(),
+        })
+    }
+
+    fn read(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+        let output = Command::new(program)
+            .args(args)
+            .stderr(Stdio::inherit())
+            .output()?;
+        Ok(Output {
+            success: output.status.success(),
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::new(),
         })
     }
 }
@@ -76,12 +120,7 @@ impl Fake {
     }
 
     fn answer(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
-        self.calls.borrow_mut().push(
-            std::iter::once(program.into())
-                .chain(args.iter().map(|arg| arg.to_string_lossy()))
-                .collect::<Vec<_>>()
-                .join(" "),
-        );
+        self.calls.borrow_mut().push(command_line(program, args));
         self.answers
             .iter()
             .find(|(name, _)| name == program)
@@ -102,5 +141,9 @@ impl Cmd for Fake {
         Ok(Exit {
             code: Some(i32::from(!output.success)),
         })
+    }
+
+    fn read(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+        self.answer(program, args)
     }
 }

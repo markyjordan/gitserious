@@ -35,10 +35,19 @@ impl fmt::Display for Version {
     }
 }
 
-/// A tool a task runs, and the oldest release that will do.
+/// The releases of a tool that will do.
+#[derive(Clone, Copy, Debug)]
+pub enum Release {
+    Any,
+    AtLeast(Version),
+    /// Only this one, for a tool whose findings change between releases.
+    Exactly(Version),
+}
+
+/// A tool a task runs.
 pub struct Tool {
     pub name: &'static str,
-    pub minimum: Option<Version>,
+    pub release: Release,
 }
 
 /// Runs `tool --version` and returns what it printed, or why the tool will not do.
@@ -61,23 +70,34 @@ pub fn require(runner: &dyn Cmd, tool: &Tool) -> Result<String, String> {
         Err(error) => return Err(format!("cannot run {}: {error}", tool.name)),
     };
     let reported = output.stdout.lines().next().unwrap_or_default().trim();
-    let Some(minimum) = tool.minimum else {
+    if let Release::Any = tool.release {
         return Ok(reported.to_owned());
-    };
-    let found = reported
+    }
+    let Some(version) = reported
         .split_whitespace()
-        .find_map(|word| word.trim_start_matches('v').parse::<Version>().ok());
-    match found {
-        Some(version) if version >= minimum => Ok(reported.to_owned()),
-        Some(version) => Err(format!(
-            "{} {version} is older than {minimum}; install {} {minimum} or newer",
-            tool.name, tool.name
-        )),
-        None => Err(format!(
+        .find_map(|word| word.trim_start_matches('v').parse::<Version>().ok())
+    else {
+        return Err(format!(
             "cannot read a version from {} --version: {reported}",
             tool.name
+        ));
+    };
+    let name = tool.name;
+    match tool.release {
+        Release::AtLeast(minimum) if version < minimum => Err(format!(
+            "{name} {version} is older than {minimum}; install {name} {minimum} or newer"
         )),
+        Release::Exactly(pinned) if version != pinned => Err(format!(
+            "{name} {version} is not the pinned {pinned}; install {name} {pinned}"
+        )),
+        _ => Ok(reported.to_owned()),
     }
+}
+
+/// Runs `tool` with `args` on this terminal once [`require`] accepts it.
+pub fn run(runner: &dyn Cmd, tool: &Tool, args: &[&OsStr]) -> Result<(), String> {
+    require(runner, tool)?;
+    super::cmd::succeed(runner, tool.name, args)
 }
 
 #[cfg(test)]
@@ -99,7 +119,7 @@ mod tests {
 
     const JUST: Tool = Tool {
         name: "just",
-        minimum: Some(Version(1, 33, 0)),
+        release: Release::AtLeast(Version(1, 33, 0)),
     };
 
     #[test]
@@ -133,6 +153,22 @@ mod tests {
     }
 
     #[test]
+    fn a_pinned_tool_must_be_exactly_its_release() {
+        let zizmor = Tool {
+            name: "just",
+            release: Release::Exactly(Version(1, 30, 0)),
+        };
+        assert_eq!(
+            require(&prints("just 1.30.0\n"), &zizmor),
+            Ok("just 1.30.0".to_owned())
+        );
+        assert_eq!(
+            require(&prints("just 1.31.1\n"), &zizmor),
+            Err("just 1.31.1 is not the pinned 1.30.0; install just 1.30.0".to_owned())
+        );
+    }
+
+    #[test]
     fn a_missing_tool_says_to_install_it() {
         assert_eq!(
             require(&Fake::new(Vec::new()), &JUST),
@@ -144,7 +180,7 @@ mod tests {
     fn a_tool_without_a_minimum_needs_only_to_run() {
         let git = Tool {
             name: "just",
-            minimum: None,
+            release: Release::Any,
         };
         assert_eq!(
             require(&prints("anything\n"), &git),

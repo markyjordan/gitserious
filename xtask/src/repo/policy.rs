@@ -5,20 +5,96 @@ use std::path::Path;
 
 use crate::kit::cmd::Cmd;
 use crate::kit::toolchain::{self, Toolchain};
-use crate::kit::tools::{Tool, Version};
+use crate::kit::tools::{Release, Tool, Version};
 
 /// The tools a contributor needs besides the Rust toolchain. `just` reads `mod` lines from 1.31
 /// and `set working-directory` from 1.33.
 pub const REQUIRED_TOOLS: [Tool; 2] = [
     Tool {
         name: "git",
-        minimum: None,
+        release: Release::Any,
     },
     Tool {
         name: "just",
-        minimum: Some(Version(1, 33, 0)),
+        release: Release::AtLeast(Version(1, 33, 0)),
     },
 ];
+
+/// `actionlint` and `ShellCheck`; CI installs the releases `automation-quality.yml` pins.
+pub const ACTIONLINT: Tool = Tool {
+    name: "actionlint",
+    release: Release::Any,
+};
+pub const SHELLCHECK: Tool = Tool {
+    name: "shellcheck",
+    release: Release::Any,
+};
+/// zizmor's audits change between releases, so local runs must match the one CI pins.
+pub const ZIZMOR: Tool = Tool {
+    name: "zizmor",
+    release: Release::Exactly(Version(1, 30, 0)),
+};
+
+/// The branch a merge targets, which decides the checks it needs.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
+pub enum Gate {
+    Dev,
+    Main,
+    Release,
+}
+
+/// One part of a gate, each also its own `cargo xtask check` task.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Component {
+    Rust,
+    Fmt,
+    Lint,
+    Test,
+    Package,
+}
+
+impl Gate {
+    /// The components to run, in order. Main and release also build and package for release.
+    pub fn components(self) -> &'static [Component] {
+        use Component::{Fmt, Lint, Package, Rust, Test};
+        match self {
+            Self::Dev => &[Rust, Fmt, Lint, Test],
+            Self::Main | Self::Release => &[Rust, Fmt, Lint, Test, Package],
+        }
+    }
+}
+
+/// The operating system, which decides the checks that run here.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Os {
+    Linux,
+    Windows,
+    Other,
+}
+
+impl Os {
+    pub fn current() -> Self {
+        if cfg!(target_os = "linux") {
+            Self::Linux
+        } else if cfg!(windows) {
+            Self::Windows
+        } else {
+            Self::Other
+        }
+    }
+
+    /// Unix-only modules such as `platform/xdg.rs` never compile on Windows, and crate metadata
+    /// is the same everywhere, so compiled-sources and crate-dependency checks skip it.
+    pub fn checks_sources(self) -> bool {
+        self != Self::Windows
+    }
+
+    /// The dead-code scan rebuilds the workspace several times, and the man pages are the same
+    /// everywhere, so one OS is enough for both.
+    pub fn checks_dead_code_and_man(self) -> bool {
+        self == Self::Linux
+    }
+}
 
 /// The toolchain `rust-toolchain.toml` pins under `root`, which must be one exact release so
 /// every machine builds with the same compiler.

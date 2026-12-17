@@ -4,10 +4,12 @@ use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 
+use super::check::{Automation, Checkout, Online, Security};
+use super::policy::{self, Component, Gate, Os};
 use super::{build, check, setup};
-use crate::kit::cargo::workspace_root;
+use crate::kit::cargo::{Cargo, workspace_root};
 use crate::kit::cmd::{Exit, System};
 
 /// Build and check the gitserious repository.
@@ -55,10 +57,38 @@ enum Build {
     },
 }
 
-#[derive(Debug, Subcommand)]
+#[derive(Clone, Copy, Debug, Subcommand)]
 enum Check {
+    /// Run every Rust check a merge into BRANCH requires.
+    Gate {
+        #[arg(value_enum, default_value_t = Gate::Dev, value_name = "BRANCH")]
+        gate: Gate,
+    },
+    /// Check that every target builds, every source compiles, and crates depend as allowed.
+    Rust,
+    /// Check the formatting.
+    Fmt,
+    /// Run Clippy with warnings denied.
+    Lint,
+    /// Run the tests and doctests, for $TARGET when set.
+    Test,
+    /// Build for release and list each package's files.
+    Package,
     /// Build the man pages into a temporary folder and lint each with mandoc, else groff.
     Man,
+    /// Audit the dependencies and workflows: both, or the one named.
+    Security {
+        #[arg(value_enum)]
+        check: Option<Security>,
+        /// Skip zizmor's online audits, which need `GH_TOKEN` or `GITHUB_TOKEN`.
+        #[arg(long)]
+        offline: bool,
+    },
+    /// Lint the workflows and scripts and run their fixtures: all, or the one named.
+    Automation {
+        #[arg(value_enum)]
+        check: Option<Automation>,
+    },
 }
 
 /// `name` in the workspace's `target` folder, wherever `cargo xtask` runs from.
@@ -70,7 +100,17 @@ fn target(name: &str) -> PathBuf {
 pub fn run() -> ExitCode {
     let root = workspace_root();
     let cargo = std::env::var_os("CARGO");
-    match Xtask::parse().stage {
+    let mut stage = Xtask::parse().stage;
+    if let Stage::Build(Build::Man { out }) = &mut stage {
+        match std::path::absolute(&*out) {
+            Ok(absolute) => *out = absolute,
+            Err(error) => return fail(&format!("cannot resolve {}: {error}", out.display())),
+        }
+    }
+    if let Err(error) = std::env::set_current_dir(&root) {
+        return fail(&format!("cannot enter {}: {error}", root.display()));
+    }
+    match stage {
         Stage::Setup(Setup::Doctor) => {
             let mut code = ExitCode::SUCCESS;
             for line in setup::doctor(&System, &root, cargo.as_deref()) {
@@ -104,7 +144,48 @@ pub fn run() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
-        Stage::Check(Check::Man) => match check::man(&System, std::env::var_os("CI").is_some()) {
+        Stage::Check(task) => check(&root, cargo.as_deref(), task),
+    }
+}
+
+/// Runs the check the command line names, from the workspace root.
+fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode {
+    let component = |component| move |checkout: &Checkout<'_>| check::run(checkout, component);
+    match task {
+        Check::Gate { gate } => rust(root, cargo, |checkout| check::gate(checkout, gate)),
+        Check::Rust => rust(root, cargo, component(Component::Rust)),
+        Check::Fmt => rust(root, cargo, component(Component::Fmt)),
+        Check::Lint => rust(root, cargo, component(Component::Lint)),
+        Check::Test => rust(root, cargo, component(Component::Test)),
+        Check::Package => rust(root, cargo, component(Component::Package)),
+        Check::Security { check, offline } => {
+            let online = if offline {
+                Online::Offline
+            } else if ["GH_TOKEN", "GITHUB_TOKEN"]
+                .iter()
+                .any(|name| std::env::var_os(name).is_some_and(|token| !token.is_empty()))
+            {
+                Online::WithToken
+            } else {
+                Online::NoToken
+            };
+            let checks = check.map_or(vec![Security::Audit, Security::Zizmor], |one| vec![one]);
+            rust(root, cargo, |checkout| {
+                checks.iter().try_for_each(|one| {
+                    check::security(&checkout.cargo, checkout.runner, *one, online)
+                })
+            })
+        }
+        Check::Automation { check } => {
+            let checks =
+                check.map_or_else(|| Automation::value_variants().to_vec(), |one| vec![one]);
+            outcome(
+                checks
+                    .iter()
+                    .try_for_each(|one| check::automation(&System, *one)),
+            )
+        }
+        Check::Man => match check::man(&System, std::env::var_os("CI").is_some()) {
             Ok(summary) => {
                 println!("{summary}");
                 ExitCode::SUCCESS
@@ -120,16 +201,46 @@ pub fn run() -> ExitCode {
     }
 }
 
+/// Runs `task` with the pinned toolchain's Cargo.
+fn rust(
+    root: &std::path::Path,
+    cargo_override: Option<&OsStr>,
+    task: impl FnOnce(&Checkout<'_>) -> Result<(), String>,
+) -> ExitCode {
+    let toolchain = match policy::toolchain(&System, root, cargo_override) {
+        Ok(toolchain) => toolchain,
+        Err(problem) => return fail(&problem),
+    };
+    let target = std::env::var_os("TARGET").filter(|target| !target.is_empty());
+    let checkout = Checkout {
+        runner: &System,
+        cargo: Cargo::new(&System, &toolchain.cargo),
+        os: Os::current(),
+        ci: std::env::var_os("CI").is_some(),
+        target: target.as_deref(),
+    };
+    outcome(task(&checkout))
+}
+
+fn outcome(result: Result<(), String>) -> ExitCode {
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(problem) => fail(&problem),
+    }
+}
+
+fn fail(problem: &str) -> ExitCode {
+    eprintln!("error: {problem}");
+    ExitCode::FAILURE
+}
+
 /// The exit code a streamed program ended with, or failure when it could not start or a signal
 /// ended it.
 fn exit(result: Result<Exit, String>) -> ExitCode {
     match result {
         Ok(Exit { code: Some(code) }) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
         Ok(Exit { code: None }) => ExitCode::FAILURE,
-        Err(problem) => {
-            eprintln!("error: {problem}");
-            ExitCode::FAILURE
-        }
+        Err(problem) => fail(&problem),
     }
 }
 

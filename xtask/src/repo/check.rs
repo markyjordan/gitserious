@@ -1,9 +1,211 @@
-//! `cargo xtask check`: checks that change nothing in the repository.
+//! `cargo xtask check`: checks that change nothing in the repository. Each runs from the
+//! workspace root and stops at its first failure.
 
-use crate::kit::cmd::Cmd;
+use std::ffi::OsStr;
+use std::path::Path;
+
+use crate::kit::cargo::Cargo;
+use crate::kit::cmd::{self, Cmd};
 use crate::kit::man::{self, Lint};
+use crate::kit::tools;
 
 use super::build;
+use super::policy::{self, Component, Gate, Os};
+
+/// What every Rust check runs with.
+pub struct Checkout<'a> {
+    pub runner: &'a dyn Cmd,
+    /// The pinned toolchain's Cargo.
+    pub cargo: Cargo<'a>,
+    pub os: Os,
+    pub ci: bool,
+    /// The target triple the tests build for, when not the host.
+    pub target: Option<&'a OsStr>,
+}
+
+/// Runs each of the gate's components in order.
+pub fn gate(checkout: &Checkout<'_>, gate: Gate) -> Result<(), String> {
+    gate.components()
+        .iter()
+        .try_for_each(|component| run(checkout, *component))
+}
+
+pub fn run(checkout: &Checkout<'_>, component: Component) -> Result<(), String> {
+    let cargo = &checkout.cargo;
+    match component {
+        Component::Rust => rust(checkout),
+        Component::Fmt => cargo.fmt_check(),
+        Component::Lint => cargo.clippy(),
+        Component::Test => cargo.test(checkout.target),
+        Component::Package => cargo.package(),
+    }
+}
+
+/// Checks that the workspace builds for every target and feature, that every source is
+/// compiled, that crates depend only as the architecture allows, and on Linux that nothing is
+/// dead and the man pages lint clean.
+fn rust(checkout: &Checkout<'_>) -> Result<(), String> {
+    let runner = checkout.runner;
+    checkout.cargo.metadata()?;
+    let messages = checkout.cargo.check_messages()?;
+    if checkout.os.checks_sources() {
+        let file = tempfile::NamedTempFile::new()
+            .and_then(|file| std::fs::write(file.path(), &messages).map(|()| file))
+            .map_err(|error| format!("cannot save Cargo's messages: {error}"))?;
+        let script = Path::new("scripts/ci/check-compiled-sources.sh");
+        cmd::succeed(
+            runner,
+            "bash",
+            &[script.as_os_str(), file.path().as_os_str()],
+        )?;
+        cmd::succeed(
+            runner,
+            "python3",
+            &[OsStr::new("scripts/ci/check-crate-dependencies.py")],
+        )?;
+    } else {
+        println!("Skipping the compiled-sources and crate-dependency checks on Windows.");
+    }
+    if checkout.os.checks_dead_code_and_man() {
+        cmd::succeed(
+            runner,
+            "bash",
+            &[OsStr::new("scripts/ci/check-dead-code.sh")],
+        )?;
+        println!("{}", man(runner, checkout.ci)?);
+    } else {
+        println!("Skipping the dead-code and man-page checks; they run on the Linux leg.");
+    }
+    Ok(())
+}
+
+/// The supply-chain checks.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
+pub enum Security {
+    /// `RustSec` advisories for the locked dependencies, with `cargo-audit`.
+    Audit,
+    /// The GitHub Actions workflows, with zizmor.
+    Zizmor,
+}
+
+/// How zizmor reaches GitHub.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Online {
+    /// Online audits run with the token in `GH_TOKEN` or `GITHUB_TOKEN`.
+    WithToken,
+    /// No token is set; online audits cannot run.
+    NoToken,
+    /// Online audits are skipped on request, so the result is partial.
+    Offline,
+}
+
+pub fn security(
+    cargo: &Cargo<'_>,
+    runner: &dyn Cmd,
+    check: Security,
+    online: Online,
+) -> Result<(), String> {
+    match check {
+        Security::Audit => {
+            if !runner
+                .run(
+                    cargo.program(),
+                    &[OsStr::new("audit"), OsStr::new("--version")],
+                )
+                .is_ok_and(|output| output.success)
+            {
+                return Err("missing cargo-audit; install the version pinned in \
+                     dependency-security.yml and add it to PATH"
+                    .to_owned());
+            }
+            cargo.audit()
+        }
+        Security::Zizmor => {
+            let mut args = [
+                "--pedantic",
+                "--min-confidence",
+                "medium",
+                "--min-severity",
+                "medium",
+                "--collect",
+                "all",
+            ]
+            .map(OsStr::new)
+            .to_vec();
+            match online {
+                Online::WithToken => eprintln!("zizmor: authenticated ONLINE audit"),
+                Online::NoToken => {
+                    return Err(
+                        "an online zizmor audit needs GH_TOKEN or GITHUB_TOKEN; pass \
+                         --offline only for partial verification"
+                            .to_owned(),
+                    );
+                }
+                Online::Offline => {
+                    eprintln!("zizmor: OFFLINE / PARTIAL; online audits are excluded");
+                    args.push(OsStr::new("--offline"));
+                }
+            }
+            args.extend(["--config", ".github/zizmor.yml", "."].map(OsStr::new));
+            tools::run(runner, &policy::ZIZMOR, &args)
+        }
+    }
+}
+
+/// The checks of the repository's automation: workflows, shell scripts, and their fixtures.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
+pub enum Automation {
+    /// Lint the GitHub Actions workflows.
+    Actionlint,
+    /// Lint every shell script under scripts/.
+    Shellcheck,
+    /// Run the setup, governance, and CI script fixtures.
+    ScriptFixtures,
+    /// Run the release script fixtures.
+    ReleaseFixtures,
+    /// Run the download-status fixtures.
+    StatusFixtures,
+    /// Check that the brand assets match the TUI wordmark.
+    Brand,
+}
+
+pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
+    let bash = |script: &str| cmd::succeed(runner, "bash", &[OsStr::new(script)]);
+    match check {
+        Automation::Actionlint => tools::run(runner, &policy::ACTIONLINT, &[]),
+        Automation::Shellcheck => {
+            let scripts = shell_scripts(Path::new("scripts"))
+                .map_err(|error| format!("cannot list scripts/: {error}"))?;
+            let args: Vec<&OsStr> = scripts.iter().map(|path| path.as_os_str()).collect();
+            tools::run(runner, &policy::SHELLCHECK, &args)
+        }
+        Automation::ScriptFixtures => ["setup", "govern", "ci"]
+            .iter()
+            .try_for_each(|folder| bash(&format!("scripts/{folder}/tests/run.sh"))),
+        Automation::ReleaseFixtures => bash("scripts/release/tests/run.sh"),
+        Automation::StatusFixtures => bash("scripts/status/tests/run.sh"),
+        Automation::Brand => cmd::succeed(
+            runner,
+            "python3",
+            &["scripts/brand/render-brand.py", "--check"].map(OsStr::new),
+        ),
+    }
+}
+
+/// Every `.sh` file under `folder`, sorted.
+fn shell_scripts(folder: &Path) -> std::io::Result<Vec<std::path::PathBuf>> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            found.extend(shell_scripts(&path)?);
+        } else if path.extension().is_some_and(|extension| extension == "sh") {
+            found.push(path);
+        }
+    }
+    found.sort();
+    Ok(found)
+}
 
 /// Builds every man page into a temporary folder and lints each one. Passes with a summary when
 /// every page is clean, or with the reason when no linter is installed outside CI. Fails with
@@ -39,6 +241,294 @@ mod tests {
     use crate::kit::cmd::{Fake, Output};
 
     use super::*;
+
+    fn ok() -> Output {
+        Output {
+            success: true,
+            stdout: String::new(),
+            stderr: String::new(),
+        }
+    }
+
+    fn says(stdout: &str) -> Output {
+        Output {
+            stdout: stdout.to_owned(),
+            ..ok()
+        }
+    }
+
+    fn failing() -> Output {
+        Output {
+            success: false,
+            ..ok()
+        }
+    }
+
+    fn checkout<'a>(runner: &'a Fake, os: Os, target: Option<&'a OsStr>) -> Checkout<'a> {
+        Checkout {
+            runner,
+            cargo: Cargo::new(runner, "cargo"),
+            os,
+            ci: true,
+            target,
+        }
+    }
+
+    /// Each call, with the temporary file of Cargo's messages as `MESSAGES`.
+    fn calls(runner: &Fake) -> Vec<String> {
+        runner
+            .calls()
+            .into_iter()
+            .map(
+                |call| match call.strip_prefix("bash scripts/ci/check-compiled-sources.sh ") {
+                    Some(_) => "bash scripts/ci/check-compiled-sources.sh MESSAGES".to_owned(),
+                    None => call,
+                },
+            )
+            .collect()
+    }
+
+    const RUST: [&str; 4] = [
+        "cargo metadata --locked --no-deps --format-version 1",
+        "cargo check --locked --workspace --all-targets --all-features \
+         --message-format=json-render-diagnostics",
+        "bash scripts/ci/check-compiled-sources.sh MESSAGES",
+        "python3 scripts/ci/check-crate-dependencies.py",
+    ];
+    const FMT_LINT_TEST: [&str; 4] = [
+        "cargo fmt --all --check",
+        "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
+        "cargo test --locked --workspace --all-targets --all-features",
+        "cargo test --locked --workspace --doc",
+    ];
+    const PACKAGE: [&str; 2] = [
+        "cargo build --locked --workspace --all-targets --all-features --release",
+        "cargo package --locked --workspace --list",
+    ];
+
+    #[test]
+    fn the_dev_gate_runs_rust_fmt_lint_and_test_in_order() {
+        let runner = Fake::new(vec![("cargo", ok()), ("bash", ok()), ("python3", ok())]);
+
+        assert_eq!(gate(&checkout(&runner, Os::Other, None), Gate::Dev), Ok(()));
+        assert_eq!(calls(&runner), [RUST, FMT_LINT_TEST].concat());
+    }
+
+    #[test]
+    fn the_main_and_release_gates_also_build_and_package_for_release() {
+        for target in [Gate::Main, Gate::Release] {
+            let runner = Fake::new(vec![("cargo", ok()), ("bash", ok()), ("python3", ok())]);
+
+            assert_eq!(gate(&checkout(&runner, Os::Other, None), target), Ok(()));
+            assert_eq!(
+                calls(&runner),
+                [&RUST[..], &FMT_LINT_TEST, &PACKAGE].concat(),
+                "{target:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_gate_stops_at_its_first_failure_and_names_the_command() {
+        let runner = Fake::new(vec![
+            ("cargo", ok()),
+            ("bash", ok()),
+            ("python3", failing()),
+        ]);
+
+        assert_eq!(
+            gate(&checkout(&runner, Os::Other, None), Gate::Dev),
+            Err("`python3 scripts/ci/check-crate-dependencies.py` exited with 1".to_owned())
+        );
+        assert_eq!(calls(&runner), RUST);
+    }
+
+    #[test]
+    fn windows_skips_the_source_and_dependency_scripts() {
+        let runner = Fake::new(vec![("cargo", ok())]);
+
+        assert_eq!(
+            run(&checkout(&runner, Os::Windows, None), Component::Rust),
+            Ok(())
+        );
+        assert_eq!(calls(&runner), RUST[..2]);
+    }
+
+    #[test]
+    fn linux_also_scans_for_dead_code_and_lints_the_man_pages() {
+        let runner = Fake::new(vec![
+            ("cargo", ok()),
+            ("bash", ok()),
+            ("python3", ok()),
+            ("mandoc", ok()),
+        ]);
+
+        assert_eq!(
+            run(&checkout(&runner, Os::Linux, None), Component::Rust),
+            Ok(())
+        );
+        let calls = calls(&runner);
+        assert_eq!(calls[..4], RUST);
+        assert_eq!(calls[4], "bash scripts/ci/check-dead-code.sh");
+        assert_eq!(calls.len(), 10, "{calls:?}");
+        assert!(
+            calls[5..].iter().all(|call| call.starts_with("mandoc ")),
+            "{calls:?}"
+        );
+    }
+
+    #[test]
+    fn tests_build_for_the_target_when_given() {
+        let runner = Fake::new(vec![("cargo", ok())]);
+        let target = OsStr::new("x86_64-unknown-linux-musl");
+
+        assert_eq!(
+            run(&checkout(&runner, Os::Other, Some(target)), Component::Test),
+            Ok(())
+        );
+        assert_eq!(
+            calls(&runner),
+            [
+                "cargo test --locked --workspace --all-targets --all-features \
+                 --target x86_64-unknown-linux-musl",
+                "cargo test --locked --workspace --doc --target x86_64-unknown-linux-musl",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_audit_needs_cargo_audit() {
+        let present = Fake::new(vec![("cargo", ok())]);
+        let missing = Fake::new(vec![("cargo", failing())]);
+
+        assert_eq!(
+            security(
+                &Cargo::new(&present, "cargo"),
+                &present,
+                Security::Audit,
+                Online::NoToken
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            present.calls(),
+            ["cargo audit --version", "cargo audit --file Cargo.lock"]
+        );
+        assert_eq!(
+            security(
+                &Cargo::new(&missing, "cargo"),
+                &missing,
+                Security::Audit,
+                Online::NoToken
+            ),
+            Err(
+                "missing cargo-audit; install the version pinned in dependency-security.yml \
+                 and add it to PATH"
+                    .to_owned()
+            )
+        );
+        assert_eq!(missing.calls(), ["cargo audit --version"]);
+    }
+
+    #[test]
+    fn zizmor_runs_online_with_a_token_and_offline_only_on_request() {
+        let zizmor = || Fake::new(vec![("zizmor", says("zizmor 1.30.0\n"))]);
+        let audit = "zizmor --pedantic --min-confidence medium --min-severity medium \
+                     --collect all";
+
+        let runner = zizmor();
+        let cargo = Cargo::new(&runner, "cargo");
+        assert_eq!(
+            security(&cargo, &runner, Security::Zizmor, Online::WithToken),
+            Ok(())
+        );
+        assert_eq!(
+            runner.calls(),
+            [
+                "zizmor --version".to_owned(),
+                format!("{audit} --config .github/zizmor.yml ."),
+            ]
+        );
+
+        let runner = zizmor();
+        let cargo = Cargo::new(&runner, "cargo");
+        assert_eq!(
+            security(&cargo, &runner, Security::Zizmor, Online::Offline),
+            Ok(())
+        );
+        assert_eq!(
+            runner.calls()[1],
+            format!("{audit} --offline --config .github/zizmor.yml .")
+        );
+
+        let runner = zizmor();
+        let cargo = Cargo::new(&runner, "cargo");
+        assert!(security(&cargo, &runner, Security::Zizmor, Online::NoToken).is_err());
+        assert!(runner.calls().is_empty());
+    }
+
+    #[test]
+    fn zizmor_must_be_the_release_ci_pins() {
+        let runner = Fake::new(vec![("zizmor", says("zizmor 1.31.1\n"))]);
+        let cargo = Cargo::new(&runner, "cargo");
+
+        assert_eq!(
+            security(&cargo, &runner, Security::Zizmor, Online::Offline),
+            Err("zizmor 1.31.1 is not the pinned 1.30.0; install zizmor 1.30.0".to_owned())
+        );
+    }
+
+    #[test]
+    fn each_automation_check_runs_its_tool_or_suites() {
+        let runner = Fake::new(vec![
+            ("actionlint", says("1.7.12\n")),
+            ("bash", ok()),
+            ("python3", ok()),
+        ]);
+
+        for check in [
+            Automation::Actionlint,
+            Automation::ScriptFixtures,
+            Automation::ReleaseFixtures,
+            Automation::StatusFixtures,
+            Automation::Brand,
+        ] {
+            assert_eq!(automation(&runner, check), Ok(()), "{check:?}");
+        }
+        assert_eq!(
+            runner.calls(),
+            [
+                "actionlint --version",
+                "actionlint",
+                "bash scripts/setup/tests/run.sh",
+                "bash scripts/govern/tests/run.sh",
+                "bash scripts/ci/tests/run.sh",
+                "bash scripts/release/tests/run.sh",
+                "bash scripts/status/tests/run.sh",
+                "python3 scripts/brand/render-brand.py --check",
+            ]
+        );
+    }
+
+    #[test]
+    fn shellcheck_reads_every_shell_script_in_order() -> std::io::Result<()> {
+        let scripts = tempfile::tempdir()?;
+        std::fs::create_dir(scripts.path().join("tests"))?;
+        for file in ["b.sh", "a.sh", "notes.md", "tests/run.sh"] {
+            std::fs::write(scripts.path().join(file), "")?;
+        }
+
+        let found: Vec<_> = shell_scripts(scripts.path())?
+            .into_iter()
+            .map(|path| path.strip_prefix(scripts.path()).map(Path::to_path_buf))
+            .collect::<Result<_, _>>()
+            .map_err(std::io::Error::other)?;
+        assert_eq!(
+            found,
+            ["a.sh", "b.sh", "tests/run.sh"].map(std::path::PathBuf::from)
+        );
+        Ok(())
+    }
 
     fn mandoc(success: bool, stderr: &str) -> Fake {
         Fake::new(vec![(
