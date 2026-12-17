@@ -80,6 +80,8 @@ enum Check {
     Deps,
     /// Check that some build compiles every tracked Rust file.
     CompiledSources,
+    /// Check that no crate source suppresses dead code or holds an unused public item.
+    DeadCode,
     /// List each public item of the scanned library crates that no workspace target uses.
     UnusedPub,
     /// Audit the dependencies and workflows: both, or the one named.
@@ -175,6 +177,13 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
             println!(
                 "{}",
                 check::compiled_sources(checkout.runner, checkout.cargo.program())?
+            );
+            Ok(())
+        }),
+        Check::DeadCode => rust(root, cargo, |checkout| {
+            println!(
+                "{}",
+                check::dead_code(checkout.runner, checkout.cargo.program())?
             );
             Ok(())
         }),

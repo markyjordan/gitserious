@@ -5,6 +5,7 @@ use std::path::Path;
 
 use crate::kit::cmd::Cmd;
 use crate::kit::rust::crate_layers::Layers;
+use crate::kit::rust::dead_code::Allowed;
 use crate::kit::toolchain::{self, Toolchain};
 use crate::kit::tools::{Release, Tool, Version};
 
@@ -79,6 +80,21 @@ pub const UNUSED_PUB_CRATES: [&str; 4] = [
     "gitserious-app",
     "gitserious-core",
     "gitserious-manpage",
+];
+
+/// Where [`DEAD_CODE_ALLOWED`] lives, for the check's messages.
+pub const DEAD_CODE_ALLOWLIST: &str = "xtask/src/repo/policy.rs";
+
+/// Dead code the check accepts. Add an entry only with an issue that decides it; the check
+/// fails on new offenders and on entries that no longer offend.
+pub const DEAD_CODE_ALLOWED: &[Allowed] = &[
+    // `AuthoredProperty` is the public value of `CommitDraft::new`. No library names it after
+    // drafts moved to `from_responses`. Integration tests still construct it, and the scan
+    // does not check tests. #390
+    Allowed {
+        path: "crates/gitserious-core/src/lib.rs",
+        item: "AuthoredProperty",
+    },
 ];
 
 /// The branch a merge targets, which decides the checks it needs.
