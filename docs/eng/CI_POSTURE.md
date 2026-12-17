@@ -151,7 +151,7 @@ commands as hosted workflows:
 | `just check` | `just check gate dev`: rust, drift, format, lint, tests, and doctests in order through `cargo xtask check gate dev` | The entire hosted pipeline |
 | `just check package` | Release build of every target, then each package's file list | Tests or publication |
 | `just check security` | cargo-audit, then zizmor 1.30.0 online, or offline with `--offline` | Dependency review or rulesets |
-| `just check automation` | actionlint, ShellCheck, and the script, release, and status fixtures | Rust quality |
+| `just check automation` | actionlint, ShellCheck, and the script and release fixtures | Rust quality |
 | `just check fixtures` | Every fixture suite under `scripts/` | Rust matrices, live APIs, rulesets, environments, or publication |
 
 The slightly confusing part is `just check`: it is the complete local
@@ -177,7 +177,7 @@ branches.
 | `check-fmt.yml` | Reusable Rust formatting check on Ubuntu | Component of `ci-pass` |
 | `check-lint.yml` | Reusable Clippy check with warnings denied | Component of `ci-pass` |
 | `test.yml` | Reusable locked tests and doctests on glibc Linux, static musl Linux for x86_64 and aarch64, Apple silicon and Intel macOS, and Windows | Component of `ci-pass` |
-| `automation-quality.yml` | Reusable workflow syntax, shell, policy-fixture, status-fixture, CI-fixture, and zizmor analysis | `automation-quality / automation-quality` |
+| `automation-quality.yml` | Reusable workflow syntax, shell, policy-fixture, CI-fixture, and zizmor analysis | `automation-quality / automation-quality` |
 | `dependency-security.yml` | Called for pull requests; also runs on relevant protected pushes, daily schedule, and manual dispatch | `dependency-security / dependency-security` |
 | `trusted-automation-review.yml` | Default-owned PR/comment events, review wakeups, and scheduled reconciliation | Exact-head commit status `trusted-automation-review` |
 | `release-readiness.yml` | Promotion readiness and manual release rehearsal; verifies a selected real tag before checkout | `release-readiness / release-readiness` where required |
@@ -538,7 +538,7 @@ Start with the failed stable context, then inspect its component jobs:
 | Failed context | First questions |
 | --- | --- |
 | `ci-pass` | Did ref topology fail? Which OS failed check/test? Were promotion-only package inspection or every native build required? |
-| `automation-quality / automation-quality` | Was it actionlint, ShellCheck, release fixtures, status fixtures, CI fixtures, or zizmor? Reproduce that component locally before changing the aggregate. |
+| `automation-quality / automation-quality` | Was it actionlint, ShellCheck, release fixtures, CI fixtures, or zizmor? Reproduce that component locally before changing the aggregate. |
 | `dependency-security / dependency-security` | Is dependency review rejecting a new advisory/delta, or does `cargo audit --file Cargo.lock` find an advisory in the committed graph? |
 | `trusted-automation-review` | Is the author an active registered maintainer? Is the exact head personally signed? Which protected path triggered? Is approval current, active, and from a permitted peer? |
 | `release-readiness / release-readiness` | Is branch/version/tag metadata aligned? Did package inspection or a native builder fail upstream? |
