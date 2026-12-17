@@ -90,13 +90,7 @@ fn executable(name: &OsStr) -> Result<String, String> {
     let found = if name.components().count() > 1 {
         name.is_file().then(|| name.to_path_buf())
     } else {
-        let mut file = name.as_os_str().to_owned();
-        file.push(EXE_SUFFIX);
-        std::env::var_os("PATH").and_then(|path| {
-            std::env::split_paths(&path)
-                .map(|folder| folder.join(&file))
-                .find(|candidate| candidate.is_file())
-        })
+        super::tools::on_path(name.as_os_str())
     };
     found
         .ok_or_else(|| "CARGO must name one executable".to_owned())
