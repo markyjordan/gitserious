@@ -23,7 +23,14 @@ if [[ "${1:-}" == --version ]]; then
 fi
 case "${1:-}" in
   metadata)
-    printf '%s\n' '{"workspace_members":["gitserious 0.1.0"],"packages":[{"id":"gitserious 0.1.0","version":"0.1.0","source":null}]}'
+    # One workspace crate per version in FIXTURE_VERSIONS.
+    members="" packages="" index=0
+    for version in ${FIXTURE_VERSIONS:-0.1.0}; do
+      index=$((index + 1))
+      members+="${members:+,}\"crate$index $version\""
+      packages+="${packages:+,}{\"id\":\"crate$index $version\",\"version\":\"$version\",\"source\":null}"
+    done
+    printf '{"workspace_members":[%s],"packages":[%s]}\n' "$members" "$packages"
     ;;
   package)
     printf '%s\n' Cargo.toml Cargo.lock src/main.rs
@@ -156,5 +163,73 @@ if (
   echo "Bundle assembler accepted publish mode for tag=dry-run." >&2
   exit 1
 fi
+
+# A fresh folder of the six native archives and their checksums.
+reset_binaries() {
+  rm -rf "$binary_dir"
+  mkdir -p "$binary_dir"
+  local target archive
+  for target in "${targets[@]}"; do
+    archive="gitserious-${target}"
+    printf '%s\n' "$archive" >"$binary_dir/$archive"
+    (cd "$binary_dir" && shasum -a 256 "$archive" >"${archive}.sha256")
+  done
+}
+
+# Assembles a v0.1.0-rc1 bundle with the given environment changes and requires a
+# refusal naming message. FIXTURE_PATH=<dir> replaces PATH entirely.
+expect_rejected() {
+  local name="$1" message="$2" path="$fake_bin:$PATH" argument
+  shift 2
+  for argument in "$@"; do
+    [[ "$argument" != FIXTURE_PATH=* ]] || path="${argument#FIXTURE_PATH=}"
+  done
+  if (cd "$repo" && env PATH="$path" RELEASE_TAG=v0.1.0-rc1 RELEASE_MODE=publish \
+    BINARY_ARTIFACT_DIR="$binary_dir" "$@" bash "$builder" >/dev/null 2>"$fixture_dir/error"); then
+    echo "Bundle assembler accepted ${name}." >&2
+    exit 1
+  fi
+  grep -F -- "$message" "$fixture_dir/error" >/dev/null || {
+    echo "Bundle assembler refused ${name} without saying: ${message}" >&2
+    cat "$fixture_dir/error" >&2
+    exit 1
+  }
+}
+
+reset_binaries
+expect_rejected "an unknown mode" "RELEASE_MODE must be dry-run or publish; got publish-now." \
+  RELEASE_MODE=publish-now
+expect_rejected "a malformed tag" "RELEASE_TAG must be dry-run, vX.Y.Z, or vX.Y.Z-rcN; got v1." \
+  RELEASE_TAG=v1
+for file in CHANGELOG.md Cargo.toml Cargo.lock rust-toolchain.toml; do
+  mv "$repo/$file" "$fixture_dir/$file.kept"
+  expect_rejected "a checkout without ${file}" "${file} is required to assemble release artifacts."
+  mv "$fixture_dir/$file.kept" "$repo/$file"
+done
+# Only this folder is on PATH, so no Python is found.
+no_python="$fixture_dir/no-python"
+mkdir -p "$no_python"
+for tool in bash dirname env; do
+  ln -s "$(command -v "$tool")" "$no_python/$tool"
+done
+expect_rejected "a machine without Python" "Python is required to assemble release artifacts." \
+  FIXTURE_PATH="$no_python" PYTHON=
+expect_rejected "two workspace versions" "expected one workspace version, got: ['0.1.0', '0.2.0']" \
+  FIXTURE_VERSIONS="0.1.0 0.2.0"
+expect_rejected "a tag for another version" \
+  "Tag version 0.2.0 does not match workspace version 0.1.0." RELEASE_TAG=v0.2.0
+rm "$binary_dir/gitserious-x86_64-apple-darwin.tar.gz.sha256"
+expect_rejected "an archive without its checksum" \
+  "Expected exactly one gitserious-x86_64-apple-darwin.tar.gz.sha256 below $binary_dir; found 0."
+reset_binaries
+printf '%s\n' 'not a checksum' >"$binary_dir/gitserious-x86_64-unknown-linux-gnu.tar.gz.sha256"
+expect_rejected "a malformed checksum record" \
+  "invalid checksum record in $binary_dir/gitserious-x86_64-unknown-linux-gnu.tar.gz.sha256"
+reset_binaries
+cp "$repo/CHANGELOG.md" "$fixture_dir/CHANGELOG.kept"
+printf '%s\n' '# Changelog' '' '## [0.0.9] - 2026-07-01' >"$repo/CHANGELOG.md"
+expect_rejected "a changelog without the version's notes" \
+  "CHANGELOG.md does not contain release notes for 0.1.0."
+cp "$fixture_dir/CHANGELOG.kept" "$repo/CHANGELOG.md"
 
 echo "Release bundle fixtures passed."
