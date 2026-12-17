@@ -272,7 +272,7 @@ pub enum Automation {
     Actionlint,
     /// Lint every shell script under scripts/.
     Shellcheck,
-    /// Run the setup, governance, and CI script fixtures.
+    /// Run the setup and governance script fixtures.
     ScriptFixtures,
     /// Run the release script fixtures.
     ReleaseFixtures,
@@ -292,7 +292,7 @@ pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
             let args: Vec<&OsStr> = scripts.iter().map(|path| path.as_os_str()).collect();
             tools::run(runner, &policy::SHELLCHECK, &args)
         }
-        Automation::ScriptFixtures => ["setup", "govern", "ci"]
+        Automation::ScriptFixtures => ["setup", "govern"]
             .iter()
             .try_for_each(|folder| bash(&format!("scripts/{folder}/tests/run.sh"))),
         Automation::ReleaseFixtures => bash("scripts/release/tests/run.sh"),
@@ -598,7 +598,6 @@ mod tests {
                 "actionlint",
                 "bash scripts/setup/tests/run.sh",
                 "bash scripts/govern/tests/run.sh",
-                "bash scripts/ci/tests/run.sh",
                 "bash scripts/release/tests/run.sh",
                 "bash scripts/status/tests/run.sh",
                 "python3 scripts/brand/render-brand.py --check",

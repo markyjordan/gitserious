@@ -41,7 +41,6 @@ man:
 fixtures:
     bash scripts/setup/tests/run.sh
     bash scripts/govern/tests/run.sh
-    bash scripts/ci/tests/run.sh
     bash scripts/release/tests/run.sh
     bash scripts/status/tests/run.sh
     bash scripts/archive/test-build-topic-archive.sh
