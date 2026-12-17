@@ -105,6 +105,7 @@ mod tests {
     fn package(root: &Path, name: &str, dependencies: &[(&str, &'static str)]) -> Package {
         Package {
             name: name.to_owned(),
+            version: "0.1.0".to_owned(),
             dir: root.join("crates").join(name),
             features: std::collections::BTreeSet::new(),
             targets: Vec::new(),

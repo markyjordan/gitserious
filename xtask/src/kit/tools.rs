@@ -94,6 +94,15 @@ pub fn require(runner: &dyn Cmd, tool: &Tool) -> Result<String, String> {
     }
 }
 
+/// The file `name` resolves to on `PATH`, without running it.
+pub fn on_path(name: &OsStr) -> Option<std::path::PathBuf> {
+    let mut file = name.to_owned();
+    file.push(std::env::consts::EXE_SUFFIX);
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|folder| folder.join(&file))
+        .find(|candidate| candidate.is_file())
+}
+
 /// Runs `tool` with `args` on this terminal once [`require`] accepts it.
 pub fn run(runner: &dyn Cmd, tool: &Tool, args: &[&OsStr]) -> Result<(), String> {
     require(runner, tool)?;

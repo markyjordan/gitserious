@@ -8,7 +8,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::{Automation, Checkout, Online, Security};
 use super::policy::{self, Component, Gate, Os};
-use super::{build, check, setup};
+use super::{build, check, release, setup};
 use crate::kit::cargo::{Cargo, workspace_root};
 use crate::kit::cmd::{Exit, System};
 use crate::kit::generated;
@@ -32,6 +32,9 @@ enum Stage {
     /// Check the repository, and change nothing in it.
     #[command(subcommand)]
     Check(Check),
+    /// Prepare, check, and make a release, one workflow step at a time.
+    #[command(subcommand)]
+    Release(release::Task),
 }
 
 #[derive(Debug, Subcommand)]
@@ -130,6 +133,25 @@ pub fn run() -> ExitCode {
             Err(error) => return fail(&format!("cannot resolve {}: {error}", out.display())),
         }
     }
+    // A release step works on the checkout it runs in, as the workflow's job checks it out;
+    // every other task works on this crate's workspace.
+    if let Stage::Release(task) = stage {
+        let checkout = match std::env::current_dir() {
+            Ok(checkout) => checkout,
+            Err(error) => return fail(&format!("cannot read the current folder: {error}")),
+        };
+        // Checked once, however many steps of the task need Cargo.
+        let mut checked: Option<Result<String, String>> = None;
+        let mut pinned = || {
+            checked
+                .get_or_insert_with(|| {
+                    policy::toolchain(&System, &checkout, cargo.as_deref())
+                        .map(|toolchain| toolchain.cargo)
+                })
+                .clone()
+        };
+        return outcome(release::run(&System, &checkout, task, &mut pinned));
+    }
     if let Err(error) = std::env::set_current_dir(&root) {
         return fail(&format!("cannot enter {}: {error}", root.display()));
     }
@@ -187,6 +209,7 @@ pub fn run() -> ExitCode {
             }
         },
         Stage::Check(task) => check(&root, cargo.as_deref(), task),
+        Stage::Release(_) => unreachable!("release steps return above"),
     }
 }
 

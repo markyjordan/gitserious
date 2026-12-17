@@ -103,7 +103,8 @@ pub struct Fake {
 
 #[cfg(test)]
 impl Fake {
-    /// Each program in `answers` reports its output; any other program is not installed.
+    /// Each program or command-line prefix in `answers` reports its output; any other program
+    /// is not installed.
     pub fn new(answers: Vec<(&str, Output)>) -> Self {
         Self {
             answers: answers
@@ -119,11 +120,18 @@ impl Fake {
         self.calls.borrow().clone()
     }
 
+    /// The answer whose key is the longest whole-word prefix of the call, so `git` answers
+    /// every git call unless `git rev-parse HEAD` names one more closely.
     fn answer(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
-        self.calls.borrow_mut().push(command_line(program, args));
+        let line = command_line(program, args);
+        self.calls.borrow_mut().push(line.clone());
         self.answers
             .iter()
-            .find(|(name, _)| name == program)
+            .filter(|(key, _)| {
+                line.strip_prefix(key.as_str())
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+            })
+            .max_by_key(|(key, _)| key.len())
             .map(|(_, output)| output.clone())
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, program))
     }

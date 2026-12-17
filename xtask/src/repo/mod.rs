@@ -4,6 +4,7 @@ pub mod build;
 pub mod check;
 pub mod cli;
 pub mod policy;
+pub mod release;
 pub mod setup;
 
 #[cfg(test)]
