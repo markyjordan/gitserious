@@ -29,11 +29,11 @@ options:
   --no-ignore   Disable all ignore globs for this run
 
 examples:
-  `just tree`
-  `just tree -a`
-  `just tree --no-ignore`
-  `just tree docs/eng`
-  `just tree -a docs/eng`
+  `just ops tree`
+  `just ops tree -a`
+  `just ops tree --no-ignore`
+  `just ops tree docs/eng`
+  `just ops tree -a docs/eng`
   `TREE_NO_IGNORE=1 just tree apps`
 USAGE
 }
@@ -72,7 +72,7 @@ set_requested_path_once() {
 
   if [[ "${REQUESTED_PATH}" != "." ]]; then
     echo "error: expected one path argument, got \`${REQUESTED_PATH}\` and \`${next_path}\`" >&2
-    echo "help: use a single slash-delimited path, for example: \`just tree docs/product\`" >&2
+    echo "help: use a single slash-delimited path, for example: \`just ops tree docs/product\`" >&2
     exit 1
   fi
 
