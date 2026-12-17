@@ -18,7 +18,11 @@ case "${1:-}" in
     exit 0
     ;;
   rev-parse)
-    printf '%s\n' cccccccccccccccccccccccccccccccccccccccc
+    if [[ "${2:-}" == 'HEAD^{commit}' && -n "${HEAD_SHA:-}" ]]; then
+      printf '%s\n' "$HEAD_SHA"
+    else
+      printf '%s\n' cccccccccccccccccccccccccccccccccccccccc
+    fi
     exit 0
     ;;
 esac
@@ -37,8 +41,8 @@ EOF
 chmod +x "$fake_bin/git" "$fake_bin/gh"
 
 run_fixture() {
-  env -i PATH="$fake_bin:/usr/bin:/bin" HOME="${HOME:-/tmp}" \
-    API_LOG="$api_log" GH_TOKEN=fixture-token \
+  env -i PATH="${FIXTURE_PATH:-$fake_bin:/usr/bin:/bin}" HOME="${HOME:-/tmp}" \
+    API_LOG="$api_log" GH_TOKEN="${FIXTURE_TOKEN-fixture-token}" HEAD_SHA="${HEAD_SHA:-}" \
     GITHUB_REPOSITORY=markyjordan/gitserious GITHUB_ACTOR=maintainer \
     VERSION_FAMILY="${VERSION_FAMILY:-0.1}" BASE_REF="${BASE_REF:-main}" \
     BRANCH_LOOKUP_STATUS="${BRANCH_LOOKUP_STATUS:-1}" \
@@ -66,5 +70,39 @@ if VERSION_FAMILY=0.1 BASE_REF=main BRANCH_LOOKUP_STATUS=0 run_fixture >/dev/nul
   echo "Release preparation accepted an existing release branch." >&2
   exit 1
 fi
+
+expect_rejected() {
+  local name="$1" message="$2"
+  shift 2
+  : >"$api_log"
+  if env "$@" bash -c "$(declare -f run_fixture); run_fixture" >/dev/null 2>"$fixture_dir/error"; then
+    echo "Release preparation accepted ${name}." >&2
+    exit 1
+  fi
+  grep -F "$message" "$fixture_dir/error" >/dev/null || {
+    echo "Release preparation rejected ${name} without saying: ${message}" >&2
+    cat "$fixture_dir/error" >&2
+    exit 1
+  }
+  if grep -F -- '--method POST' "$api_log" >/dev/null; then
+    echo "Release preparation created a ref despite ${name}." >&2
+    exit 1
+  fi
+}
+
+export fake_bin api_log validator
+expect_rejected "a missing token" "GH_TOKEN or GITHUB_TOKEN is required." FIXTURE_TOKEN=
+
+# Only this folder is on PATH, as runners install gh in /usr/bin.
+no_gh="$fixture_dir/no-gh"
+mkdir -p "$no_gh"
+cp "$fake_bin/git" "$no_gh/git"
+ln -s "$(command -v bash)" "$no_gh/bash"
+expect_rejected "a machine without gh" "gh is required to create the protected release ref." \
+  FIXTURE_PATH="$no_gh"
+
+expect_rejected "a checkout behind the fetched base" \
+  "Checked-out main moved during preparation; rerun from cccccccccccccccccccccccccccccccccccccccc." \
+  HEAD_SHA=dddddddddddddddddddddddddddddddddddddddd
 
 echo "Release preparation fixtures passed."
