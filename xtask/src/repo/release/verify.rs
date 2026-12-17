@@ -78,6 +78,18 @@ pub(super) fn shown(value: &Value) -> String {
     }
 }
 
+/// Checks every file `dir`'s SHA256SUMS lists against its digest there, in the order
+/// listed, as `shasum -a 256 -c SHA256SUMS` does.
+pub fn check_index(dir: &Path) -> Result<(), String> {
+    checksum_records(&dir.join("SHA256SUMS"))?;
+    for (filename, recorded) in records_in_order(&dir.join("SHA256SUMS")) {
+        if digest_of(&dir.join(&filename))? != recorded {
+            return Err(format!("SHA256SUMS digest mismatch for {filename}"));
+        }
+    }
+    Ok(())
+}
+
 /// The checks before the bundle is read: the request itself.
 pub fn check_request(tag: &str, mode: &str, artifact_dir: &Path) -> Result<(), String> {
     if !matches!(mode, "dry-run" | "publish") {
