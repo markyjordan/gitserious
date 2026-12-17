@@ -6,6 +6,7 @@ use std::path::Path;
 
 use crate::kit::cargo::Cargo;
 use crate::kit::cmd::{self, Cmd};
+use crate::kit::generated;
 use crate::kit::man::{self, Lint};
 use crate::kit::rust::{self, compiled_sources, crate_layers, dead_code, unused_pub};
 use crate::kit::tools;
@@ -192,6 +193,31 @@ pub fn dead_code(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
     }
 }
 
+/// Checks that the brand assets under `root` match the TUI Home wordmark.
+pub fn brand(root: &Path) -> Result<String, String> {
+    let assets = build::brand::assets(root)?;
+    let stale = generated::stale(&assets);
+    if stale.is_empty() {
+        return Ok(format!(
+            "The brand assets match the wordmark in {}.",
+            build::brand::SOURCE
+        ));
+    }
+    Err(stale
+        .iter()
+        .map(|path| {
+            let shown: Vec<_> = path
+                .strip_prefix(root)
+                .unwrap_or(path)
+                .components()
+                .map(|part| part.as_os_str().to_string_lossy())
+                .collect();
+            format!("{} is stale; run cargo xtask build brand", shown.join("/"))
+        })
+        .collect::<Vec<_>>()
+        .join("\nerror: "))
+}
+
 /// The supply-chain checks.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
 pub enum Security {
@@ -297,11 +323,7 @@ pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
             .try_for_each(|folder| bash(&format!("scripts/{folder}/tests/run.sh"))),
         Automation::ReleaseFixtures => bash("scripts/release/tests/run.sh"),
         Automation::StatusFixtures => bash("scripts/status/tests/run.sh"),
-        Automation::Brand => cmd::succeed(
-            runner,
-            "python3",
-            &["scripts/brand/render-brand.py", "--check"].map(OsStr::new),
-        ),
+        Automation::Brand => brand(Path::new(".")).map(|summary| println!("{summary}")),
     }
 }
 
@@ -576,18 +598,13 @@ mod tests {
 
     #[test]
     fn each_automation_check_runs_its_tool_or_suites() {
-        let runner = Fake::new(vec![
-            ("actionlint", says("1.7.12\n")),
-            ("bash", ok()),
-            ("python3", ok()),
-        ]);
+        let runner = Fake::new(vec![("actionlint", says("1.7.12\n")), ("bash", ok())]);
 
         for check in [
             Automation::Actionlint,
             Automation::ScriptFixtures,
             Automation::ReleaseFixtures,
             Automation::StatusFixtures,
-            Automation::Brand,
         ] {
             assert_eq!(automation(&runner, check), Ok(()), "{check:?}");
         }
@@ -600,7 +617,6 @@ mod tests {
                 "bash scripts/govern/tests/run.sh",
                 "bash scripts/release/tests/run.sh",
                 "bash scripts/status/tests/run.sh",
-                "python3 scripts/brand/render-brand.py --check",
             ]
         );
     }

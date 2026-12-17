@@ -2,7 +2,9 @@
 
 pub mod cargo;
 pub mod cmd;
+pub mod generated;
 pub mod man;
 pub mod rust;
 pub mod toolchain;
 pub mod tools;
+pub mod wordmark;

@@ -11,6 +11,7 @@ use super::policy::{self, Component, Gate, Os};
 use super::{build, check, setup};
 use crate::kit::cargo::{Cargo, workspace_root};
 use crate::kit::cmd::{Exit, System};
+use crate::kit::generated;
 
 /// Build and check the gitserious repository.
 #[derive(Debug, Parser)]
@@ -49,6 +50,8 @@ enum Build {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<OsString>,
     },
+    /// Draw the brand assets under assets/brand from the TUI Home wordmark.
+    Brand,
     /// Write gitserious's man pages, one for each page `gitserious help` shows.
     Man {
         /// The folder that gets `man1/`, as a MANPATH entry does.
@@ -76,6 +79,8 @@ enum Check {
     Package,
     /// Build the man pages into a temporary folder and lint each with mandoc, else groff.
     Man,
+    /// Check that the brand assets match the TUI Home wordmark.
+    Brand,
     /// Check that each workspace crate depends only on what the architecture allows.
     Deps,
     /// Check that some build compiles every tracked Rust file.
@@ -137,6 +142,14 @@ pub fn run() -> ExitCode {
             let args: Vec<&OsStr> = args.iter().map(OsString::as_os_str).collect();
             exit(build::run(&System, &root, cargo.as_deref(), &args))
         }
+        Stage::Build(Build::Brand) => outcome(build::brand::assets(&root).and_then(|assets| {
+            generated::write(&assets)
+                .map_err(|error| format!("cannot write the brand assets: {error}"))?;
+            for asset in &assets {
+                println!("{}", asset.path.display());
+            }
+            Ok(())
+        })),
         Stage::Build(Build::Man { out }) => match build::man::build(&out) {
             Ok(written) => {
                 for path in written {
@@ -166,6 +179,7 @@ fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode
         Check::Lint => rust(root, cargo, component(Component::Lint)),
         Check::Test => rust(root, cargo, component(Component::Test)),
         Check::Package => rust(root, cargo, component(Component::Package)),
+        Check::Brand => outcome(check::brand(root).map(|summary| println!("{summary}"))),
         Check::Deps => rust(root, cargo, |checkout| {
             println!(
                 "{}",

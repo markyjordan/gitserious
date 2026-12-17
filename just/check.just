@@ -33,6 +33,10 @@ security *args:
 automation *args:
     cargo xtask check automation "$@"
 
+# Checks that the brand assets match the TUI Home wordmark.
+brand:
+    cargo xtask check brand
+
 # Lints the man pages with mandoc, else groff.
 man:
     cargo xtask check man
