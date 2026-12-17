@@ -138,7 +138,9 @@ pub fn assemble(
         "release-manifest.json",
         format!("{json}\n").as_bytes(),
     )?;
-    write(artifact_dir, "SHA256SUMS", sums(artifact_dir)?.as_bytes())?;
+    let sums = archive::checksum_index(artifact_dir)
+        .map_err(|error| format!("cannot index {}: {error}", artifact_dir.display()))?;
+    write(artifact_dir, "SHA256SUMS", sums.as_bytes())?;
     Ok(format!(
         "Assembled {mode} release bundle in {}.",
         artifact_dir.display()
@@ -345,25 +347,6 @@ fn release_notes(changelog: &str, version: &str) -> Option<String> {
     let mut text = notes.join("\n");
     text.push('\n');
     Some(text)
-}
-
-/// `<digest>  <name>` for every file in `folder` but SHA256SUMS, by name.
-fn sums(folder: &Path) -> Result<String, String> {
-    let mut names: Vec<String> = std::fs::read_dir(folder)
-        .map_err(|error| format!("cannot list {}: {error}", folder.display()))?
-        .flatten()
-        .filter(|entry| entry.path().is_file())
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|name| name != "SHA256SUMS")
-        .collect();
-    names.sort();
-    let mut lines = Vec::new();
-    for name in names {
-        let digest = archive::sha256_file(&folder.join(&name))
-            .map_err(|error| format!("cannot read {name}: {error}"))?;
-        lines.push(format!("{digest}  {name}"));
-    }
-    Ok(format!("{}\n", lines.join("\n")))
 }
 
 #[cfg(test)]
