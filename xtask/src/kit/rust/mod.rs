@@ -1,6 +1,7 @@
 //! Static checks of a Cargo workspace's Rust sources.
 
 pub mod compiled_sources;
+pub mod constant;
 pub mod crate_layers;
 pub mod dead_code;
 pub mod unused_pub;
