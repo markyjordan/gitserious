@@ -155,3 +155,38 @@ impl Cmd for Fake {
         self.answer(program, args)
     }
 }
+
+/// Git as installed, quietly, and every other program as a [`Fake`] answers it.
+#[cfg(test)]
+pub struct RealGit(pub Fake);
+
+#[cfg(test)]
+impl Cmd for RealGit {
+    fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+        if program == "git" {
+            System.run(program, args)
+        } else {
+            self.0.run(program, args)
+        }
+    }
+
+    /// Runs git with its output kept, so tests stay quiet.
+    fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit> {
+        if program == "git" {
+            let output = System.run(program, args)?;
+            Ok(Exit {
+                code: Some(i32::from(!output.success)),
+            })
+        } else {
+            self.0.stream(program, args)
+        }
+    }
+
+    fn read(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
+        if program == "git" {
+            System.run(program, args)
+        } else {
+            self.0.read(program, args)
+        }
+    }
+}

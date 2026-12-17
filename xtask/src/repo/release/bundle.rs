@@ -371,37 +371,8 @@ mod tests {
     use std::io;
 
     use super::*;
-    use crate::kit::cmd::{Exit, Fake, Output, System};
+    use crate::kit::cmd::{Fake, Output, RealGit};
     use crate::repo::release::verify;
-
-    /// Git as installed, and every other program as `Fake` answers it.
-    struct RealGit(Fake);
-
-    impl Cmd for RealGit {
-        fn run(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
-            if program == "git" {
-                System.run(program, args)
-            } else {
-                self.0.run(program, args)
-            }
-        }
-
-        fn stream(&self, program: &str, args: &[&OsStr]) -> io::Result<Exit> {
-            if program == "git" {
-                System.stream(program, args)
-            } else {
-                self.0.stream(program, args)
-            }
-        }
-
-        fn read(&self, program: &str, args: &[&OsStr]) -> io::Result<Output> {
-            if program == "git" {
-                System.read(program, args)
-            } else {
-                self.0.read(program, args)
-            }
-        }
-    }
 
     fn says(stdout: &str) -> Output {
         Output {

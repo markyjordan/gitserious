@@ -12,12 +12,12 @@ use super::TARGETS;
 use super::tag::Tag;
 use crate::kit::archive::{self, Kind, Member};
 
-fn regex(pattern: &str) -> Regex {
+pub(super) fn regex(pattern: &str) -> Regex {
     Regex::new(pattern).unwrap_or_else(|error| unreachable!("{error}"))
 }
 
 static CHECKSUM: LazyLock<Regex> = LazyLock::new(|| regex(r"^([0-9a-f]{64}) [ *]([^/]+)$"));
-static DIGEST: LazyLock<Regex> = LazyLock::new(|| regex(r"^[0-9a-f]{64}$"));
+pub(super) static DIGEST: LazyLock<Regex> = LazyLock::new(|| regex(r"^[0-9a-f]{64}$"));
 static COMMIT: LazyLock<Regex> = LazyLock::new(|| regex(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"));
 static VERSION: LazyLock<Regex> = LazyLock::new(|| regex(r"^[0-9]+\.[0-9]+\.[0-9]+$"));
 static MAN_PAGE: LazyLock<Regex> = LazyLock::new(|| regex(r"^man/man1/gitserious(-[a-z]+)?\.1$"));
@@ -62,17 +62,32 @@ pub struct Verified {
 }
 
 /// A list as Python prints one, so messages read as the release scripts' did.
-fn listed(items: &[String]) -> String {
+pub(super) fn listed(items: &[String]) -> String {
     let quoted: Vec<String> = items.iter().map(|item| format!("'{item}'")).collect();
     format!("[{}]", quoted.join(", "))
 }
 
 /// A manifest value as Python's `str()` prints it.
-fn shown(value: &Value) -> String {
+pub(super) fn shown(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
+        Value::Null => "None".to_owned(),
+        Value::Bool(true) => "True".to_owned(),
+        Value::Bool(false) => "False".to_owned(),
         other => other.to_string(),
     }
+}
+
+/// Checks every file `dir`'s SHA256SUMS lists against its digest there, in the order
+/// listed, as `shasum -a 256 -c SHA256SUMS` does.
+pub fn check_index(dir: &Path) -> Result<(), String> {
+    checksum_records(&dir.join("SHA256SUMS"))?;
+    for (filename, recorded) in records_in_order(&dir.join("SHA256SUMS")) {
+        if digest_of(&dir.join(&filename))? != recorded {
+            return Err(format!("SHA256SUMS digest mismatch for {filename}"));
+        }
+    }
+    Ok(())
 }
 
 /// The checks before the bundle is read: the request itself.

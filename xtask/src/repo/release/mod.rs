@@ -3,9 +3,12 @@
 
 pub mod binary;
 pub mod bundle;
+pub mod homebrew;
 pub mod prepare;
+pub mod publish;
 pub mod readiness;
 pub mod request;
+pub mod summary;
 pub mod tag;
 pub mod verify;
 
@@ -50,6 +53,21 @@ pub enum Task {
     Bundle,
     /// Verify the release bundle in `ARTIFACT_DIR` for `RELEASE_TAG` and `RELEASE_MODE`.
     VerifyBundle,
+    /// Append the bundle's authorization state to `GITHUB_STEP_SUMMARY`, for
+    /// `RELEASE_SOURCE_REF`.
+    Summary,
+    /// Publish the bundle for release candidate `RELEASE_TAG` as a GitHub prerelease in
+    /// `GITHUB_REPOSITORY`.
+    PublishCandidate,
+    /// Publish the bundle for stable `RELEASE_TAG` to crates.io, then as a GitHub release in
+    /// `GITHUB_REPOSITORY`.
+    PublishStable,
+    /// Check stable `RELEASE_TAG`'s GitHub Release (`RELEASE_METADATA_FILE`) is the one
+    /// `MANIFEST_FILE` was built for, at `TAG_COMMIT` in `SOURCE_REPOSITORY`.
+    HomebrewRelease,
+    /// Open or update the tap pull request for stable `RELEASE_TAG` in the `TAP_DIR`
+    /// checkout, from `MANIFEST_FILE` and the assets in `ASSET_DIR`.
+    HomebrewTap,
 }
 
 /// The first of `names` set to something, else empty.
@@ -130,22 +148,115 @@ pub fn run(
         Task::Bundle => assemble_bundle(runner, root, cargo),
         Task::VerifyBundle => verify_bundle(runner, root),
         Task::ListPublishable => {
-            let program = cargo()?;
-            let args = ["metadata", "--locked", "--format-version", "1"].map(OsStr::new);
-            let output = runner
-                .read(&program, &args)
-                .map_err(|error| format!("cannot run {program}: {error}"))?;
-            if !output.success {
-                return Err(format!("`{program} metadata` failed"));
-            }
-            let metadata = MetadataCommand::parse(&output.stdout)
-                .map_err(|error| format!("cannot read cargo metadata: {error}"))?;
-            for (name, version) in rust::publishable::order(&metadata)? {
+            for (name, version) in publishable(runner, &cargo()?)? {
                 println!("{name}\t{version}");
             }
             Ok(())
         }
+        Task::Summary => {
+            let written = summary::write(
+                &summary::Summary {
+                    artifact_dir: &artifact_dir(),
+                    source_ref: &required("RELEASE_SOURCE_REF")?,
+                    file: &PathBuf::from(required("GITHUB_STEP_SUMMARY")?),
+                },
+                &mut || publishable(runner, &cargo()?),
+            )?;
+            println!("{written}");
+            Ok(())
+        }
+        Task::PublishCandidate | Task::PublishStable => publish(runner, root, task, cargo),
+        Task::HomebrewRelease => {
+            let validated = homebrew::validate(&homebrew::Identity {
+                tag: &required("RELEASE_TAG")?,
+                repository: &required("SOURCE_REPOSITORY")?,
+                manifest: &PathBuf::from(required("MANIFEST_FILE")?),
+                metadata: &PathBuf::from(required("RELEASE_METADATA_FILE")?),
+                tag_commit: &required("TAG_COMMIT")?,
+            })?;
+            println!("{validated}");
+            Ok(())
+        }
+        Task::HomebrewTap => {
+            let handed_off = homebrew::handoff(
+                runner,
+                &homebrew::Handoff {
+                    tag: &required("RELEASE_TAG")?,
+                    source_repository: &or(env(&["SOURCE_REPOSITORY"]), "markyjordan/gitserious"),
+                    tap_repository: &or(env(&["TAP_REPOSITORY"]), "markyjordan/homebrew-tap"),
+                    manifest: &PathBuf::from(required("MANIFEST_FILE")?),
+                    asset_dir: &PathBuf::from(required("ASSET_DIR")?),
+                    tap_dir: &PathBuf::from(required("TAP_DIR")?),
+                    has_token: !env(&["GH_TOKEN", "GITHUB_TOKEN"]).is_empty(),
+                    has_gh: tools::on_path(OsStr::new("gh")).is_some(),
+                },
+            )?;
+            println!("{handed_off}");
+            Ok(())
+        }
     }
+}
+
+/// The bundle folder, `ARTIFACT_DIR`, as given.
+fn artifact_dir() -> PathBuf {
+    PathBuf::from(or(env(&["ARTIFACT_DIR"]), "target/release-artifacts"))
+}
+
+/// Each crate `cargo` would publish and its version, in the order to publish them.
+fn publishable(runner: &dyn Cmd, cargo: &str) -> Result<Vec<(String, String)>, String> {
+    let args = ["metadata", "--locked", "--format-version", "1"].map(OsStr::new);
+    let output = runner
+        .read(cargo, &args)
+        .map_err(|error| format!("cannot run {cargo}: {error}"))?;
+    if !output.success {
+        return Err(format!("`{cargo} metadata` failed"));
+    }
+    let metadata = MetadataCommand::parse(&output.stdout)
+        .map_err(|error| format!("cannot read cargo metadata: {error}"))?;
+    rust::publishable::order(&metadata)
+}
+
+/// Publishes the bundle for `RELEASE_TAG` in `RELEASE_MODE`, verifying it as
+/// `verify-bundle` does first.
+fn publish(
+    runner: &dyn Cmd,
+    root: &Path,
+    task: Task,
+    cargo: &mut dyn FnMut() -> Result<String, String>,
+) -> Result<(), String> {
+    let artifact_dir = artifact_dir();
+    let publication = publish::Publication {
+        tag: &required("RELEASE_TAG")?,
+        mode: &or(env(&["RELEASE_MODE"]), "dry-run"),
+        artifact_dir: &artifact_dir,
+        repository: &env(&["GITHUB_REPOSITORY"]),
+        has_gh_token: !env(&["GH_TOKEN", "GITHUB_TOKEN"]).is_empty(),
+        has_gh: tools::on_path(OsStr::new("gh")).is_some(),
+    };
+    let mut steps = publish::Steps {
+        verify: &mut || verify_bundle(runner, root),
+        wait: &mut std::thread::sleep,
+        say: &mut |line| println!("{line}"),
+    };
+    let published = if matches!(task, Task::PublishCandidate) {
+        publish::candidate(runner, &publication, &mut steps)?
+    } else {
+        let crates = publish::Crates {
+            has_registry_token: !env(&["CARGO_REGISTRY_TOKEN"]).is_empty(),
+            has_curl: tools::on_path(OsStr::new("curl")).is_some(),
+            folder: Path::new(""),
+        };
+        publish::stable(
+            runner,
+            &publication,
+            &crates,
+            &mut steps,
+            cargo,
+            &mut |program| publishable(runner, program),
+        )?
+    };
+    println!("{published}");
+    Ok(())
 }
 
 /// Builds and archives one target, from `TARGET`, `ARCHIVE_FORMAT`, and `OUTPUT_DIR`.
@@ -181,7 +292,7 @@ fn assemble_bundle(
     let created_at = time::OffsetDateTime::now_utc()
         .format(format)
         .map_err(|error| error.to_string())?;
-    let artifact_dir = PathBuf::from(or(env(&["ARTIFACT_DIR"]), "target/release-artifacts"));
+    let artifact_dir = artifact_dir();
     let assembled = bundle::assemble(
         runner,
         root,
@@ -206,7 +317,7 @@ fn assemble_bundle(
 fn verify_bundle(runner: &dyn Cmd, root: &Path) -> Result<(), String> {
     let tag = required("RELEASE_TAG")?;
     let mode = or(env(&["RELEASE_MODE"]), "dry-run");
-    let artifact_dir = PathBuf::from(or(env(&["ARTIFACT_DIR"]), "target/release-artifacts"));
+    let artifact_dir = artifact_dir();
     verify::check_request(&tag, &mode, &artifact_dir)?;
     let mut source_commit = env(&["RELEASE_SOURCE_COMMIT"]);
     if source_commit.is_empty() {
