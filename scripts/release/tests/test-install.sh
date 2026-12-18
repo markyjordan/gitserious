@@ -3,6 +3,18 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 installer="$script_dir/install.sh"
+
+# Users pipe the installer to sh, so every case runs under each POSIX shell
+# found here and never under bash. On Ubuntu sh is dash; macOS ships dash and
+# ksh beside its bash-backed sh.
+if [[ -z "${INSTALLER_SHELL:-}" ]]; then
+  for shell in sh dash ksh; do
+    shell_path="$(command -v "$shell")" || continue
+    INSTALLER_SHELL="$shell_path" bash "${BASH_SOURCE[0]}"
+  done
+  exit 0
+fi
+
 fixture_dir="$(mktemp -d)"
 trap 'rm -rf "$fixture_dir"' EXIT
 
@@ -99,7 +111,7 @@ run_installer() {
     FAKE_LATEST_TAG=v0.2.0 \
     FAKE_UNAME_S=Linux \
     FAKE_UNAME_M=x86_64 \
-    "$@" bash "$installer" >"$output" 2>&1
+    "$@" "$INSTALLER_SHELL" "$installer" >"$output" 2>&1
 }
 
 expect_pass() {
@@ -236,7 +248,7 @@ printf '#!/bin/sh\necho stale\n' >"$case_home/.local/bin/gitserious"
 : >"$curl_log"
 env -i HOME="$case_home" PATH="$fake_bin:/usr/bin:/bin" SHELL=/bin/zsh CURL_LOG="$curl_log" \
   FAKE_RELEASES="$releases" FAKE_LATEST_TAG=v0.2.0 FAKE_UNAME_S=Linux FAKE_UNAME_M=x86_64 \
-  bash "$installer" >"$output" 2>&1
+  "$INSTALLER_SHELL" "$installer" >"$output" 2>&1
 cmp -s "$case_home/.zshrc" "$fixture_dir/zshrc.first"
 expect_output "✓ PATH already configured for $case_home/.local/bin."
 expect_installed "gitserious 0.2.0 x86_64-unknown-linux-gnu"
@@ -279,7 +291,7 @@ for lines in $(seq 1 5 "$((main_line - 1))") "$((main_line - 1))"; do
   head -n "$lines" "$installer" |
     env -i HOME="$case_home" PATH="$fake_bin:/usr/bin:/bin" SHELL=/bin/zsh CURL_LOG="$curl_log" \
       FAKE_RELEASES="$releases" FAKE_LATEST_TAG=v0.2.0 FAKE_UNAME_S=Linux FAKE_UNAME_M=x86_64 \
-      bash >/dev/null 2>&1 || true
+      "$INSTALLER_SHELL" >/dev/null 2>&1 || true
   [[ ! -s "$curl_log" ]] || {
     echo "Installer truncated to ${lines} lines still ran curl" >&2
     exit 1
@@ -287,4 +299,4 @@ for lines in $(seq 1 5 "$((main_line - 1))") "$((main_line - 1))"; do
   expect_nothing_installed
 done
 
-echo "Installer fixtures passed."
+echo "Installer fixtures passed under ${INSTALLER_SHELL}."
