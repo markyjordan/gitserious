@@ -6,8 +6,8 @@ output: release_branch=release/0.1
 
 == prepare-release
 gh api repos/markyjordan/gitserious/git/ref/heads/release/0.1
-gh api --method POST repos/markyjordan/gitserious/git/refs -f ref=refs/heads/release/0.1 -f sha=a6bade62fed3204e3c614369a1963c3e513a62e0
-Created release/0.1 from main at a6bade62fed3204e3c614369a1963c3e513a62e0 for 0.1 by simulation.
+gh api --method POST repos/markyjordan/gitserious/git/refs -f ref=refs/heads/release/0.1 -f sha=3a693e6ad496036ad4370cf388ed9c7f233c2f0f
+Created release/0.1 from main at 3a693e6ad496036ad4370cf388ed9c7f233c2f0f for 0.1 by simulation.
 
 == validate-release-request v0.1.0-rc1 publish
 Accepted publish request for v0.1.0-rc1 from refs/tags/v0.1.0-rc1.
@@ -73,7 +73,7 @@ cargo package --locked --workspace --list
 Assembled publish release bundle in target/release-artifacts.
 
 == verify-release-bundle v0.1.0-rc1
-Verified publish release bundle for v0.1.0-rc1 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+Verified publish release bundle for v0.1.0-rc1 at 3a693e6ad496036ad4370cf388ed9c7f233c2f0f (<sha256 of release-manifest.json>).
 output: linux_x86_64_gnu_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz
 output: linux_x86_64_musl_archive=gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz
 output: linux_aarch64_musl_archive=gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz
@@ -96,8 +96,8 @@ summary: | Mode | `publish` |
 summary: | Classification | release candidate |
 summary: | Requested ref | `v0.1.0-rc1` |
 summary: | Release branch | `release/0.1` |
-summary: | Release-branch head | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
-summary: | Tag commit | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
+summary: | Release-branch head | `3a693e6ad496036ad4370cf388ed9c7f233c2f0f` |
+summary: | Tag commit | `3a693e6ad496036ad4370cf388ed9c7f233c2f0f` |
 summary: | Workspace version | `0.1.0` |
 summary: | Rust toolchain | `1.96.0` |
 summary: | `release-manifest.json` SHA256 | `<sha256 of release-manifest.json>` |
@@ -237,7 +237,7 @@ file: release-manifest.json
   | {
   |   "release_tag": "v0.1.0-rc1",
   |   "release_mode": "publish",
-  |   "source_commit": "a6bade62fed3204e3c614369a1963c3e513a62e0",
+  |   "source_commit": "3a693e6ad496036ad4370cf388ed9c7f233c2f0f",
   |   "workspace_version": "0.1.0",
   |   "rust_toolchain": "1.96.0",
   |   "created_at": "<now>",
@@ -284,7 +284,7 @@ file: release-notes.md
   | - Simulated release.
 
 == publish-release-candidate v0.1.0-rc1
-Verified publish release bundle for v0.1.0-rc1 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+Verified publish release bundle for v0.1.0-rc1 at 3a693e6ad496036ad4370cf388ed9c7f233c2f0f (<sha256 of release-manifest.json>).
 gh release view v0.1.0-rc1 --repo markyjordan/gitserious
 gh release create v0.1.0-rc1 target/release-artifacts/CHANGELOG.md target/release-artifacts/SHA256SUMS target/release-artifacts/gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-aarch64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-aarch64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-source.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-apple-darwin.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip target/release-artifacts/gitserious-0.1.0-rc1-x86_64-pc-windows-msvc.zip.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-gnu.tar.gz.sha256 target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz target/release-artifacts/gitserious-0.1.0-rc1-x86_64-unknown-linux-musl.tar.gz.sha256 target/release-artifacts/install.sh target/release-artifacts/package-files.txt target/release-artifacts/release-manifest.json target/release-artifacts/release-notes.md --repo markyjordan/gitserious --verify-tag --prerelease --title v0.1.0-rc1 --notes-file target/release-artifacts/release-notes.md
 Published release candidate v0.1.0-rc1.
@@ -353,7 +353,7 @@ cargo package --locked --workspace --list
 Assembled publish release bundle in target/release-artifacts.
 
 == verify-release-bundle v0.1.0
-Verified publish release bundle for v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+Verified publish release bundle for v0.1.0 at 3a693e6ad496036ad4370cf388ed9c7f233c2f0f (<sha256 of release-manifest.json>).
 output: linux_x86_64_gnu_archive=gitserious-0.1.0-x86_64-unknown-linux-gnu.tar.gz
 output: linux_x86_64_musl_archive=gitserious-0.1.0-x86_64-unknown-linux-musl.tar.gz
 output: linux_aarch64_musl_archive=gitserious-0.1.0-aarch64-unknown-linux-musl.tar.gz
@@ -376,8 +376,8 @@ summary: | Mode | `publish` |
 summary: | Classification | stable release |
 summary: | Requested ref | `v0.1.0` |
 summary: | Release branch | `release/0.1` |
-summary: | Release-branch head | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
-summary: | Tag commit | `a6bade62fed3204e3c614369a1963c3e513a62e0` |
+summary: | Release-branch head | `3a693e6ad496036ad4370cf388ed9c7f233c2f0f` |
+summary: | Tag commit | `3a693e6ad496036ad4370cf388ed9c7f233c2f0f` |
 summary: | Workspace version | `0.1.0` |
 summary: | Rust toolchain | `1.96.0` |
 summary: | `release-manifest.json` SHA256 | `<sha256 of release-manifest.json>` |
@@ -517,7 +517,7 @@ file: release-manifest.json
   | {
   |   "release_tag": "v0.1.0",
   |   "release_mode": "publish",
-  |   "source_commit": "a6bade62fed3204e3c614369a1963c3e513a62e0",
+  |   "source_commit": "3a693e6ad496036ad4370cf388ed9c7f233c2f0f",
   |   "workspace_version": "0.1.0",
   |   "rust_toolchain": "1.96.0",
   |   "created_at": "<now>",
@@ -564,7 +564,7 @@ file: release-notes.md
   | - Simulated release.
 
 == publish-stable v0.1.0
-Verified publish release bundle for v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62e0 (<sha256 of release-manifest.json>).
+Verified publish release bundle for v0.1.0 at 3a693e6ad496036ad4370cf388ed9c7f233c2f0f (<sha256 of release-manifest.json>).
 gh release view v0.1.0 --repo markyjordan/gitserious
 cargo --version
 cargo metadata --locked --format-version 1
@@ -600,14 +600,14 @@ Published stable release v0.1.0.
 gh release view v0.1.0 --repo markyjordan/gitserious --json tagName,isDraft,isPrerelease,url
 
 == validate-homebrew-release
-Validated stable GitHub Release v0.1.0 at a6bade62fed3204e3c614369a1963c3e513a62e0.
+Validated stable GitHub Release v0.1.0 at 3a693e6ad496036ad4370cf388ed9c7f233c2f0f.
 
 == update-homebrew-tap
 gh pr list --repo markyjordan/homebrew-tap --state open --head automation/gitserious-v0.1.0 --json number --jq .[0].number // empty
 gh pr create --repo markyjordan/homebrew-tap --base main --head automation/gitserious-v0.1.0 --title gitserious v0.1.0 --body-file <tmp>
   | Updates `gitserious` to [v0.1.0](https://github.com/markyjordan/gitserious/releases/tag/v0.1.0).
   | 
-  | Source commit: `a6bade62fed3204e3c614369a1963c3e513a62e0`
+  | Source commit: `3a693e6ad496036ad4370cf388ed9c7f233c2f0f`
   | 
   | | Target | Asset | SHA256 |
   | | --- | --- | --- |
