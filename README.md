@@ -26,7 +26,7 @@ commit.
 ### Shell installer (macOS, Linux x64 and arm64)
 
 ```shell
-curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | sh
 ```
 
 ### Homebrew (Apple Silicon, Linux x64)

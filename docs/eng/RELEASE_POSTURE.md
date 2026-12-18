@@ -506,7 +506,7 @@ On macOS and on x64 or arm64 Linux, one command installs the latest stable
 release:
 
 ```sh
-curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/markyjordan/gitserious/releases/latest/download/install.sh | sh
 ```
 
 `releases/latest` resolves to the newest stable GitHub Release, so the script
@@ -517,7 +517,9 @@ Rosetta. On x64 Linux it picks the glibc build, or the static musl build when
 which runs on glibc too. It installs only after the archive matches its
 sibling `.sha256`. It installs into `~/.local/bin` and adds that directory to
 `PATH` once, in the startup file of the user's shell. Windows and other
-architectures stop with a pointer to the release page.
+architectures stop with a pointer to the release page. The script is POSIX
+`sh`, so it needs no bash; `cargo xtask check automation release-fixtures`
+runs its fixtures under `sh`, and under `dash` and `ksh` where installed.
 
 | Variable | Effect |
 | --- | --- |
@@ -530,7 +532,7 @@ the script from that tag and name the tag:
 
 ```sh
 curl -fsSL https://github.com/markyjordan/gitserious/releases/download/v0.1.0-rc1/install.sh |
-  GITSERIOUS_VERSION=v0.1.0-rc1 bash
+  GITSERIOUS_VERSION=v0.1.0-rc1 sh
 ```
 
 To check the script before running it, download it and verify its
@@ -539,7 +541,7 @@ provenance:
 ```sh
 curl -fsSLO https://github.com/markyjordan/gitserious/releases/latest/download/install.sh
 gh attestation verify install.sh --repo markyjordan/gitserious
-bash install.sh
+sh install.sh
 ```
 
 `scripts/release/install.sh` is a protected path. Changing it takes a
