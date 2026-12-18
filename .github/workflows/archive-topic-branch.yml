@@ -48,10 +48,16 @@ jobs:
             exit 1
           fi
 
+      - name: Set up Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/setup/setup-rust-toolchain.sh
+
       - name: Exercise archive and restore fixtures
         run: |
           set -euo pipefail
-          bash scripts/archive/test-build-topic-archive.sh
+          cargo test --locked -p xtask -- repo::ops::topic
 
       - name: Build topic branch archive
         id: archive
@@ -62,7 +68,7 @@ jobs:
           PR_NUMBER: ${{ inputs['pr-number'] }}
         run: |
           set -euo pipefail
-          bash scripts/archive/build-topic-archive.sh
+          cargo xtask ops archive-topic --pr-number "$PR_NUMBER"
 
       # actions/upload-artifact@v7.0.1
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

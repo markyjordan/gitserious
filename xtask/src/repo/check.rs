@@ -360,8 +360,6 @@ pub enum Automation {
     ScriptFixtures,
     /// Run the release script fixtures.
     ReleaseFixtures,
-    /// Run the download-status, topic-archive, and tree fixtures.
-    StatusFixtures,
 }
 
 pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
@@ -378,13 +376,6 @@ pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
             .iter()
             .try_for_each(|folder| bash(&format!("scripts/{folder}/tests/run.sh"))),
         Automation::ReleaseFixtures => bash("scripts/release/tests/run.sh"),
-        Automation::StatusFixtures => [
-            "scripts/status/tests/run.sh",
-            "scripts/archive/test-build-topic-archive.sh",
-            "scripts/ops/tests/test-tree.sh",
-        ]
-        .iter()
-        .try_for_each(|script| bash(script)),
     }
 }
 
@@ -731,7 +722,6 @@ mod tests {
             Automation::Actionlint,
             Automation::ScriptFixtures,
             Automation::ReleaseFixtures,
-            Automation::StatusFixtures,
         ] {
             assert_eq!(automation(&runner, check), Ok(()), "{check:?}");
         }
@@ -743,9 +733,6 @@ mod tests {
                 "bash scripts/setup/tests/run.sh",
                 "bash scripts/govern/tests/run.sh",
                 "bash scripts/release/tests/run.sh",
-                "bash scripts/status/tests/run.sh",
-                "bash scripts/archive/test-build-topic-archive.sh",
-                "bash scripts/ops/tests/test-tree.sh",
             ]
         );
     }
