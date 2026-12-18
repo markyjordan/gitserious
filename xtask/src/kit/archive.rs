@@ -33,6 +33,24 @@ pub fn sha256_file(path: &Path) -> io::Result<String> {
     Ok(hex(&hasher.finalize()))
 }
 
+/// `<digest>  <name>` lines for every file in `folder` but SHA256SUMS, in byte order of
+/// name, as `shasum -a 256` lists them: the folder's SHA256SUMS.
+pub fn checksum_index(folder: &Path) -> io::Result<String> {
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if entry.path().is_file() && name != "SHA256SUMS" {
+            names.push(name);
+        }
+    }
+    names.sort();
+    names
+        .iter()
+        .map(|name| Ok(format!("{}  {name}\n", sha256_file(&folder.join(name))?)))
+        .collect()
+}
+
 /// Every file below `stage`, as its `/`-separated path below `stage` and its path, sorted.
 fn staged_files(stage: &Path) -> io::Result<Vec<(String, PathBuf)>> {
     let mut found = Vec::new();
