@@ -122,6 +122,15 @@ fail() {
   exit 1
 }
 
+expect_output() {
+  [[ "$(cat "$output")" == "$1" ]] || fail "Expected output ${1}, got $(cat "$output")"
+}
+
+# A refusal's message, with whatever prefix the shell or the program adds.
+expect_said() {
+  grep -F -- "$1" "$output" >/dev/null || fail "Expected ${1} in $(cat "$output")"
+}
+
 expect_badge() {
   local expected
   expected="{\"schemaVersion\":1,\"label\":\"downloads\",\"message\":\"$1\""
@@ -139,6 +148,7 @@ expect_only_status_pushed() {
 
 set_crate_downloads 200
 expect_pass "first run creates the status branch"
+expect_output $'Creating the status branch.\nPublished downloads 210 to status.'
 expect_badge 210
 expect_only_status_pushed
 [[ "$(remote_git rev-list --count status)" == 1 ]] || fail "First run made more than one commit"
@@ -166,11 +176,12 @@ first_commit="$(remote_git rev-parse status)"
 expect_pass "unchanged count"
 [[ "$(remote_git rev-parse status)" == "$first_commit" ]] || fail "Unchanged count made a commit"
 [[ ! -s "$push_log" ]] || fail "Unchanged count pushed"
-grep -F 'unchanged' "$output" >/dev/null || fail "Unchanged run did not say so"
+expect_output "Downloads unchanged at 210; nothing to publish."
 
 set_crate_downloads 290
 expect_pass "changed count"
 expect_badge 300
+expect_output "Published downloads 300 to status."
 expect_only_status_pushed
 [[ "$(remote_git rev-list --count status)" == 2 ]] || fail "Changed count did not add one commit"
 [[ "$(remote_git rev-parse status^)" == "$first_commit" ]] || fail "Changed count rewrote history"
@@ -181,12 +192,16 @@ expect_fail "releases fetch fails" FAKE_GH_EXIT=1
 expect_fail "crates.io fetch fails" FAKE_CURL_EXIT=22
 printf '{"message":"Bad credentials"}\n' >"$fixture_dir/bad-releases.json"
 expect_fail "releases fetch returns an error body" FAKE_RELEASES="$fixture_dir/bad-releases.json"
+expect_said "releases JSON is not a list of pages"
 mkdir -p "$fixture_dir/bad-crates"
 printf '{"errors":[{"detail":"Not Found"}]}\n' >"$fixture_dir/bad-crates/gitserious.json"
 expect_fail "crates.io returns an error body" FAKE_CRATES="$fixture_dir/bad-crates"
+expect_said "crate JSON does not describe the gitserious crate"
 expect_fail "unreachable remote" GITHUB_SERVER_URL="file://$fixture_dir/nowhere"
 expect_fail "missing token" GH_TOKEN=
+expect_said "GH_TOKEN must hold a token that can push the status branch"
 [[ ! -s "$gh_log" ]] || fail "Publisher fetched releases without a token"
 expect_fail "missing repository" GITHUB_REPOSITORY=
+expect_said "GITHUB_REPOSITORY must name the OWNER/REPO to count"
 
 echo "Download publisher fixtures passed."

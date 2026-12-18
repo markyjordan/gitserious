@@ -126,7 +126,7 @@ jobs:
           set -euo pipefail
           bash scripts/setup/setup-rust-toolchain.sh
 
-      - name: Exercise status script fixtures
+      - name: Exercise status, archive, and tree fixtures
         run: |
           set -euo pipefail
           cargo xtask check automation status-fixtures
