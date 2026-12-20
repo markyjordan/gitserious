@@ -30,7 +30,7 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
         ..area
     };
     let surface = SelectionPanel::draw(frame, panel);
-    let [_, taxonomies, rule_row, list, _] =
+    let [_, taxonomies, _, rule_row, list, _] =
         Layout::vertical(panel_rows(list_height).map(Constraint::Length)).areas(surface.content());
     render_catalog_tabs(frame, taxonomies, session);
     rule(frame, rule_row);
@@ -66,10 +66,11 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
     }
 }
 
-const fn panel_rows(list_height: u16) -> [u16; 5] {
+const fn panel_rows(list_height: u16) -> [u16; 6] {
     [
         PADDING_ROWS,
         TABS_ROWS,
+        PADDING_ROWS,
         RULE_ROWS,
         list_height,
         PADDING_ROWS,

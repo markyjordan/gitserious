@@ -711,13 +711,14 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     for frame in ["┌", "┐", "└", "┘", "│"] {
         assert_eq!(find_symbol(&picker_buffer, 100, 24, frame), None, "{frame}");
     }
-    assert_eq!(row_text(&picker_buffer, 100, 3).trim(), "─".repeat(96));
+    assert_eq!(row_text(&picker_buffer, 100, 3).trim(), "");
+    assert_eq!(row_text(&picker_buffer, 100, 4).trim(), "─".repeat(96));
     assert_eq!(
         find_ascii(&picker_buffer, 100, 24, "conventional"),
         Some((2, 2)),
     );
     let selected = find_ascii(&picker_buffer, 100, 24, "feat").ok_or("missing selection")?;
-    assert_eq!(selected, (2, 4));
+    assert_eq!(selected, (2, 5));
     assert_eq!(picker_buffer[selected].bg, theme().cursor);
 
     let mut review = valid_feat_session();

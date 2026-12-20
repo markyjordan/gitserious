@@ -55,13 +55,13 @@ fn left_and_right_switch_the_taxonomy_list() -> Result<(), Box<dyn Error>> {
     press(&mut session, KeyCode::Right);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
     assert_eq!(row_text(&buffer, 100, 2).trim_end(), tabs);
-    assert!(picker_rows(&buffer, 100, 4..5)[0].starts_with("hypothesis "));
+    assert!(picker_rows(&buffer, 100, 5..6)[0].starts_with("hypothesis "));
     assert_eq!(session.definition().id().as_str(), "hypothesis");
 
     press(&mut session, KeyCode::Right);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
     assert_eq!(row_text(&buffer, 100, 2).trim_end(), tabs);
-    assert!(picker_rows(&buffer, 100, 4..5)[0].starts_with("provision "));
+    assert!(picker_rows(&buffer, 100, 5..6)[0].starts_with("provision "));
     assert_eq!(session.definition().id().as_str(), "provision");
 
     press(&mut session, KeyCode::Left);
@@ -106,13 +106,13 @@ fn the_selection_stays_visible_when_the_list_is_taller_than_the_panel() -> Resul
     let shown = |session: &mut AuthoringSession| -> Result<Vec<String>, Box<dyn Error>> {
         let buffer = rendered_buffer(session, 100, 18)?;
         let selected = session.definition().id().to_string();
-        let rows = picker_rows(&buffer, 100, 4..13);
+        let rows = picker_rows(&buffer, 100, 5..13);
         let row = rows
             .iter()
             .position(|row| row.split_whitespace().next() == Some(selected.as_str()))
             .ok_or("the selection scrolled out of view")?;
         assert_eq!(
-            buffer[(3, 4 + u16::try_from(row)?)].bg,
+            buffer[(3, 5 + u16::try_from(row)?)].bg,
             theme().cursor,
             "{selected} is highlighted"
         );
@@ -122,24 +122,24 @@ fn the_selection_stays_visible_when_the_list_is_taller_than_the_panel() -> Resul
             .collect())
     };
     let top = [
-        "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci",
+        "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build",
     ];
     assert_eq!(shown(&mut session)?, top);
     press(&mut session, KeyCode::Up);
     assert_eq!(
         shown(&mut session)?,
         [
-            "docs", "chore", "build", "ci", "style", "revert", "lint", "deps", "release"
+            "chore", "build", "ci", "style", "revert", "lint", "deps", "release"
         ]
     );
     press(&mut session, KeyCode::Down);
     assert_eq!(shown(&mut session)?, top);
     press(&mut session, KeyCode::Up);
-    assert_eq!(shown(&mut session)?[0], "docs");
+    assert_eq!(shown(&mut session)?[0], "chore");
     press(&mut session, KeyCode::Up);
     assert_eq!(
         shown(&mut session)?[0],
-        "docs",
+        "chore",
         "moving up inside the view does not scroll"
     );
     Ok(())
@@ -196,26 +196,26 @@ fn type_rows_show_descriptions_and_highlight_the_selection() -> Result<(), Box<d
         assert_eq!(buffer[(x, y)].bg, theme().band, "panel at ({x}, {y})");
     }
 
-    assert_eq!(find_ascii(&buffer, 100, 30, "feat"), Some((2, 4)));
+    assert_eq!(find_ascii(&buffer, 100, 30, "feat"), Some((2, 5)));
     assert_eq!(
         find_ascii(&buffer, 100, 30, "An addition or expansion of capability."),
-        Some((14, 4))
+        Some((14, 5))
     );
     assert_eq!(
-        (buffer[(2, 4)].fg, buffer[(2, 4)].bg),
+        (buffer[(2, 5)].fg, buffer[(2, 5)].bg),
         (theme().text, theme().band)
     );
     assert_eq!(
-        (buffer[(14, 4)].fg, buffer[(14, 4)].bg),
+        (buffer[(14, 5)].fg, buffer[(14, 5)].bg),
         (theme().dim, theme().band)
     );
 
     assert_eq!(
-        row_text(&buffer, 100, 5).trim_end(),
+        row_text(&buffer, 100, 6).trim_end(),
         "  fix         A causal correction of an observed failure or incorrect behavior."
     );
     for column in 0..100 {
-        let cell = &buffer[(column, 5)];
+        let cell = &buffer[(column, 6)];
         assert_eq!((cell.fg, cell.bg), (theme().ground, theme().cursor));
         assert!(cell.modifier.contains(Modifier::BOLD), "bold at {column}");
     }
@@ -231,7 +231,7 @@ fn every_shipped_description_shows_in_full_at_100_columns() -> Result<(), Box<dy
             taxonomy.id()
         );
         let buffer = rendered_buffer(&mut session, 100, 30)?;
-        let rows = picker_rows(&buffer, 100, 4..28);
+        let rows = picker_rows(&buffer, 100, 5..28);
         for (row, definition) in rows.iter().zip(taxonomy.commit_types()) {
             let (key, description) = row.split_once(' ').ok_or("missing description")?;
             assert_eq!(key, definition.id().as_str());
@@ -253,13 +253,13 @@ fn a_description_longer_than_its_room_ends_in_an_ellipsis() -> Result<(), Box<dy
     assert_eq!(session.definition().id().as_str(), "data");
     assert_eq!(description.chars().count(), 75);
     assert_eq!(
-        row_text(&buffer, 80, 5),
+        row_text(&buffer, 80, 6),
         format!("  data          {}…  ", &description[..61]),
         "62 columns of room after the 14-column key"
     );
     for column in 0..80 {
         assert_eq!(
-            buffer[(column, 5)].bg,
+            buffer[(column, 6)].bg,
             theme().cursor,
             "selected at {column}"
         );
@@ -277,10 +277,10 @@ fn the_cut_is_measured_in_display_width() -> Result<(), Box<dyn Error>> {
     )?;
     let mut session = AuthoringSession::new(&[wide], None);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
-    assert_eq!(find_ascii(&buffer, 100, 30, "幅"), Some((10, 4)));
-    assert_eq!(find_ascii(&buffer, 100, 30, "…"), Some((96, 4)));
+    assert_eq!(find_ascii(&buffer, 100, 30, "幅"), Some((10, 5)));
+    assert_eq!(find_ascii(&buffer, 100, 30, "…"), Some((96, 5)));
     assert_eq!(
-        row_text(&buffer, 100, 4).trim_end().chars().last(),
+        row_text(&buffer, 100, 5).trim_end().chars().last(),
         Some('…')
     );
     Ok(())
@@ -290,7 +290,7 @@ fn the_panel_spans_the_width_with_a_rule_under_the_tabs() -> Result<(), Box<dyn 
     for width in [66, 100] {
         let mut session = AuthoringSession::with_context(super::super::built_in_context()?);
         let buffer = rendered_buffer(&mut session, width, 30)?;
-        for y in 1..=4 {
+        for y in 1..=5 {
             for x in [0, width - 1] {
                 let bg = buffer[(x, y)].bg;
                 assert!(
@@ -300,24 +300,34 @@ fn the_panel_spans_the_width_with_a_rule_under_the_tabs() -> Result<(), Box<dyn 
             }
         }
         assert_eq!(
+            row_text(&buffer, width, 1).trim_end(),
+            "",
+            "top padding above the tabs at {width} columns"
+        );
+        assert_eq!(
             row_text(&buffer, width, 2).trim_end(),
             "  conventional  research  infra-ops",
             "only the tabs at {width} columns"
         );
+        assert_eq!(
+            row_text(&buffer, width, 3).trim_end(),
+            "",
+            "matching padding below the tabs at {width} columns"
+        );
         let content = width - 4;
         assert_eq!(
-            row_text(&buffer, width, 3),
+            row_text(&buffer, width, 4),
             format!("  {}  ", "─".repeat(usize::from(content))),
             "the rule at {width} columns"
         );
         for x in 2..2 + content {
             assert_eq!(
-                (buffer[(x, 3)].fg, buffer[(x, 3)].bg),
+                (buffer[(x, 4)].fg, buffer[(x, 4)].bg),
                 (theme().rule, theme().band),
-                "the rule at ({x}, 3)"
+                "the rule at ({x}, 4)"
             );
         }
-        assert!(picker_rows(&buffer, width, 4..5)[0].starts_with("feat "));
+        assert!(picker_rows(&buffer, width, 5..6)[0].starts_with("feat "));
     }
     Ok(())
 }
@@ -340,7 +350,7 @@ fn type_picker_renders_the_complete_effective_conventional_catalog() -> Result<(
     let buffer = rendered_buffer(&mut session, 120, 30)?;
     for (index, definition) in definitions.iter().enumerate() {
         assert_eq!(
-            row_text(&buffer, 120, 4 + u16::try_from(index)?).trim_end(),
+            row_text(&buffer, 120, 5 + u16::try_from(index)?).trim_end(),
             format!(
                 "  {:<12}{}",
                 definition.id().as_str(),
@@ -356,11 +366,11 @@ fn a_taller_terminal_scrolls_the_type_list_back_to_fill_it() -> Result<(), Box<d
     press(&mut session, KeyCode::Up);
     let short = rendered_buffer(&mut session, 100, 18)?;
     assert_eq!(
-        picker_rows(&short, 100, 4..5)[0].split_whitespace().next(),
-        Some("docs")
+        picker_rows(&short, 100, 5..6)[0].split_whitespace().next(),
+        Some("chore")
     );
     let tall = rendered_buffer(&mut session, 100, 30)?;
-    let rows = picker_rows(&tall, 100, 4..18);
+    let rows = picker_rows(&tall, 100, 5..19);
     assert_eq!(rows[0].split_whitespace().next(), Some("feat"));
     assert_eq!(rows[13].split_whitespace().next(), Some("release"));
     assert_eq!(session.type_offset, 0);
