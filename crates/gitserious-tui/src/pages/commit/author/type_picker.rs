@@ -10,7 +10,7 @@ use super::state::{AuthoringSession, CatalogTab};
 use crate::pages::commit::truncate;
 use crate::ui::theme::theme;
 
-const PICKER_KEY_GAP: u16 = 4;
+const PICKER_KEY_GAP: u16 = 1;
 const TAB_GAP: u16 = 2;
 const PADDING_ROWS: u16 = 1;
 const TABS_ROWS: u16 = 1;

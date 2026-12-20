@@ -199,20 +199,20 @@ fn type_rows_show_descriptions_and_highlight_the_selection() -> Result<(), Box<d
     assert_eq!(find_ascii(&buffer, 100, 30, "feat"), Some((2, 5)));
     assert_eq!(
         find_ascii(&buffer, 100, 30, "An addition or expansion of capability."),
-        Some((14, 5))
+        Some((11, 5))
     );
     assert_eq!(
         (buffer[(2, 5)].fg, buffer[(2, 5)].bg),
         (theme().text, theme().band)
     );
     assert_eq!(
-        (buffer[(14, 5)].fg, buffer[(14, 5)].bg),
+        (buffer[(11, 5)].fg, buffer[(11, 5)].bg),
         (theme().dim, theme().band)
     );
 
     assert_eq!(
         row_text(&buffer, 100, 6).trim_end(),
-        "  fix         A causal correction of an observed failure or incorrect behavior."
+        "  fix      A causal correction of an observed failure or incorrect behavior."
     );
     for column in 0..100 {
         let cell = &buffer[(column, 6)];
@@ -254,8 +254,8 @@ fn a_description_longer_than_its_room_ends_in_an_ellipsis() -> Result<(), Box<dy
     assert_eq!(description.chars().count(), 75);
     assert_eq!(
         row_text(&buffer, 80, 6),
-        format!("  data          {}…  ", &description[..61]),
-        "62 columns of room after the 14-column key"
+        format!("  data       {}…  ", &description[..64]),
+        "65 columns of room after the 11-column key"
     );
     for column in 0..80 {
         assert_eq!(
@@ -277,8 +277,8 @@ fn the_cut_is_measured_in_display_width() -> Result<(), Box<dyn Error>> {
     )?;
     let mut session = AuthoringSession::new(&[wide], None);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
-    assert_eq!(find_ascii(&buffer, 100, 30, "幅"), Some((10, 5)));
-    assert_eq!(find_ascii(&buffer, 100, 30, "…"), Some((96, 5)));
+    assert_eq!(find_ascii(&buffer, 100, 30, "幅"), Some((7, 5)));
+    assert_eq!(find_ascii(&buffer, 100, 30, "…"), Some((97, 5)));
     assert_eq!(
         row_text(&buffer, 100, 5).trim_end().chars().last(),
         Some('…')
@@ -352,7 +352,7 @@ fn type_picker_renders_the_complete_effective_conventional_catalog() -> Result<(
         assert_eq!(
             row_text(&buffer, 120, 5 + u16::try_from(index)?).trim_end(),
             format!(
-                "  {:<12}{}",
+                "  {:<9}{}",
                 definition.id().as_str(),
                 definition.description()
             )
