@@ -47,7 +47,8 @@ fn opening_commit_with_changes_staged_opens_the_type_picker()
     assert_eq!(opened.section, Section::Commit);
     assert!(opened.commit.editing());
     let text = rendered(&draw(&mut opened)?);
-    assert!(text.contains("enter choose"), "{text}");
+    assert!(text.contains("enter select"), "{text}");
+    assert!(!text.contains("enter choose"), "{text}");
     Ok(())
 }
 
@@ -381,10 +382,8 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     assert_eq!(terminal.backend().buffer()[(2, 3)].bg, theme().band);
     assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
     assert_eq!(rows[24].trim(), "─".repeat(94), "{text}");
-    assert!(
-        rows[25].starts_with("   2 staged ") && rows[25].ends_with(" enter choose   "),
-        "{text}"
-    );
+    assert_eq!(rows[25].trim(), "2 staged", "{text}");
+    assert!(!text.contains("enter choose"), "{text}");
     assert!(!text.contains("Commit / "), "no breadcrumb takeover");
     assert!(
         text.contains("feat"),
