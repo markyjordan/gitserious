@@ -393,7 +393,7 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     let footer = footer(&terminal);
     assert!(
         footer.starts_with(
-            "  SELECT   enter choose  ↑/↓ move  ←/→ taxonomy  ctrl+g stage  esc back  "
+            "  SELECT   ←/→ taxonomy  ↑/↓ move  ctrl+g stage  enter select  esc back  "
         ),
         "{footer}"
     );
@@ -408,7 +408,7 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
         assert!(cell.modifier.contains(Modifier::BOLD));
     }
     let footer_row = 28;
-    let x = footer.find("enter choose").ok_or("missing footer hint")?;
+    let x = footer.find("enter select").ok_or("missing footer hint")?;
     let x = u16::try_from(footer[..x].chars().count())?;
     assert!(buffer[(x, footer_row)].modifier.contains(Modifier::BOLD));
     assert_eq!(buffer[(x, footer_row)].fg, theme().text);
@@ -423,9 +423,9 @@ fn the_picker_footer_says_select_and_the_composer_footer_says_edit()
     let mut root = on_commit_page(&Ready);
     let control_t = Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::CONTROL));
     for (event, badge) in [
-        (key(KeyCode::Enter), "  SELECT   enter choose  "),
+        (key(KeyCode::Enter), "  SELECT   ←/→ taxonomy  "),
         (key(KeyCode::Enter), "  EDIT   ctrl+s review  ctrl+t type  "),
-        (control_t, "  SELECT   enter choose  "),
+        (control_t, "  SELECT   ←/→ taxonomy  "),
     ] {
         assert_eq!(root.handle_event(event, of(&Ready)), None);
         let footer = footer(&draw(&mut root)?);
@@ -677,7 +677,7 @@ fn ctrl_g_returns_to_the_picker_on_its_type_and_to_the_same_review()
     let terminal = draw(&mut root)?;
     assert!(shows_staging(&terminal), "{}", rendered(&terminal));
     root.handle_event(control_g(), of(&Ready));
-    assert!(footer(&draw(&mut root)?).starts_with("  SELECT   enter choose  "));
+    assert!(footer(&draw(&mut root)?).starts_with("  SELECT   ←/→ taxonomy  "));
     root.handle_event(key(KeyCode::Enter), of(&Ready));
     let text = rendered(&draw(&mut root)?);
     assert!(text.contains("fix(scope): description"), "{text}");
