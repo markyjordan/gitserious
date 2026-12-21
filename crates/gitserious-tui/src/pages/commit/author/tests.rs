@@ -729,10 +729,11 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     assert_rows_untouched(&review_buffer, 100, 24);
     assert!(row_text(&review_buffer, 100, 2).starts_with("  type feat "));
     assert!(row_text(&review_buffer, 100, 2).ends_with(" branch main  "));
-    assert_eq!(row_text(&review_buffer, 100, 3).trim(), "─".repeat(96));
+    assert_eq!(row_text(&review_buffer, 100, 3), "▁".repeat(100));
+    assert_eq!(row_text(&review_buffer, 100, 4).trim(), "");
     assert_eq!(
         find_ascii(&review_buffer, 100, 24, "feat: compose durable message"),
-        Some((2, 4)),
+        Some((2, 5)),
     );
     assert!(find_ascii(&review_buffer, 100, 24, "Final Git Commit Message").is_none());
     for frame in ["┌", "┐", "└", "┘", "│"] {

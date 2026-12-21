@@ -307,8 +307,9 @@ fn every_authoring_stage_starts_inside_the_full_body_panel()
             && rows[4].ends_with("branch main (no commits yet)   "),
         "{text}"
     );
-    assert_eq!(rows[5].trim(), "─".repeat(94), "{text}");
-    assert_eq!(row_of(&text, "feat: retry sooner"), Some(6), "{text}");
+    assert_eq!(rows[5], format!(" {} ", "▁".repeat(98)), "{text}");
+    assert!(rows[6].trim().is_empty(), "{text}");
+    assert_eq!(row_of(&text, "feat: retry sooner"), Some(7), "{text}");
     assert_eq!(rows[24].trim(), "─".repeat(94), "{text}");
     assert_eq!(
         row_of(&text, "to go"),
@@ -521,9 +522,10 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
             && rows[4].ends_with("branch main (no commits yet)   "),
         "{text}"
     );
-    assert_eq!(rows[5].trim(), "─".repeat(94), "{text}");
+    assert_eq!(rows[5], format!(" {} ", "▁".repeat(98)), "{text}");
+    assert!(rows[6].trim().is_empty(), "{text}");
     assert!(
-        rows[6].starts_with("   feat: open the commit page"),
+        rows[7].starts_with("   feat: open the commit page"),
         "{text}"
     );
     assert!(!text.contains("Gitserious-"), "{text}");
