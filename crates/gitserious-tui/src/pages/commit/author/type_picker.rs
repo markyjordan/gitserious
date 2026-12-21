@@ -11,7 +11,7 @@ use crate::pages::commit::truncate;
 use crate::ui::theme::theme;
 
 const PICKER_KEY_GAP: u16 = 2;
-const TAB_GAP: u16 = 3;
+const TAB_GAP: u16 = 2;
 const PADDING_ROWS: u16 = 1;
 const TABS_ROWS: u16 = 1;
 const RULE_ROWS: u16 = 1;
@@ -82,20 +82,20 @@ fn tab_rule(frame: &mut Frame<'_>, area: Rect, active_tab: Option<Rect>) {
     let active_style = Style::new().fg(theme().text);
     let Some(tab) = active_tab else {
         frame.render_widget(
-            Paragraph::new("─".repeat(usize::from(area.width))).style(base_style),
+            Paragraph::new("▁".repeat(usize::from(area.width))).style(base_style),
             area,
         );
         return;
     };
-    let bar_start = tab.x.saturating_sub(1).max(area.x);
-    let bar_end = tab.right().saturating_add(1).min(area.right());
+    let bar_start = tab.x.max(area.x);
+    let bar_end = tab.right().min(area.right());
     let left = usize::from(bar_start.saturating_sub(area.x));
     let mid = usize::from(bar_end.saturating_sub(bar_start));
     let right = usize::from(area.right().saturating_sub(bar_end));
     let line = Line::from(vec![
-        Span::styled("─".repeat(left), base_style),
-        Span::styled("━".repeat(mid), active_style),
-        Span::styled("─".repeat(right), base_style),
+        Span::styled("▁".repeat(left), base_style),
+        Span::styled("▁".repeat(mid), active_style),
+        Span::styled("▁".repeat(right), base_style),
     ]);
     frame.render_widget(Paragraph::new(line), area);
 }
