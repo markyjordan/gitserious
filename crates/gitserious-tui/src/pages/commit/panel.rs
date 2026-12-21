@@ -13,11 +13,11 @@ use crate::ui::theme::theme;
 
 const HEADER_GAP: usize = 2;
 
-/// The top header of a Commit panel: a dim label and value on the left, and the
-/// branch on the right when a repository snapshot is present.
+/// The top header of a Commit panel: a dim taxonomy breadcrumb and commit type
+/// on the left, and the branch on the right when a repository snapshot is present.
 pub(crate) struct PanelTop<'a> {
-    pub(crate) label: &'a str,
-    pub(crate) value: &'a str,
+    pub(crate) taxonomy: &'a str,
+    pub(crate) commit_type: &'a str,
     pub(crate) branch: Option<&'a str>,
 }
 
@@ -172,24 +172,24 @@ fn render_header(frame: &mut Frame<'_>, area: Rect, header: &PanelTop<'_>) {
     }
     let dim = Style::new().fg(theme().dim);
     let text = Style::new().fg(theme().text);
-    let label = format!("{} ", header.label);
+    let prefix = format!("{} ▸ ", header.taxonomy);
+    let prefix_width = Span::raw(&prefix).width();
     let width = usize::from(area.width);
     let mut spans = Vec::with_capacity(5);
     if let Some(branch) = header.branch {
         let right = BRANCH.len() + Span::raw(branch).width();
-        let room = width.saturating_sub(right + HEADER_GAP + Span::raw(&label).width());
-        let value = truncate(header.value, room);
-        let gap = width
-            .saturating_sub(Span::raw(&label).width() + Span::raw(value.as_str()).width() + right);
-        spans.push(Span::styled(label, dim));
+        let room = width.saturating_sub(right + HEADER_GAP + prefix_width);
+        let value = truncate(header.commit_type, room);
+        let gap = width.saturating_sub(prefix_width + Span::raw(value.as_str()).width() + right);
+        spans.push(Span::styled(prefix, dim));
         spans.push(Span::styled(value, text));
         spans.push(Span::raw(" ".repeat(gap)));
         spans.push(Span::styled(BRANCH, dim));
         spans.push(Span::styled(branch.to_owned(), text));
     } else {
-        let room = width.saturating_sub(Span::raw(&label).width());
-        let value = truncate(header.value, room);
-        spans.push(Span::styled(label, dim));
+        let room = width.saturating_sub(prefix_width);
+        let value = truncate(header.commit_type, room);
+        spans.push(Span::styled(prefix, dim));
         spans.push(Span::styled(value, text));
     }
     frame.render_widget(Paragraph::new(Line::from(spans)), area);

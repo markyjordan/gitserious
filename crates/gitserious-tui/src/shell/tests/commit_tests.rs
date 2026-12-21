@@ -303,7 +303,7 @@ fn every_authoring_stage_starts_inside_the_full_body_panel()
     let text = rendered(&terminal);
     let rows: Vec<_> = text.lines().collect();
     assert!(
-        rows[4].starts_with("   type feat ")
+        rows[4].starts_with("   conventional ▸ feat ")
             && rows[4].ends_with("branch main (no commits yet)   "),
         "{text}"
     );
@@ -518,7 +518,7 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
     let rows: Vec<_> = text.lines().collect();
     assert_ground_gap(&terminal);
     assert!(
-        rows[4].starts_with("   type feat ")
+        rows[4].starts_with("   conventional ▸ feat ")
             && rows[4].ends_with("branch main (no commits yet)   "),
         "{text}"
     );

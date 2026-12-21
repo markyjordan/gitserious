@@ -727,7 +727,7 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     assert!(text.contains("feat: compose durable message"));
     let review_buffer = rendered_buffer(&mut review, 100, 24)?;
     assert_rows_untouched(&review_buffer, 100, 24);
-    assert!(row_text(&review_buffer, 100, 2).starts_with("  type feat "));
+    assert!(row_text(&review_buffer, 100, 2).starts_with("  conventional ▸ feat "));
     assert!(row_text(&review_buffer, 100, 2).ends_with(" branch main  "));
     assert_eq!(row_text(&review_buffer, 100, 3), "▁".repeat(100));
     assert_eq!(row_text(&review_buffer, 100, 4).trim(), "");
@@ -1036,5 +1036,28 @@ fn ctrl_t_restores_the_taxonomy_when_the_picker_is_cancelled() -> Result<(), Str
         session.composer.text(MessageFieldId::Property(0)).lines(),
         ["why it exists"]
     );
+    Ok(())
+}
+
+#[test]
+fn compose_header_shows_selected_taxonomy_and_type_breadcrumb() -> Result<(), Box<dyn Error>> {
+    let mut session = AuthoringSession::with_context(super::built_in_context()?);
+    press(&mut session, KeyCode::Right);
+    press(&mut session, KeyCode::Enter);
+    let taxonomy = session
+        .taxonomy()
+        .ok_or("missing taxonomy")?
+        .id()
+        .to_string();
+    let commit_type = session.composer.definition().id().to_string();
+    let buffer = rendered_buffer(&mut session, 100, 24)?;
+    let header = row_text(&buffer, 100, 2);
+    let expected = format!("  {taxonomy} ▸ {commit_type} ");
+    assert!(header.starts_with(&expected), "{header}");
+    assert!(header.ends_with(" branch main  "), "{header}");
+    let triangle_x = u16::try_from(2 + taxonomy.len() + 1)?;
+    assert_eq!(buffer[(triangle_x, 2)].symbol(), "▸");
+    assert_eq!(buffer[(triangle_x, 2)].fg, theme().dim);
+    assert_eq!(buffer[(triangle_x + 2, 2)].fg, theme().text);
     Ok(())
 }
