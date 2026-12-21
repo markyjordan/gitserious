@@ -152,10 +152,10 @@ pub(crate) fn hints(session: &AuthoringSession) -> Vec<Hint> {
     }
     match session.visible_stage() {
         Stage::SelectType => vec![
-            Hint::new("enter", "choose"),
-            Hint::new("↑/↓", "move"),
             Hint::new("←/→", "taxonomy"),
+            Hint::new("↑/↓", "move"),
             STAGE,
+            Hint::new("enter", "select"),
             Hint::new("esc", "back"),
         ],
         Stage::Compose => vec![

@@ -88,10 +88,10 @@ fn the_picker_never_draws_the_typing_note_or_a_tab_hint() -> Result<(), Box<dyn 
         assert_eq!(
             hints(&session),
             [
-                ("enter", "choose"),
-                ("↑/↓", "move"),
                 ("←/→", "taxonomy"),
+                ("↑/↓", "move"),
                 ("ctrl+g", "stage"),
+                ("enter", "select"),
                 ("esc", "back"),
             ]
         );
