@@ -720,6 +720,7 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     let selected = find_ascii(&picker_buffer, 100, 24, "feat").ok_or("missing selection")?;
     assert_eq!(selected, (2, 5));
     assert_eq!(picker_buffer[selected].bg, theme().cursor);
+    assert!(row_text(&picker_buffer, 100, 21).trim().is_empty());
 
     let mut review = valid_feat_session();
     let text = rendered(&mut review, 100, 24)?;
