@@ -66,10 +66,10 @@ pub(crate) fn commit_panel(
         let header_row =
             Rect::new(inner_x, area.y.saturating_add(1), inner_width, 1).intersection(area);
         let header_rule =
-            Rect::new(inner_x, area.y.saturating_add(2), inner_width, 1).intersection(area);
+            Rect::new(area.x, area.y.saturating_add(2), area.width, 1).intersection(area);
         render_header(frame, header_row, &top);
-        rule(frame, header_rule);
-        let content_y = area.y.saturating_add(3).min(bottom_rule_y);
+        lower_rule(frame, header_rule);
+        let content_y = area.y.saturating_add(4).min(bottom_rule_y);
         Rect::new(
             area.x,
             content_y,
@@ -193,6 +193,13 @@ fn render_header(frame: &mut Frame<'_>, area: Rect, header: &PanelTop<'_>) {
         spans.push(Span::styled(value, text));
     }
     frame.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
+fn lower_rule(frame: &mut Frame<'_>, area: Rect) {
+    frame.render_widget(
+        Paragraph::new("▁".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
+        area,
+    );
 }
 
 fn single_line(text: &str) -> String {
