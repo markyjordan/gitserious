@@ -448,7 +448,11 @@ fn the_type_picker_fits_the_page_at_minimum_width_and_100x30()
         assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
         assert_eq!(
             rows[5],
-            format!(" {} ", "▁".repeat(usize::from(width.saturating_sub(2)))),
+            format!(
+                " ─{}{} ",
+                "━".repeat(14),
+                "─".repeat(usize::from(width.saturating_sub(17)))
+            ),
             "{text}"
         );
         assert!(rows[6].trim_end().is_empty(), "{text}");

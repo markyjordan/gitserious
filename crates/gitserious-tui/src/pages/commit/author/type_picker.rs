@@ -1,17 +1,17 @@
 use gitserious_core::CommitTypeDefinition;
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::Style;
-use ratatui::text::Line;
+use ratatui::style::{Modifier, Style};
+use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use super::components::selection_panel::{INSET, SelectionPanel, tab_style, visible_offset};
+use super::components::selection_panel::{INSET, SelectionPanel, visible_offset};
 use super::state::{AuthoringSession, CatalogTab};
 use crate::pages::commit::truncate;
 use crate::ui::theme::theme;
 
 const PICKER_KEY_GAP: u16 = 2;
-const TAB_GAP: u16 = 2;
+const TAB_GAP: u16 = 3;
 const PADDING_ROWS: u16 = 1;
 const TABS_ROWS: u16 = 1;
 const RULE_ROWS: u16 = 1;
@@ -32,8 +32,8 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
     let surface = SelectionPanel::draw(frame, panel);
     let [_, taxonomies, rule_row, _, list, _] =
         Layout::vertical(panel_rows(list_height).map(Constraint::Length)).areas(surface.content());
-    render_catalog_tabs(frame, taxonomies, session);
-    lower_rule(frame, surface.row(rule_row.y));
+    let active_tab = render_catalog_tabs(frame, taxonomies, session);
+    tab_rule(frame, surface.row(rule_row.y), active_tab);
     let rows = usize::from(list.height);
     // A taller list scrolls back up first, so it never shows blank rows below the last type.
     let offset = visible_offset(
@@ -77,11 +77,27 @@ const fn panel_rows(list_height: u16) -> [u16; 6] {
     ]
 }
 
-fn lower_rule(frame: &mut Frame<'_>, area: Rect) {
-    frame.render_widget(
-        Paragraph::new("▁".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
-        area,
-    );
+fn tab_rule(frame: &mut Frame<'_>, area: Rect, active_tab: Option<Rect>) {
+    let base_style = Style::new().fg(theme().rule);
+    let active_style = Style::new().fg(theme().text);
+    let Some(tab) = active_tab else {
+        frame.render_widget(
+            Paragraph::new("─".repeat(usize::from(area.width))).style(base_style),
+            area,
+        );
+        return;
+    };
+    let bar_start = tab.x.saturating_sub(1).max(area.x);
+    let bar_end = tab.right().saturating_add(1).min(area.right());
+    let left = usize::from(bar_start.saturating_sub(area.x));
+    let mid = usize::from(bar_end.saturating_sub(bar_start));
+    let right = usize::from(area.right().saturating_sub(bar_end));
+    let line = Line::from(vec![
+        Span::styled("─".repeat(left), base_style),
+        Span::styled("━".repeat(mid), active_style),
+        Span::styled("─".repeat(right), base_style),
+    ]);
+    frame.render_widget(Paragraph::new(line), area);
 }
 
 fn panel_height(list_height: u16) -> u16 {
@@ -90,9 +106,14 @@ fn panel_height(list_height: u16) -> u16 {
         .fold(0, u16::saturating_add)
 }
 
-/// Taxonomy ids from the left, the active one underlined.
-fn render_catalog_tabs(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringSession) {
+/// Taxonomy ids from the left, returning the active tab's rect for the integrated rule bar.
+fn render_catalog_tabs(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    session: &mut AuthoringSession,
+) -> Option<Rect> {
     let mut x = area.x;
+    let mut active_tab = None;
     let mut catalogs = session.available_type_catalogs();
     let total_width: u16 = catalogs
         .iter()
@@ -109,16 +130,21 @@ fn render_catalog_tabs(frame: &mut Frame<'_>, area: Rect, session: &mut Authorin
         if x >= area.right() {
             break;
         }
+        let active = session.type_catalog == kind;
         let label = session.catalog_label(kind);
         let width = label_width(&label).min(area.right().saturating_sub(x));
         let tab = Rect::new(x, area.y, width, 1);
-        frame.render_widget(
-            Paragraph::new(label).style(tab_style(session.type_catalog == kind)),
-            tab,
-        );
+        let style = if active {
+            active_tab = Some(tab);
+            Style::new().fg(theme().text).add_modifier(Modifier::BOLD)
+        } else {
+            Style::new().fg(theme().dim)
+        };
+        frame.render_widget(Paragraph::new(label).style(style), tab);
         session.catalog_tabs.push(CatalogTab { kind, area: tab });
         x = x.saturating_add(width).saturating_add(TAB_GAP);
     }
+    active_tab
 }
 
 fn picker_key_width(definitions: &[CommitTypeDefinition], content_width: u16) -> u16 {

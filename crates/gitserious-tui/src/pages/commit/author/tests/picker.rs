@@ -49,7 +49,7 @@ fn the_picker_ignores_text_until_enter_opens_the_subject() -> Result<(), Box<dyn
 fn left_and_right_switch_the_taxonomy_list() -> Result<(), Box<dyn Error>> {
     let mut session = AuthoringSession::with_context(super::super::built_in_context()?);
     let buffer = rendered_buffer(&mut session, 100, 30)?;
-    let tabs = "  conventional  research  infra-ops";
+    let tabs = "  conventional   research   infra-ops";
     assert_eq!(row_text(&buffer, 100, 2).trim_end(), tabs);
 
     press(&mut session, KeyCode::Right);
@@ -150,13 +150,20 @@ fn clicking_a_taxonomy_or_a_type_row_selects_it() -> Result<(), Box<dyn Error>> 
     let buffer = rendered_buffer(&mut session, 100, 30)?;
     let conventional = find_ascii(&buffer, 100, 30, "conventional").ok_or("missing tab")?;
     let research = find_ascii(&buffer, 100, 30, "research").ok_or("missing tab")?;
-    assert_eq!(buffer[conventional].fg, theme().text);
-    assert!(
-        buffer[conventional]
-            .modifier
-            .contains(Modifier::BOLD | Modifier::UNDERLINED)
+    for x in conventional.0..(conventional.0 + 12) {
+        let cell = &buffer[(x, conventional.1)];
+        assert_eq!((cell.fg, cell.bg), (theme().text, theme().band));
+        assert!(cell.modifier.contains(Modifier::BOLD));
+        assert!(!cell.modifier.contains(Modifier::UNDERLINED));
+    }
+    assert_eq!(
+        row_text(&buffer, 100, 3),
+        format!("─{}{}", "━".repeat(14), "─".repeat(85))
     );
-    assert_eq!(buffer[research].fg, theme().dim);
+    assert_eq!(
+        (buffer[research].fg, buffer[research].bg),
+        (theme().dim, theme().band)
+    );
     assert!(!buffer[research].modifier.contains(Modifier::UNDERLINED));
 
     assert!(
@@ -169,7 +176,20 @@ fn clicking_a_taxonomy_or_a_type_row_selects_it() -> Result<(), Box<dyn Error>> 
         "research"
     );
     let buffer = rendered_buffer(&mut session, 100, 30)?;
-    assert!(buffer[research].modifier.contains(Modifier::UNDERLINED));
+    for x in research.0..(research.0 + 8) {
+        let cell = &buffer[(x, research.1)];
+        assert_eq!((cell.fg, cell.bg), (theme().text, theme().band));
+        assert!(cell.modifier.contains(Modifier::BOLD));
+        assert!(!cell.modifier.contains(Modifier::UNDERLINED));
+    }
+    assert_eq!(
+        row_text(&buffer, 100, 3),
+        format!("{}{}{}", "─".repeat(16), "━".repeat(10), "─".repeat(74))
+    );
+    assert_eq!(
+        (buffer[conventional].fg, buffer[conventional].bg),
+        (theme().dim, theme().band)
+    );
     let eval = find_ascii(&buffer, 100, 30, "eval ").ok_or("missing eval row")?;
     assert!(session.handle_event(left_click(98, eval.1)).is_none());
     assert_eq!(session.stage, Stage::SelectType);
@@ -301,18 +321,27 @@ fn the_panel_spans_the_width_with_a_rule_under_the_tabs() -> Result<(), Box<dyn 
         }
         assert_eq!(
             row_text(&buffer, width, 2).trim_end(),
-            "  conventional  research  infra-ops",
+            "  conventional   research   infra-ops",
             "only the tabs at {width} columns"
         );
         assert_eq!(
             row_text(&buffer, width, 3),
-            "▁".repeat(usize::from(width)),
-            "the full-width lower-edge rule at {width} columns"
+            format!(
+                "─{}{}",
+                "━".repeat(14),
+                "─".repeat(usize::from(width.saturating_sub(15)))
+            ),
+            "the rule with integrated active bar at {width} columns"
         );
         for x in 0..width {
+            let expected_fg = if (1..15).contains(&x) {
+                theme().text
+            } else {
+                theme().rule
+            };
             assert_eq!(
                 (buffer[(x, 3)].fg, buffer[(x, 3)].bg),
-                (theme().rule, theme().band),
+                (expected_fg, theme().band),
                 "the rule at ({x}, 3)"
             );
         }
