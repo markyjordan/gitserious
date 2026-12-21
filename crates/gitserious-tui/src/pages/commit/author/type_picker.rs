@@ -30,10 +30,10 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
         ..area
     };
     let surface = SelectionPanel::draw(frame, panel);
-    let [_, taxonomies, _, rule_row, list, _] =
+    let [_, taxonomies, rule_row, list, _] =
         Layout::vertical(panel_rows(list_height).map(Constraint::Length)).areas(surface.content());
     render_catalog_tabs(frame, taxonomies, session);
-    rule(frame, rule_row);
+    rule(frame, surface.row(rule_row.y));
     let rows = usize::from(list.height);
     // A taller list scrolls back up first, so it never shows blank rows below the last type.
     let offset = visible_offset(
@@ -66,11 +66,10 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
     }
 }
 
-const fn panel_rows(list_height: u16) -> [u16; 6] {
+const fn panel_rows(list_height: u16) -> [u16; 5] {
     [
         PADDING_ROWS,
         TABS_ROWS,
-        PADDING_ROWS,
         RULE_ROWS,
         list_height,
         PADDING_ROWS,

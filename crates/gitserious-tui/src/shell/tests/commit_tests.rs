@@ -446,27 +446,22 @@ fn the_type_picker_fits_the_page_at_minimum_width_and_100x30()
         let rows: Vec<_> = text.lines().collect();
         assert!(rows[3].trim_end().is_empty(), "{text}");
         assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
-        assert!(rows[5].trim_end().is_empty(), "{text}");
         assert_eq!(
-            rows[6].trim(),
-            "─".repeat(usize::from(width.saturating_sub(6))),
+            rows[5],
+            format!(" {} ", "─".repeat(usize::from(width.saturating_sub(2)))),
             "{text}"
         );
         assert_eq!(terminal.backend().buffer()[(3, 3)].bg, theme().band);
         assert!(!text.contains("(scope): description"), "{text}");
-        let visible = if height == 24 {
-            &[
-                "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
-            ][..]
-        } else {
-            &[
-                "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
-                "revert",
-            ][..]
-        };
-        for (offset, kind) in visible.iter().enumerate() {
+        for (offset, kind) in [
+            "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
+            "revert",
+        ]
+        .into_iter()
+        .enumerate()
+        {
             assert!(
-                rows[7 + offset].trim_start().starts_with(kind),
+                rows[6 + offset].trim_start().starts_with(kind),
                 "{kind} at {width}x{height}\n{text}"
             );
         }
