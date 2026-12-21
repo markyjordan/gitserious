@@ -360,7 +360,7 @@ fn executable_commands_select_the_initial_page_without_authoring_or_git_writes()
     let before = support::git(repository.path(), &["status", "--porcelain=v1"])?.stdout;
     for (arguments, page, content) in [
         (Vec::<&str>::new(), "Home", "Go to Commit"),
-        (vec!["commit"], "Commit", "enter choose"),
+        (vec!["commit"], "Commit", "enter select"),
         (vec!["config"], "Config", "1 Project"),
         (vec!["help"], "Help", "gitserious - Structured commits"),
         (vec!["help", "commit"], "Help", "gitserious-commit - "),
@@ -397,7 +397,7 @@ fn executable_commit_entry_opens_the_type_picker_over_the_page_navigation_shows(
     command.arg("commit");
     let mut direct = Session::spawn(&command, Streams::Terminal)?;
     direct.wait_for(|screen| {
-        active_page(screen, "Commit") && screen.contents().contains("enter choose")
+        active_page(screen, "Commit") && screen.contents().contains("enter select")
     })?;
     record(&direct, "commit-direct-picker")?;
     direct.send(b"\x1b")?;
@@ -493,7 +493,7 @@ fn quitting_mid_draft_and_running_commit_again_offers_the_draft_back() -> Result
     let mut command = home.command(repository.path());
     command.arg("commit");
     let mut first = Session::spawn(&command, Streams::Terminal)?;
-    first.wait_for(|screen| screen.contents().contains("enter choose"))?;
+    first.wait_for(|screen| screen.contents().contains("enter select"))?;
     first.send(b"\r")?;
     first.wait_for(|screen| screen.contents().contains("ctrl+s review"))?;
     first.send(b": keep drafts across sessions")?;
@@ -520,7 +520,7 @@ fn quitting_mid_draft_and_running_commit_again_offers_the_draft_back() -> Result
     // A key sent right after esc would arrive as alt and that key.
     second.wait_for(|screen| screen.contents().contains("Discard this draft"))?;
     second.send(b"y")?;
-    second.wait_for(|screen| screen.contents().contains("enter choose"))?;
+    second.wait_for(|screen| screen.contents().contains("enter select"))?;
     second.send(b"\x1b")?;
     second.wait_for(|screen| screen.contents().contains("enter start commit"))?;
     quit(&mut second)?;
