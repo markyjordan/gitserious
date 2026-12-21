@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use super::author::components::selection_panel::{INSET, SelectionPanel, rule};
+use super::author::components::selection_panel::{INSET, SelectionPanel};
 use super::truncate;
 use crate::ui::chrome::frame::{Hint, hints_line};
 use crate::ui::format::paths::keep_end;
@@ -58,9 +58,9 @@ pub(crate) fn commit_panel(
     let inner_width = area.width.saturating_sub(INSET.saturating_mul(2));
     let bottom_rule_y = area.bottom().saturating_sub(3);
     let status_y = area.bottom().saturating_sub(2);
-    let bottom_rule = Rect::new(inner_x, bottom_rule_y, inner_width, 1).intersection(area);
+    let bottom_rule = Rect::new(area.x, bottom_rule_y, area.width, 1).intersection(area);
     let status = Rect::new(inner_x, status_y, inner_width, 1).intersection(area);
-    rule(frame, bottom_rule);
+    upper_rule(frame, bottom_rule);
 
     let content = if let Some(top) = header {
         let header_row =
@@ -90,7 +90,7 @@ pub(crate) fn commit_panel(
 impl CommitPanel {
     /// Redraws the bottom rule above the status row.
     pub(crate) fn draw_bottom_rule(&self, frame: &mut Frame<'_>) {
-        rule(frame, self.bottom_rule);
+        upper_rule(frame, self.bottom_rule);
     }
 
     /// Draws the left detail (truncated to fit) and right action (never cut) on
@@ -193,6 +193,13 @@ fn render_header(frame: &mut Frame<'_>, area: Rect, header: &PanelTop<'_>) {
         spans.push(Span::styled(value, text));
     }
     frame.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
+fn upper_rule(frame: &mut Frame<'_>, area: Rect) {
+    frame.render_widget(
+        Paragraph::new("▔".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
+        area,
+    );
 }
 
 fn lower_rule(frame: &mut Frame<'_>, area: Rect) {
