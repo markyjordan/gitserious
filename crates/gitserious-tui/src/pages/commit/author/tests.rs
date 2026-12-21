@@ -740,7 +740,7 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     for frame in ["┌", "┐", "└", "┘", "│"] {
         assert_eq!(find_symbol(&review_buffer, 100, 24, frame), None, "{frame}");
     }
-    assert_eq!(row_text(&review_buffer, 100, 20).trim(), "─".repeat(96));
+    assert_eq!(row_text(&review_buffer, 100, 20), "▔".repeat(100));
     let status = row_text(&review_buffer, 100, 21);
     assert!(status.starts_with("  1 staged "), "{status}");
     assert!(status.ends_with(" enter commit  "), "{status}");

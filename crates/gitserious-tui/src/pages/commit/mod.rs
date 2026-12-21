@@ -1261,7 +1261,7 @@ mod tests {
         for (x, y) in [(4, 8), (6, 8), (4, 11), (6, 11)] {
             assert_eq!(style(x, y), (dim, Modifier::empty()), "({x}, {y})");
         }
-        assert_eq!(row_text(&buffer, 27), "─".repeat(96), "bottom status rule");
+        assert_eq!(row_text(&buffer, 27), "▔".repeat(100), "bottom status rule");
         assert_eq!(
             row_text(&buffer, 28),
             "enter start commit",
