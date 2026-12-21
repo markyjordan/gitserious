@@ -13,8 +13,8 @@ use crate::ui::theme::theme;
 
 const HEADER_GAP: usize = 2;
 
-/// The top header of a Commit panel: a dim taxonomy breadcrumb and commit type
-/// on the left, and the branch on the right when a repository snapshot is present.
+/// The top header of a Commit panel: a dim taxonomy name and commit type on the
+/// left, and the branch on the right when a repository snapshot is present.
 pub(crate) struct PanelTop<'a> {
     pub(crate) taxonomy: &'a str,
     pub(crate) commit_type: &'a str,
@@ -172,7 +172,7 @@ fn render_header(frame: &mut Frame<'_>, area: Rect, header: &PanelTop<'_>) {
     }
     let dim = Style::new().fg(theme().dim);
     let text = Style::new().fg(theme().text);
-    let prefix = format!("{} ▸ ", header.taxonomy);
+    let prefix = format!("{} ", header.taxonomy);
     let prefix_width = Span::raw(&prefix).width();
     let width = usize::from(area.width);
     let mut spans = Vec::with_capacity(5);
