@@ -59,13 +59,14 @@ pub(crate) fn render(
             );
         }
         Stage::Compose => {
+            let taxonomy = session.catalog_label(session.type_catalog);
             let type_id = session.composer.definition().id().to_string();
             let panel = commit_panel(
                 frame,
                 area,
                 Some(PanelTop {
-                    label: "type",
-                    value: &type_id,
+                    taxonomy: &taxonomy,
+                    commit_type: &type_id,
                     branch,
                 }),
             );
@@ -79,13 +80,14 @@ pub(crate) fn render(
             panel.draw_bottom_rule(frame);
         }
         Stage::Review => {
+            let taxonomy = session.catalog_label(session.type_catalog);
             let type_id = session.composer.definition().id().to_string();
             let panel = commit_panel(
                 frame,
                 area,
                 Some(PanelTop {
-                    label: "type",
-                    value: &type_id,
+                    taxonomy: &taxonomy,
+                    commit_type: &type_id,
                     branch,
                 }),
             );
