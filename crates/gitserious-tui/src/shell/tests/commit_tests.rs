@@ -448,20 +448,25 @@ fn the_type_picker_fits_the_page_at_minimum_width_and_100x30()
         assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
         assert_eq!(
             rows[5],
-            format!(" {} ", "─".repeat(usize::from(width.saturating_sub(2)))),
+            format!(" {} ", "▁".repeat(usize::from(width.saturating_sub(2)))),
             "{text}"
         );
+        assert!(rows[6].trim_end().is_empty(), "{text}");
         assert_eq!(terminal.backend().buffer()[(3, 3)].bg, theme().band);
         assert!(!text.contains("(scope): description"), "{text}");
-        for (offset, kind) in [
-            "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
-            "revert",
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        let visible = if height == 24 {
+            &[
+                "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
+            ][..]
+        } else {
+            &[
+                "feat", "fix", "refactor", "perf", "test", "docs", "chore", "build", "ci", "style",
+                "revert",
+            ][..]
+        };
+        for (offset, kind) in visible.iter().enumerate() {
             assert!(
-                rows[6 + offset].trim_start().starts_with(kind),
+                rows[7 + offset].trim_start().starts_with(kind),
                 "{kind} at {width}x{height}\n{text}"
             );
         }
