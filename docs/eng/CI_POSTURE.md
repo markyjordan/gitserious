@@ -165,8 +165,9 @@ installed, and the `fixtures` recipe exercises portable policy helpers.
 `just check gate main` and `just check gate release` run the gates for those
 branches.
 
-`just build bin` and `just build run` build and run gitserious through
-`cargo xtask`, which refuses to start without the pinned toolchain.
+`just build bin`, `just build run`, and the top-level shortcut `just run`
+build and run gitserious through `cargo xtask`, which refuses to start without
+the pinned toolchain.
 
 ## Workflow and Check Matrix
 
