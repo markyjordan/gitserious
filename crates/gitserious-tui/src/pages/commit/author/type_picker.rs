@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 
-use super::components::selection_panel::{INSET, SelectionPanel, rule, tab_style, visible_offset};
+use super::components::selection_panel::{INSET, SelectionPanel, tab_style, visible_offset};
 use super::state::{AuthoringSession, CatalogTab};
 use crate::pages::commit::truncate;
 use crate::ui::theme::theme;
@@ -30,10 +30,10 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
         ..area
     };
     let surface = SelectionPanel::draw(frame, panel);
-    let [_, taxonomies, rule_row, list, _] =
+    let [_, taxonomies, rule_row, _, list, _] =
         Layout::vertical(panel_rows(list_height).map(Constraint::Length)).areas(surface.content());
     render_catalog_tabs(frame, taxonomies, session);
-    rule(frame, surface.row(rule_row.y));
+    lower_rule(frame, surface.row(rule_row.y));
     let rows = usize::from(list.height);
     // A taller list scrolls back up first, so it never shows blank rows below the last type.
     let offset = visible_offset(
@@ -66,14 +66,22 @@ pub(super) fn render(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringS
     }
 }
 
-const fn panel_rows(list_height: u16) -> [u16; 5] {
+const fn panel_rows(list_height: u16) -> [u16; 6] {
     [
         PADDING_ROWS,
         TABS_ROWS,
         RULE_ROWS,
+        PADDING_ROWS,
         list_height,
         PADDING_ROWS,
     ]
+}
+
+fn lower_rule(frame: &mut Frame<'_>, area: Rect) {
+    frame.render_widget(
+        Paragraph::new("▁".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
+        area,
+    );
 }
 
 fn panel_height(list_height: u16) -> u16 {
