@@ -5,13 +5,12 @@ use ratatui::style::Style;
 use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 
-use super::components::selection_panel::{INSET, SelectionPanel, tab_style, visible_offset};
+use super::components::selection_panel::{INSET, SelectionPanel, visible_offset};
 use super::state::{AuthoringSession, CatalogTab};
 use crate::pages::commit::truncate;
-use crate::ui::theme::theme;
+use crate::ui::theme::{SELECT_BADGE, theme};
 
 const PICKER_KEY_GAP: u16 = 2;
-const TAB_GAP: u16 = 2;
 const PADDING_ROWS: u16 = 1;
 const TABS_ROWS: u16 = 1;
 const RULE_ROWS: u16 = 1;
@@ -90,13 +89,13 @@ fn panel_height(list_height: u16) -> u16 {
         .fold(0, u16::saturating_add)
 }
 
-/// Taxonomy ids from the left, the active one underlined.
+/// Taxonomy ids from the left, the active one drawn as a chip.
 fn render_catalog_tabs(frame: &mut Frame<'_>, area: Rect, session: &mut AuthoringSession) {
     let mut x = area.x;
     let mut catalogs = session.available_type_catalogs();
     let total_width: u16 = catalogs
         .iter()
-        .map(|kind| label_width(&session.catalog_label(*kind)).saturating_add(TAB_GAP))
+        .map(|kind| label_width(&session.catalog_label(*kind)).saturating_add(2))
         .fold(0, u16::saturating_add);
     if total_width > area.width {
         let selected = catalogs
@@ -109,15 +108,17 @@ fn render_catalog_tabs(frame: &mut Frame<'_>, area: Rect, session: &mut Authorin
         if x >= area.right() {
             break;
         }
-        let label = session.catalog_label(kind);
+        let label = format!(" {} ", session.catalog_label(kind));
         let width = label_width(&label).min(area.right().saturating_sub(x));
         let tab = Rect::new(x, area.y, width, 1);
-        frame.render_widget(
-            Paragraph::new(label).style(tab_style(session.type_catalog == kind)),
-            tab,
-        );
+        let style = if session.type_catalog == kind {
+            SELECT_BADGE
+        } else {
+            Style::new().fg(theme().dim)
+        };
+        frame.render_widget(Paragraph::new(label).style(style), tab);
         session.catalog_tabs.push(CatalogTab { kind, area: tab });
-        x = x.saturating_add(width).saturating_add(TAB_GAP);
+        x = x.saturating_add(width);
     }
 }
 

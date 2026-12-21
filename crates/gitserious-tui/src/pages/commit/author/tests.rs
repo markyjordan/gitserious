@@ -715,7 +715,7 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     assert_eq!(row_text(&picker_buffer, 100, 4).trim(), "");
     assert_eq!(
         find_ascii(&picker_buffer, 100, 24, "conventional"),
-        Some((2, 2)),
+        Some((3, 2)),
     );
     let selected = find_ascii(&picker_buffer, 100, 24, "feat").ok_or("missing selection")?;
     assert_eq!(selected, (2, 5));
