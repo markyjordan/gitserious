@@ -50,8 +50,6 @@ pub(crate) fn render(
         Stage::SelectType => {
             let panel = commit_panel(frame, area, None);
             type_picker::render(frame, panel.content, session);
-            let (detail, kind) = staged_detail(staged);
-            panel.render_status(frame, &detail, kind, StatusAction::Hints(&[]));
         }
         Stage::Compose => {
             let taxonomy = session.catalog_label(session.type_catalog);
