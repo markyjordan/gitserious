@@ -41,8 +41,9 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
     let mut root = new_root(InitialPage::Config, of(&services), Vec::new());
     root.handle_event(key(KeyCode::Char('2')), of(&services));
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
-    // Content starts right of the frame's margin, the 13-column rail, its rule, and 2-column padding.
-    let content = 1 + 13 + 1 + 2;
+    // Body starts right of the frame's margin, the 13-column rail, its rule, and 1 outer padding
+    // column; each pane's 1-column gutter places visible content 2 columns from the rule.
+    let content = 1 + 13 + 1 + 1;
     for (width, height, stacked) in [
         (87, 40, true),
         (125, 51, true),
@@ -85,13 +86,13 @@ fn embedded_config_places_the_library_inspector_by_terminal_shape()
             // content.
             let rule = top + 4;
             assert!(
-                (content..width - 3).all(|x| dim(x, rule, "─")),
+                (content..width - 2).all(|x| dim(x, rule, "─")),
                 "{width}x{height}"
             );
             assert!(text(content, rule + 1, width).starts_with(" Taxonomy conventional "));
         } else {
             // The outline column takes half the content and the Inspector starts at the top.
-            let rule = content + (width - 3 - content) / 2;
+            let rule = content + (width - 2 - content) / 2;
             assert!((4..height - 4).all(|y| dim(rule, y, "│")));
             assert_eq!(
                 text(content, title, rule).trim(),

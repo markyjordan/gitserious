@@ -29,7 +29,7 @@ const fn outline_top(_height: u16) -> u16 {
 fn rule_row(terminal: &Terminal<TestBackend>) -> Option<u16> {
     let buffer = terminal.backend().buffer();
     (0..buffer.area.height).find(|&y| {
-        (CONTENT_X..buffer.area.width - BODY.0 - 2)
+        (CONTENT_X..buffer.area.width - BODY.0 - 1)
             .all(|x| buffer[(x, y)].symbol() == "─" && buffer[(x, y)].fg == theme().dim)
     })
 }
@@ -141,17 +141,18 @@ fn an_unloadable_project_shows_its_sections_beside_the_error()
     let buffer = terminal.backend().buffer();
     let (x0, y0) = BODY;
     let content_y = y0 + 1;
-    let content_w = 99 - CONTENT_X - 2;
+    let box_x = CONTENT_X + 1;
+    let content_w = 99 - box_x - 2;
     for y in y0..27 {
         assert_eq!(buffer[(x0 + RAIL_WIDTH, y)].symbol(), "│");
     }
-    assert!(row_text(&terminal, CONTENT_X, content_y, content_w).starts_with("┌ Project ─"));
+    assert!(row_text(&terminal, box_x, content_y, content_w).starts_with("┌ Project ─"));
     assert!(home.contains("┌ Commit ─"));
-    assert_eq!(buffer[(CONTENT_X, content_y)].symbol(), "┌");
+    assert_eq!(buffer[(box_x, content_y)].symbol(), "┌");
     assert_eq!(buffer[(96, content_y)].symbol(), "┐");
-    assert_ne!(buffer[(CONTENT_X + 1, content_y + 1)].symbol(), " ");
-    assert_eq!(buffer[(CONTENT_X + 1, content_y + 1)].fg, ACCENT);
-    let project_columns = pane_columns(Rect::new(CONTENT_X, content_y, content_w, 22));
+    assert_ne!(buffer[(box_x + 1, content_y + 1)].symbol(), " ");
+    assert_eq!(buffer[(box_x + 1, content_y + 1)].fg, ACCENT);
+    let project_columns = pane_columns(Rect::new(box_x, content_y, content_w, 22));
     assert!(
         row_text(
             &terminal,
@@ -260,7 +261,7 @@ fn outline_lists_every_taxonomy_and_the_inspector_describes_the_selection()
         assert!(beside_status(&outline("original"), "custom", "1 type"));
         let text = screen.join("\n");
         let rule = rule_row(&terminal).ok_or("missing the rule above the Inspector")?;
-        assert!(screen[usize::from(rule) + 1].contains("│   Taxonomy conventional "));
+        assert!(screen[usize::from(rule) + 1].contains("│  Taxonomy conventional "));
         assert!(text.contains("Taxonomy conventional"));
         assert!(
             screen[usize::from(height) - 2]
@@ -436,14 +437,14 @@ fn outline_expands_types_and_properties_and_the_inspector_follows()
     press(&mut state, KeyCode::Char('2'))?;
     press(&mut state, KeyCode::Enter)?;
     let screen = press(&mut state, KeyCode::Down)?;
-    assert!(screen.contains("│   ├─ ▸ feat"));
+    assert!(screen.contains("│  ├─ ▸ feat"));
     assert_eq!(
         screen
             .lines()
-            .find(|row| row.contains("│   ├─ ▸ feat "))
+            .find(|row| row.contains("│  ├─ ▸ feat "))
             .and_then(|row| row.split_once('│'))
             .map(|(_, content)| content.trim_end()),
-        Some("   ├─ ▸ feat")
+        Some("  ├─ ▸ feat")
     );
     assert!(
         screen
@@ -461,18 +462,18 @@ fn outline_expands_types_and_properties_and_the_inspector_follows()
     assert_eq!(
         screen
             .lines()
-            .find(|row| row.contains("│   ├─ ▾ feat "))
+            .find(|row| row.contains("│  ├─ ▾ feat "))
             .and_then(|row| row.split_once('│'))
             .map(|(_, content)| content.trim_end()),
-        Some("   ├─ ▾ feat")
+        Some("  ├─ ▾ feat")
     );
     for _ in 0..3 {
         press(&mut state, KeyCode::Down)?;
     }
     let screen = press(&mut state, KeyCode::Enter)?;
-    assert!(screen.contains("│   │  └─ constraints  conditional"));
-    assert!(screen.contains("│   │  ├─ intent       required"));
-    assert!(screen.contains("│   └─ ▸ revert"));
+    assert!(screen.contains("│  │  └─ constraints  conditional"));
+    assert!(screen.contains("│  │  ├─ intent       required"));
+    assert!(screen.contains("│  └─ ▸ revert"));
     assert!(screen.contains("Property constraints"));
     assert!(screen.contains("in conventional › feat"));
     assert!(screen.contains("Policy       conditional"));
@@ -531,7 +532,7 @@ fn outline_counts_hidden_rows_in_its_last_row_and_takes_clicks_at_the_minimum_si
     let last = usize::from(rule_row(&terminal).ok_or("missing the rule")? - 1);
     let visible = last - usize::from(top);
     assert!(
-        screen[last].ends_with(&format!("↓ {} more    ", 15 - visible)),
+        screen[last].ends_with(&format!("↓ {} more   ", 15 - visible)),
         "{}",
         screen[last]
     );
@@ -542,8 +543,8 @@ fn outline_counts_hidden_rows_in_its_last_row_and_takes_clicks_at_the_minimum_si
     terminal.draw(|frame| state.render(frame))?;
     let screen = rows(&terminal);
     assert!(!screen[last].contains("more"), "{}", screen[last]);
-    assert!(screen[last - 1].contains("│   + new taxonomy"));
-    assert!(screen[last - 2].contains("│   ▸ infra-ops"));
+    assert!(screen[last - 1].contains("│  + new taxonomy"));
+    assert!(screen[last - 2].contains("│  ▸ infra-ops"));
     state.handle_event(key(KeyCode::Up), &workspace);
     terminal.draw(|frame| state.render(frame))?;
     assert!(rows(&terminal).join("\n").contains("Taxonomy infra-ops"));
@@ -577,7 +578,7 @@ fn the_library_opens_under_a_header_naming_its_file_from_home()
         state.handle_event(key(KeyCode::Char('2')), &workspace);
         let mut terminal = Terminal::new(TestBackend::new(terminal_width, terminal_height))?;
         terminal.draw(|frame| state.render(frame))?;
-        let width = terminal_width - BODY.0 - CONTENT_X - 2;
+        let width = terminal_width - BODY.0 - CONTENT_X - 1;
         let y = BODY.1 + 1;
         assert_eq!(row_text(&terminal, BODY.0, y, RAIL_WIDTH), "  1 Project  ");
         let title = row_text(&terminal, CONTENT_X, y, width);
@@ -601,7 +602,7 @@ fn the_library_opens_under_a_header_naming_its_file_from_home()
         let library = &buffer[(CONTENT_X + 1, y)];
         assert_eq!(library.fg, theme().text);
         assert!(library.modifier.contains(Modifier::BOLD));
-        assert_eq!(buffer[(terminal_width - 4, y)].symbol(), " ");
+        assert_eq!(buffer[(terminal_width - 3, y)].symbol(), " ");
         assert_eq!(buffer[(CONTENT_X + 1, y + 1)].fg, theme().dim);
 
         assert!(!rows(&terminal).join("\n").contains("saves as you go"));
@@ -662,7 +663,7 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
     // Below the header are 34 rows; the outline and the rule take 60% of them, 20.
     let rule = OUTLINE_TOP + 19;
     assert_eq!(rule_row(&terminal), Some(rule));
-    assert!(screen[usize::from(rule) + 1].contains("│   Type fix "));
+    assert!(screen[usize::from(rule) + 1].contains("│  Type fix "));
     // Twenty-one rows: eighteen show, and the last row counts the remaining rows below.
     let last = usize::from(rule) - 1;
     assert!(
@@ -670,9 +671,9 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
         "{}",
         screen[last - 1]
     );
-    assert!(screen[last].ends_with(" ↓ 3 more    "), "{}", screen[last]);
+    assert!(screen[last].ends_with(" ↓ 3 more   "), "{}", screen[last]);
     let buffer = terminal.backend().buffer();
-    assert_eq!(buffer[(86, rule - 1)].fg, theme().dim);
+    assert_eq!(buffer[(87, rule - 1)].fg, theme().dim);
 
     press(&mut state, &workspace, &[KeyCode::Enter]);
     terminal.draw(|frame| state.render(frame))?;
@@ -680,7 +681,7 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
     // Eighteen rows fit, so the rule sits right below them.
     assert_eq!(rule_row(&terminal), Some(OUTLINE_TOP + 18));
     assert!(screen[usize::from(OUTLINE_TOP) + 16].contains("▸ release-notes "));
-    assert!(screen[usize::from(OUTLINE_TOP) + 17].contains("│   + new taxonomy "));
+    assert!(screen[usize::from(OUTLINE_TOP) + 17].contains("│  + new taxonomy "));
     // The Inspector below the rule may count rows of its own.
     assert!(
         !screen[..usize::from(OUTLINE_TOP + 18)]
@@ -693,7 +694,7 @@ fn under_100_columns_a_rule_parts_the_outline_from_the_inspector_below_it()
 #[test]
 fn wide_short_terminals_place_the_inspector_beside_an_outline_capped_at_64()
 -> Result<(), Box<dyn std::error::Error>> {
-    for (width, outline) in [(100, 40), (140, 60), (160, 64)] {
+    for (width, outline) in [(100, 41), (140, 61), (160, 64)] {
         let workspace = crowded_workspace()?;
         let mut state = State::new(&workspace);
         state.handle_event(key(KeyCode::Char('2')), &workspace);
@@ -715,7 +716,7 @@ fn wide_short_terminals_place_the_inspector_beside_an_outline_capped_at_64()
         assert!(
             row_text(&terminal, CONTENT_X, OUTLINE_TOP, outline).starts_with(" ▸ conventional")
         );
-        let inspector = row_text(&terminal, rule + 1, BODY.1 + 1, width - BODY.0 - rule - 3);
+        let inspector = row_text(&terminal, rule + 1, BODY.1 + 1, width - BODY.0 - rule - 2);
         assert!(
             inspector.starts_with(" Taxonomy conventional "),
             "{inspector}"
@@ -794,7 +795,7 @@ fn a_long_library_path_keeps_its_end_inside_the_content() -> Result<(), Box<dyn 
     state.handle_event(key(KeyCode::Char('2')), &workspace);
     let mut terminal = Terminal::new(TestBackend::new(MINIMUM_WIDTH, MINIMUM_HEIGHT))?;
     terminal.draw(|frame| state.render(frame))?;
-    let width = MINIMUM_WIDTH - BODY.0 - CONTENT_X - 2;
+    let width = MINIMUM_WIDTH - BODY.0 - CONTENT_X - 1;
     let room = usize::from(width - 2);
     let file = row_text(&terminal, CONTENT_X, BODY.1 + 2, width);
     assert_eq!(file, format!(" …{} ", &path[path.len() - (room - 1)..]));
@@ -856,7 +857,7 @@ fn rail_pads_widest_label_by_two_columns_without_a_box() -> Result<(), Box<dyn s
             "  2 Library  "
         );
         assert!(
-            row_text(&terminal, CONTENT_X, project, width - x0 - CONTENT_X - 2)
+            row_text(&terminal, CONTENT_X, project, width - x0 - CONTENT_X - 1)
                 .starts_with(" Commit message taxonomy library "),
             "{width}x{height}"
         );
@@ -1924,8 +1925,8 @@ fn add_rows_new_and_fork_create_blank_drafts_and_open_their_name()
     let mut terminal = Terminal::new(TestBackend::new(87, 40))?;
     terminal.draw(|frame| state.render(frame))?;
     let screen = rows(&terminal).join("\n");
-    assert!(screen.contains("│   │  └─ + add property"), "{screen}");
-    assert!(screen.contains("│   └─ + add type"), "{screen}");
+    assert!(screen.contains("│  │  └─ + add property"), "{screen}");
+    assert!(screen.contains("│  └─ + add type"), "{screen}");
     let footer = row_text(&terminal, 0, 38, 87);
     assert!(footer.contains("enter add"), "{footer}");
     assert!(!footer.contains("enter open"), "{footer}");
@@ -2114,4 +2115,35 @@ fn every_built_in_entry_fits_its_field_limits() {
             }
         }
     }
+}
+
+#[test]
+fn content_sits_two_columns_from_the_sidebar_rule_and_body_right_edge()
+-> Result<(), Box<dyn std::error::Error>> {
+    let workspace = Workspace::new();
+    let mut state = State::new(&workspace);
+    state.handle_event(key(KeyCode::Char('2')), &workspace);
+    for (width, height) in [(MINIMUM_WIDTH, MINIMUM_HEIGHT), (87, 40)] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height))?;
+        terminal.draw(|frame| state.render(frame))?;
+        let buffer = terminal.backend().buffer();
+        let rule_x = BODY.0 + RAIL_WIDTH;
+        let body_right = width - BODY.0;
+        let header_y = BODY.1 + 1;
+        let inspector_y = rule_row(&terminal).ok_or("missing the rule")? + 1;
+
+        for (y, first_char) in [(header_y, "C"), (OUTLINE_TOP, "▸"), (inspector_y, "T")] {
+            assert_eq!(buffer[(rule_x, y)].symbol(), "│");
+            assert_eq!(buffer[(rule_x + 1, y)].symbol(), " ");
+            assert_eq!(buffer[(rule_x + 2, y)].symbol(), " ");
+            assert_eq!(buffer[(rule_x + 3, y)].symbol(), first_char);
+        }
+
+        for (y, last_char) in [(OUTLINE_TOP, "1"), (inspector_y, "y")] {
+            assert_eq!(buffer[(body_right - 3, y)].symbol(), last_char);
+            assert_eq!(buffer[(body_right - 2, y)].symbol(), " ");
+            assert_eq!(buffer[(body_right - 1, y)].symbol(), " ");
+        }
+    }
+    Ok(())
 }

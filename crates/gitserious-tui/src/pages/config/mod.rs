@@ -13,7 +13,7 @@ use ratatui::Frame;
 use ratatui::crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
-use ratatui::layout::{Constraint, Layout, Rect, Size};
+use ratatui::layout::{Constraint, Layout, Margin, Rect, Size};
 #[cfg(test)]
 use ratatui::style::Color;
 use ratatui::style::{Modifier, Style};
@@ -338,9 +338,10 @@ const RAIL_WIDTH: u16 = 13;
 /// Where the shell frame puts the body's first column and row.
 #[cfg(test)]
 const BODY: (u16, u16) = (1, 3);
-/// Where the padded content starts on screen, right of the rail, its rule, and two padding columns.
+/// Where the padded body starts on screen, right of the rail, its rule, and one outer padding
+/// column; each pane adds one column of internal gutter so content sits two columns from the rule.
 #[cfg(test)]
-const CONTENT_X: u16 = BODY.0 + RAIL_WIDTH + 1 + 2;
+const CONTENT_X: u16 = BODY.0 + RAIL_WIDTH + 1 + 1;
 
 struct State {
     /// The working Library; it holds the configuration it was loaded from.
@@ -961,7 +962,7 @@ impl State {
             rule,
         );
         let body = Block::new()
-            .padding(Padding::new(2, 2, 1, 1))
+            .padding(Padding::new(1, 1, 1, 1))
             .inner(content);
         if self.confirmation().is_some() || matches!(self.screen, Screen::Home) {
             if self.editor().is_some() {
@@ -1077,7 +1078,7 @@ impl State {
                 project_overview::render_empty(frame, area, session, self.home.as_deref());
             return;
         }
-        let columns = pane_columns(area);
+        let columns = pane_columns(area.inner(Margin::new(1, 0)));
         let focused = self.home_focus == HomeFocus::Content;
         let style = focus_frame_style(focused);
         frame.render_widget(
