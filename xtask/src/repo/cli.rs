@@ -25,7 +25,7 @@ struct Xtask {
 enum Stage {
     /// Check that this machine can work on the repository.
     #[command(subcommand)]
-    Setup(Setup),
+    Setup(setup::Task),
     /// Make files from the repository, and change nothing outside their folder.
     #[command(subcommand)]
     Build(Build),
@@ -38,12 +38,6 @@ enum Stage {
     /// Operate the repository: its download count, topic archives, and tree.
     #[command(subcommand)]
     Ops(ops::Task),
-}
-
-#[derive(Debug, Subcommand)]
-enum Setup {
-    /// Check for the pinned Rust toolchain with clippy and rustfmt, and the other tools.
-    Doctor,
 }
 
 #[derive(Debug, Subcommand)]
@@ -163,19 +157,7 @@ pub fn run() -> ExitCode {
         return fail(&format!("cannot enter {}: {error}", root.display()));
     }
     match stage {
-        Stage::Setup(Setup::Doctor) => {
-            let mut code = ExitCode::SUCCESS;
-            for line in setup::doctor(&System, &root, cargo.as_deref()) {
-                match line {
-                    Ok(found) => println!("ok: {found}"),
-                    Err(problem) => {
-                        eprintln!("error: {problem}");
-                        code = ExitCode::FAILURE;
-                    }
-                }
-            }
-            code
-        }
+        Stage::Setup(task) => setup::run(&System, &root, cargo.as_deref(), task),
         Stage::Build(Build::Bin) => exit(build::bin(&System, &root, cargo.as_deref())),
         Stage::Build(Build::Run { args }) => {
             let args: Vec<&OsStr> = args.iter().map(OsString::as_os_str).collect();
