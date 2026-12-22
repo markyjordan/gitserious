@@ -2147,3 +2147,60 @@ fn content_sits_two_columns_from_the_sidebar_rule_and_body_right_edge()
     }
     Ok(())
 }
+
+#[test]
+fn selected_taxonomy_bar_stretches_from_sidebar_rule_to_body_right_edge()
+-> Result<(), Box<dyn std::error::Error>> {
+    let workspace = Workspace::new();
+    let mut state = State::new(&workspace);
+    state.handle_event(key(KeyCode::Char('2')), &workspace);
+
+    for (width, height) in [(MINIMUM_WIDTH, MINIMUM_HEIGHT), (87, 40)] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height))?;
+        terminal.draw(|frame| state.render(frame))?;
+        let buffer = terminal.backend().buffer();
+        let rule_x = BODY.0 + RAIL_WIDTH;
+        let body_right = width - BODY.0;
+
+        assert_eq!(buffer[(rule_x, OUTLINE_TOP)].symbol(), "│");
+        assert_eq!(buffer[(rule_x, OUTLINE_TOP)].bg, theme().band);
+        for x in (rule_x + 1)..body_right {
+            assert_eq!(
+                buffer[(x, OUTLINE_TOP)].bg,
+                theme().cursor,
+                "{width}x{height} cell {x}"
+            );
+        }
+        assert_eq!(buffer[(body_right, OUTLINE_TOP)].bg, theme().ground);
+        assert_eq!(buffer[(rule_x + 3, OUTLINE_TOP)].symbol(), "▸");
+        assert_eq!(buffer[(body_right - 3, OUTLINE_TOP)].symbol(), "1");
+    }
+
+    // Side-by-side mode extends into the left padding without crossing the middle divider.
+    let mut wide = Terminal::new(TestBackend::new(100, 30))?;
+    wide.draw(|frame| state.render(frame))?;
+    let buffer = wide.backend().buffer();
+    let rule_x = BODY.0 + RAIL_WIDTH;
+    let mid_rule = CONTENT_X + 41;
+    assert_eq!(buffer[(rule_x, OUTLINE_TOP)].bg, theme().band);
+    for x in (rule_x + 1)..mid_rule {
+        assert_eq!(
+            buffer[(x, OUTLINE_TOP)].bg,
+            theme().cursor,
+            "side-by-side cell {x}"
+        );
+    }
+    assert_eq!(buffer[(mid_rule, OUTLINE_TOP)].symbol(), "│");
+    assert_eq!(buffer[(mid_rule, OUTLINE_TOP)].bg, theme().band);
+    assert_eq!(buffer[(mid_rule + 1, OUTLINE_TOP)].bg, theme().band);
+
+    // Unfocused outline draws no cursor bar across the padding.
+    state.handle_event(key(KeyCode::Left), &workspace);
+    let mut unfocused = Terminal::new(TestBackend::new(87, 40))?;
+    unfocused.draw(|frame| state.render(frame))?;
+    let buffer = unfocused.backend().buffer();
+    for x in (rule_x + 1)..(87 - BODY.0) {
+        assert_eq!(buffer[(x, OUTLINE_TOP)].bg, theme().band);
+    }
+    Ok(())
+}
