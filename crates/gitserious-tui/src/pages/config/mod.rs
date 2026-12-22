@@ -322,6 +322,9 @@ enum Screen {
 
 /// Columns of padding on each side of the widest sidebar label.
 const SIDEBAR_PADDING: usize = 2;
+/// Outer horizontal padding around the Config content body; each pane adds one column of internal
+/// gutter, placing visible content two columns from the sidebar rule and body right edge.
+const CONTENT_OUTER_PADDING: u16 = 1;
 
 /// The width of a sidebar padded by `SIDEBAR_PADDING` columns on each side of its widest label.
 fn sidebar_width<'a>(labels: impl IntoIterator<Item = &'a str>) -> u16 {
@@ -962,7 +965,12 @@ impl State {
             rule,
         );
         let body = Block::new()
-            .padding(Padding::new(1, 1, 1, 1))
+            .padding(Padding::new(
+                CONTENT_OUTER_PADDING,
+                CONTENT_OUTER_PADDING,
+                1,
+                1,
+            ))
             .inner(content);
         if self.confirmation().is_some() || matches!(self.screen, Screen::Home) {
             if self.editor().is_some() {
@@ -1182,17 +1190,27 @@ impl State {
         let focused = matches!(self.screen, Screen::Home) && self.home_focus == HomeFocus::Content;
         if self.editor() == Some(Editor::Project) {
             let draft = self.project_outline.as_ref();
-            let header =
-                self.project_taxonomies
-                    .render(frame, area, library_header::HEIGHT, draft, focused);
+            let header = self.project_taxonomies.render(
+                frame,
+                area,
+                library_header::HEIGHT,
+                CONTENT_OUTER_PADDING,
+                draft,
+                focused,
+            );
             if let Some(session) = &self.project {
                 project_overview::render_header(frame, header, session, self.home.as_deref());
             }
         } else {
             let library = self.global.as_ref();
-            let header =
-                self.taxonomies
-                    .render(frame, area, library_header::HEIGHT, library, focused);
+            let header = self.taxonomies.render(
+                frame,
+                area,
+                library_header::HEIGHT,
+                CONTENT_OUTER_PADDING,
+                library,
+                focused,
+            );
             library_header::render(frame, header, &self.library_path, self.home.as_deref());
             if self.taxonomies.editing() {
                 frame.buffer_mut().set_style(header, MUTED);

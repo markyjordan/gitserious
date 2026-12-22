@@ -17,7 +17,7 @@ fn fixture() -> (TaxonomiesView, LibraryDraft) {
 fn draw(view: &mut TaxonomiesView, library: &LibraryDraft, height: u16) -> Result<Buffer> {
     let mut terminal = Terminal::new(TestBackend::new(70, height))?;
     terminal.draw(|frame| {
-        view.render(frame, frame.area(), 0, Some(library), true);
+        view.render(frame, frame.area(), 0, 0, Some(library), true);
     })?;
     Ok(terminal.backend().buffer().clone())
 }
@@ -78,7 +78,7 @@ fn outline_counts_rows_below_in_its_last_row_without_a_box() -> Result {
                 }
             }
             terminal.draw(|frame| {
-                view.render(frame, frame.area(), 0, loaded.then_some(&library), true);
+                view.render(frame, frame.area(), 0, 0, loaded.then_some(&library), true);
             })?;
             let buffer = terminal.backend().buffer();
             let screen = text_in(buffer, buffer.area);
@@ -306,7 +306,7 @@ fn focused_fields_and_their_errors_remain_visible_in_short_inspectors() -> Resul
         for height in [14, 15, 36, 14] {
             let mut terminal = Terminal::new(TestBackend::new(51, height))?;
             terminal.draw(|frame| {
-                view.render(frame, frame.area(), 0, Some(&library), true);
+                view.render(frame, frame.area(), 0, 0, Some(&library), true);
             })?;
             let buffer = terminal.backend().buffer();
             let below = rule_row(buffer).ok_or("missing the rule")? + 1;
@@ -331,7 +331,7 @@ fn type_rows_omit_property_previews_and_expand_to_real_properties() -> Result {
             view.select(feat);
             let mut terminal = Terminal::new(TestBackend::new(width, height))?;
             terminal.draw(|frame| {
-                view.render(frame, frame.area(), 0, Some(&library), true);
+                view.render(frame, frame.area(), 0, 0, Some(&library), true);
             })?;
             let outline = text_in(terminal.backend().buffer(), view.outline_area);
             let row = outline
@@ -345,7 +345,7 @@ fn type_rows_omit_property_previews_and_expand_to_real_properties() -> Result {
             );
             press(&mut view, &library, KeyCode::Enter);
             terminal.draw(|frame| {
-                view.render(frame, frame.area(), 0, Some(&library), true);
+                view.render(frame, frame.area(), 0, 0, Some(&library), true);
             })?;
             let outline = text_in(terminal.backend().buffer(), view.outline_area);
             assert!(outline.contains("intent"), "{outline}");
@@ -383,7 +383,7 @@ fn taxonomy_layout_adapts_across_wide_narrow_and_minimum_viewports() -> Result {
     ] {
         let mut terminal = Terminal::new(TestBackend::new(width, height))?;
         terminal.draw(|frame| {
-            view.render(frame, frame.area(), 0, Some(&library), true);
+            view.render(frame, frame.area(), 0, 0, Some(&library), true);
         })?;
         let buffer = terminal.backend().buffer();
         if side_by_side {

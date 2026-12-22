@@ -175,6 +175,7 @@ fn cursor_style(focused: bool) -> Style {
 pub(super) fn render(
     frame: &mut Frame<'_>,
     area: Rect,
+    selection_span: (u16, u16),
     rows: &[Row<'_>],
     expanded: &BTreeSet<NodeId>,
     chips: &Chips<'_>,
@@ -209,10 +210,11 @@ pub(super) fn render(
             if index != selected {
                 return line;
             }
+            let (bar_x, bar_width) = selection_span;
             let row_area = Rect::new(
-                inner.x,
+                bar_x,
                 inner.y + u16::try_from(index - *offset).unwrap_or(0),
-                inner.width,
+                bar_width,
                 1,
             );
             frame.buffer_mut().set_style(row_area, cursor);

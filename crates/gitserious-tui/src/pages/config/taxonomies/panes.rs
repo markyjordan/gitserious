@@ -73,6 +73,19 @@ impl Panes {
             self.rule,
         );
     }
+
+    /// The horizontal span `(x, width)` of the selected outline row's highlight bar, extending
+    /// `bleed` columns into outer padding without crossing a side-by-side divider.
+    pub(super) fn selection_span(&self, bleed: u16, bounds: Rect) -> (u16, u16) {
+        let left = self.outline.x.saturating_sub(bleed).max(bounds.x);
+        let right = if self.rule_side == Borders::LEFT {
+            self.outline.right()
+        } else {
+            self.outline.right().saturating_add(bleed)
+        }
+        .min(bounds.right());
+        (left, right.saturating_sub(left))
+    }
 }
 
 /// The rows a pane of `height` shows of `total`: all of them, or one fewer when they overflow,

@@ -726,6 +726,7 @@ impl TaxonomiesView {
         frame: &mut Frame<'_>,
         area: Rect,
         lead: u16,
+        selection_bleed: u16,
         library: Option<&LibraryDraft>,
         focused: bool,
     ) -> Rect {
@@ -746,9 +747,11 @@ impl TaxonomiesView {
         // EDIT and the copy picker hold focus away from the outline.
         let outline_focused = focused && self.navigating();
         let chips = Chips::new(library, self.read_only);
+        let selection_span = panes.selection_span(selection_bleed, frame.area());
         self.outline_area = outline::render(
             frame,
             panes.outline,
+            selection_span,
             &rows,
             &self.expanded,
             &chips,
