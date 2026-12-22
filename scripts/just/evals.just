@@ -1,4 +1,4 @@
-set working-directory := '..'
+set working-directory := '../..'
 set windows-shell := ["sh", "-cu"]
 
 # Installs the evals environment with uv.

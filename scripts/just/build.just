@@ -1,4 +1,4 @@
-set working-directory := '..'
+set working-directory := '../..'
 set windows-shell := ["sh", "-cu"]
 set positional-arguments
 # Builds every workspace member with the pinned toolchain.

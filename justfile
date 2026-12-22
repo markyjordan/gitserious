@@ -6,12 +6,12 @@
 set windows-shell := ["sh", "-cu"]
 set positional-arguments
 
-mod setup 'just/setup.just'
-mod check 'just/check.just'
-mod build 'just/build.just'
-mod release 'just/release.just'
-mod ops 'just/ops.just'
-mod evals 'just/evals.just'
+mod setup 'scripts/just/setup.just'
+mod check 'scripts/just/check.just'
+mod build 'scripts/just/build.just'
+mod release 'scripts/just/release.just'
+mod ops 'scripts/just/ops.just'
+mod evals 'scripts/just/evals.just'
 
 default:
     @{{just_executable()}} --list --list-submodules
