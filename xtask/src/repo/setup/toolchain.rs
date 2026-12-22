@@ -19,3 +19,26 @@ pub(super) fn check(
         )
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::kit::cmd::Fake;
+
+    use super::*;
+
+    #[test]
+    fn missing_rustup_reports_install_guidance() -> std::io::Result<()> {
+        let root = tempfile::tempdir()?;
+        std::fs::write(
+            root.path().join("rust-toolchain.toml"),
+            "[toolchain]\nchannel = \"9.8.7\"\n",
+        )?;
+        let runner = Fake::new(Vec::new());
+
+        assert_eq!(
+            check(&runner, root.path(), None),
+            Err("install rustup and add it to PATH".to_owned())
+        );
+        Ok(())
+    }
+}
