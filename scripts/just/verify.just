@@ -1,6 +1,7 @@
-set working-directory := '..'
+set working-directory := '../..'
 set windows-shell := ["sh", "-cu"]
 set positional-arguments
+
 # Runs everything a merge into TARGET (dev, main, or release) requires of Rust.
 gate target='dev':
     cargo xtask check gate "$1"

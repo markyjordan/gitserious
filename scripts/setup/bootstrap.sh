@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Module recipes under just/ need set working-directory, new in just 1.33.0.
+# Module recipes under scripts/just/ need set working-directory, new in just 1.33.0.
 require_just() {
   local reported version
   reported="$(just --version 2>/dev/null)" || {
