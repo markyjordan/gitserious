@@ -8,9 +8,11 @@ set positional-arguments
 
 mod setup 'scripts/just/setup.just'
 mod check 'scripts/just/check.just'
+mod verify 'scripts/just/verify.just'
 mod build 'scripts/just/build.just'
 mod release 'scripts/just/release.just'
 mod ops 'scripts/just/ops.just'
+mod tools 'scripts/just/tools.just'
 mod evals 'scripts/just/evals.just'
 
 default:
