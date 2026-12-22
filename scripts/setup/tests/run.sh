@@ -2,15 +2,12 @@
 set -euo pipefail
 
 test_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/shared/test-lib.sh
+source "$test_dir/../../shared/test-lib.sh"
 
-fixtures=(
-  test-rust-setup-workflows.sh
-  test-setup-rust-toolchain.sh
+run_bash_fixtures "$test_dir" \
+  test-rust-setup-workflows.sh \
+  test-setup-rust-toolchain.sh \
   test-rust-toolchain.sh
-)
-
-for fixture in "${fixtures[@]}"; do
-  bash "$test_dir/$fixture"
-done
 
 echo "Setup script fixtures passed."
