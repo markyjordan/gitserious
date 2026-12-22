@@ -58,7 +58,7 @@ is_protected_change_path() {
   case "$1" in
     .github/workflows/* | .github/actions/* | .github/dependabot.yml | .github/zizmor.yml | \
       .github/maintainers/* | scripts/* | Cargo.toml | */Cargo.toml | Cargo.lock | \
-      rust-toolchain.toml | clippy.toml | rustfmt.toml | justfile | Justfile | just/* | \
+      rust-toolchain.toml | clippy.toml | rustfmt.toml | justfile | Justfile | just/* | *.just | \
       .cargo/* | */.cargo/* | Dockerfile | Dockerfile.* | */Dockerfile | */Dockerfile.* | \
       Makefile | */Makefile | Taskfile.yml | Taskfile.yaml | */Taskfile.yml | */Taskfile.yaml | \
       *.rs)
