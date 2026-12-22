@@ -3,8 +3,9 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
-mkdir -p "$fixture/repo/scripts/setup" "$fixture/custom cargo/bin"
+mkdir -p "$fixture/repo/scripts/setup" "$fixture/repo/scripts/shared" "$fixture/custom cargo/bin"
 cp "$root/scripts/setup/"*.sh "$fixture/repo/scripts/setup/"
+cp "$root/scripts/shared/rust-toolchain.sh" "$fixture/repo/scripts/shared/"
 export CARGO_HOME="$fixture/custom cargo" FIXTURE="$fixture"
 unset CARGO
 cat >"$CARGO_HOME/bin/rustup" <<'SH'
