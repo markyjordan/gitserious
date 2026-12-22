@@ -1,67 +1,145 @@
-//! `cargo xtask check`: checks that change nothing in the repository. Each runs from the
+//! `cargo xtask verify`: checks that change nothing in the repository. Each runs from the
 //! workspace root and stops at its first failure.
+
+pub mod cli;
+pub mod gate;
 
 use std::ffi::OsStr;
 use std::path::Path;
+use std::process::ExitCode;
+
+use clap::ValueEnum;
+use clap_complete::Shell;
 
 use crate::kit::cargo::Cargo;
-use crate::kit::cmd::{self, Cmd};
+use crate::kit::cmd::{self, Cmd, System};
 use crate::kit::completions::{self, Parsed};
 use crate::kit::generated;
 use crate::kit::man::{self, Lint};
 use crate::kit::rust::{self, compiled_sources, crate_layers, dead_code, unused_pub};
 use crate::kit::tools;
-use clap_complete::Shell;
 
-use super::build;
-use super::policy::{self, Component, Gate, Os};
+pub use cli::{Automation, Security, Task};
+pub use gate::{Checkout, gate, run};
 
-/// What every Rust check runs with.
-pub struct Checkout<'a> {
-    pub runner: &'a dyn Cmd,
-    /// The pinned toolchain's Cargo.
-    pub cargo: Cargo<'a>,
-    /// The workspace root.
-    pub root: &'a Path,
-    pub os: Os,
-    pub ci: bool,
-    /// The target triple the tests build for, when not the host.
-    pub target: Option<&'a OsStr>,
-}
+use crate::repo::build;
+use crate::repo::policy::{self, Component, Os};
 
-/// Runs each of the gate's components in order.
-pub fn gate(checkout: &Checkout<'_>, gate: Gate) -> Result<(), String> {
-    gate.components()
-        .iter()
-        .try_for_each(|component| run(checkout, *component))
-}
-
-pub fn run(checkout: &Checkout<'_>, component: Component) -> Result<(), String> {
-    let cargo = &checkout.cargo;
-    match component {
-        Component::Rust => rust(checkout),
-        Component::Drift => drift(checkout.runner, checkout.root, checkout.os, checkout.ci),
-        Component::Fmt => cargo.fmt_check(),
-        Component::Lint => cargo.clippy(),
-        Component::Test => cargo.test(checkout.target),
-        Component::Package => cargo.package(),
+/// Runs the verify task the command line names, from the workspace root.
+pub fn dispatch(root: &Path, cargo: Option<&OsStr>, task: Task) -> ExitCode {
+    let component = |component| move |checkout: &Checkout<'_>| run(checkout, component);
+    match task {
+        Task::Gate { gate: target } => with_rust(root, cargo, |checkout| gate(checkout, target)),
+        Task::Rust => with_rust(root, cargo, component(Component::Rust)),
+        Task::Fmt => with_rust(root, cargo, component(Component::Fmt)),
+        Task::Lint => with_rust(root, cargo, component(Component::Lint)),
+        Task::Test => with_rust(root, cargo, component(Component::Test)),
+        Task::Package => with_rust(root, cargo, component(Component::Package)),
+        Task::Completions => outcome(
+            completions(&System, std::env::var_os("CI").is_some())
+                .map(|summary| println!("{summary}")),
+        ),
+        Task::Drift => outcome(drift(
+            &System,
+            root,
+            Os::current(),
+            std::env::var_os("CI").is_some(),
+        )),
+        Task::Brand => outcome(brand(root).map(|summary| println!("{summary}"))),
+        Task::Deps => with_rust(root, cargo, |checkout| {
+            println!("{}", deps(checkout.runner, checkout.cargo.program())?);
+            Ok(())
+        }),
+        Task::CompiledSources => with_rust(root, cargo, |checkout| {
+            println!(
+                "{}",
+                compiled_sources(checkout.runner, checkout.cargo.program())?
+            );
+            Ok(())
+        }),
+        Task::DeadCode => with_rust(root, cargo, |checkout| {
+            println!("{}", dead_code(checkout.runner, checkout.cargo.program())?);
+            Ok(())
+        }),
+        Task::UnusedPub => with_rust(root, cargo, |checkout| {
+            let unused = unused_pub(checkout.runner, checkout.cargo.program())?;
+            if !unused.is_empty() {
+                println!("{unused}");
+            }
+            Ok(())
+        }),
+        Task::Security { check, offline } => {
+            let online = if offline {
+                Online::Offline
+            } else if ["GH_TOKEN", "GITHUB_TOKEN"]
+                .iter()
+                .any(|name| std::env::var_os(name).is_some_and(|token| !token.is_empty()))
+            {
+                Online::WithToken
+            } else {
+                Online::NoToken
+            };
+            let checks = check.map_or(vec![Security::Audit, Security::Zizmor], |one| vec![one]);
+            with_rust(root, cargo, |checkout| {
+                checks
+                    .iter()
+                    .try_for_each(|one| security(&checkout.cargo, checkout.runner, *one, online))
+            })
+        }
+        Task::Automation { check } => {
+            let checks =
+                check.map_or_else(|| Automation::value_variants().to_vec(), |one| vec![one]);
+            outcome(checks.iter().try_for_each(|one| automation(&System, *one)))
+        }
+        Task::Man => match man(&System, std::env::var_os("CI").is_some()) {
+            Ok(summary) => {
+                println!("{summary}");
+                ExitCode::SUCCESS
+            }
+            Err(findings) => {
+                eprint!("{findings}");
+                if !findings.ends_with('\n') {
+                    eprintln!();
+                }
+                ExitCode::FAILURE
+            }
+        },
     }
 }
 
-/// Checks that crates depend only as the architecture allows, that the workspace builds for
-/// every target and feature, and that some build compiles every source; on Linux also that
-/// nothing is dead.
-fn rust(checkout: &Checkout<'_>) -> Result<(), String> {
-    let cargo = checkout.cargo.program();
-    println!("{}", deps(checkout.runner, cargo)?);
-    checkout.cargo.check()?;
-    println!("{}", compiled_sources(checkout.runner, cargo)?);
-    if checkout.os.checks_dead_code_and_man() {
-        println!("{}", dead_code(checkout.runner, cargo)?);
-    } else {
-        println!("Skipping the dead-code check; it runs on the Linux leg.");
+/// Runs `task` with the pinned toolchain's Cargo.
+fn with_rust(
+    root: &Path,
+    cargo_override: Option<&OsStr>,
+    task: impl FnOnce(&Checkout<'_>) -> Result<(), String>,
+) -> ExitCode {
+    let toolchain = match policy::toolchain(&System, root, cargo_override) {
+        Ok(toolchain) => toolchain,
+        Err(problem) => {
+            eprintln!("error: {problem}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let target = std::env::var_os("TARGET").filter(|target| !target.is_empty());
+    let checkout = Checkout {
+        runner: &System,
+        cargo: Cargo::new(&System, &toolchain.cargo),
+        root,
+        os: Os::current(),
+        ci: std::env::var_os("CI").is_some(),
+        target: target.as_deref(),
+    };
+    outcome(task(&checkout))
+}
+
+fn outcome(result: Result<(), String>) -> ExitCode {
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(problem) => {
+            eprintln!("error: {problem}");
+            ExitCode::FAILURE
+        }
     }
-    Ok(())
 }
 
 /// Checks every file the repository generates: the committed brand assets match the
@@ -276,15 +354,6 @@ pub fn completions(runner: &dyn Cmd, ci: bool) -> Result<String, String> {
     }
 }
 
-/// The supply-chain checks.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
-pub enum Security {
-    /// `RustSec` advisories for the locked dependencies, with `cargo-audit`.
-    Audit,
-    /// The GitHub Actions workflows, with zizmor.
-    Zizmor,
-}
-
 /// How zizmor reaches GitHub.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Online {
@@ -347,19 +416,6 @@ pub fn security(
             tools::run(runner, &policy::ZIZMOR, &args)
         }
     }
-}
-
-/// The checks of the repository's automation: workflows, shell scripts, and their fixtures.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
-pub enum Automation {
-    /// Lint the GitHub Actions workflows.
-    Actionlint,
-    /// Lint every shell script under scripts/.
-    Shellcheck,
-    /// Run the setup and governance script fixtures.
-    ScriptFixtures,
-    /// Run the release script fixtures.
-    ReleaseFixtures,
 }
 
 pub fn automation(runner: &dyn Cmd, check: Automation) -> Result<(), String> {
@@ -426,6 +482,7 @@ pub fn man(runner: &dyn Cmd, ci: bool) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use crate::kit::cmd::{Fake, Output};
+    use crate::repo::policy::Gate;
 
     use super::*;
 

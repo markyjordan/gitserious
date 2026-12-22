@@ -4,12 +4,11 @@ use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand};
 
-use super::check::{Automation, Checkout, Online, Security};
-use super::policy::{self, Component, Gate, Os};
-use super::{build, check, ops, release, setup};
-use crate::kit::cargo::{Cargo, workspace_root};
+use super::policy;
+use super::{build, ops, release, setup, verify};
+use crate::kit::cargo::workspace_root;
 use crate::kit::cmd::{Exit, System};
 use crate::kit::generated;
 
@@ -30,8 +29,8 @@ enum Stage {
     #[command(subcommand)]
     Build(Build),
     /// Check the repository, and change nothing in it.
-    #[command(subcommand)]
-    Check(Check),
+    #[command(subcommand, visible_alias = "check")]
+    Verify(verify::Task),
     /// Prepare, check, and make a release, one workflow step at a time.
     #[command(subcommand)]
     Release(release::Task),
@@ -63,54 +62,6 @@ enum Build {
         /// The folder that gets `man1/`, as a MANPATH entry does.
         #[arg(long, value_name = "DIR", default_value_os_t = target("man"))]
         out: PathBuf,
-    },
-}
-
-#[derive(Clone, Copy, Debug, Subcommand)]
-enum Check {
-    /// Run every Rust check a merge into BRANCH requires.
-    Gate {
-        #[arg(value_enum, default_value_t = Gate::Dev, value_name = "BRANCH")]
-        gate: Gate,
-    },
-    /// Check that every target builds, every source compiles, and crates depend as allowed.
-    Rust,
-    /// Check the formatting.
-    Fmt,
-    /// Run Clippy with warnings denied.
-    Lint,
-    /// Run the tests and doctests, for $TARGET when set.
-    Test,
-    /// Build for release and list each package's files.
-    Package,
-    /// Build the man pages into a temporary folder and lint each with mandoc, else groff.
-    Man,
-    /// Check that the brand assets match the TUI Home wordmark.
-    Brand,
-    /// Write the completions into a temporary folder and parse each with its shell.
-    Completions,
-    /// Check every generated file: brand assets, completions, and on Linux the man pages.
-    Drift,
-    /// Check that each workspace crate depends only on what the architecture allows.
-    Deps,
-    /// Check that some build compiles every tracked Rust file.
-    CompiledSources,
-    /// Check that no crate source suppresses dead code or holds an unused public item.
-    DeadCode,
-    /// List each public item of the scanned library crates that no workspace target uses.
-    UnusedPub,
-    /// Audit the dependencies and workflows: both, or the one named.
-    Security {
-        #[arg(value_enum)]
-        check: Option<Security>,
-        /// Skip zizmor's online audits, which need `GH_TOKEN` or `GITHUB_TOKEN`.
-        #[arg(long)]
-        offline: bool,
-    },
-    /// Lint the workflows and scripts and run their fixtures: all, or the one named.
-    Automation {
-        #[arg(value_enum)]
-        check: Option<Automation>,
     },
 }
 
@@ -197,123 +148,9 @@ pub fn run() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
-        Stage::Check(task) => check(&root, cargo.as_deref(), task),
+        Stage::Verify(task) => verify::dispatch(&root, cargo.as_deref(), task),
         Stage::Release(_) | Stage::Ops(_) => unreachable!("release and ops tasks return above"),
     }
-}
-
-/// Runs the check the command line names, from the workspace root.
-fn check(root: &std::path::Path, cargo: Option<&OsStr>, task: Check) -> ExitCode {
-    let component = |component| move |checkout: &Checkout<'_>| check::run(checkout, component);
-    match task {
-        Check::Gate { gate } => rust(root, cargo, |checkout| check::gate(checkout, gate)),
-        Check::Rust => rust(root, cargo, component(Component::Rust)),
-        Check::Fmt => rust(root, cargo, component(Component::Fmt)),
-        Check::Lint => rust(root, cargo, component(Component::Lint)),
-        Check::Test => rust(root, cargo, component(Component::Test)),
-        Check::Package => rust(root, cargo, component(Component::Package)),
-        Check::Completions => outcome(
-            check::completions(&System, std::env::var_os("CI").is_some())
-                .map(|summary| println!("{summary}")),
-        ),
-        Check::Drift => outcome(check::drift(
-            &System,
-            root,
-            Os::current(),
-            std::env::var_os("CI").is_some(),
-        )),
-        Check::Brand => outcome(check::brand(root).map(|summary| println!("{summary}"))),
-        Check::Deps => rust(root, cargo, |checkout| {
-            println!(
-                "{}",
-                check::deps(checkout.runner, checkout.cargo.program())?
-            );
-            Ok(())
-        }),
-        Check::CompiledSources => rust(root, cargo, |checkout| {
-            println!(
-                "{}",
-                check::compiled_sources(checkout.runner, checkout.cargo.program())?
-            );
-            Ok(())
-        }),
-        Check::DeadCode => rust(root, cargo, |checkout| {
-            println!(
-                "{}",
-                check::dead_code(checkout.runner, checkout.cargo.program())?
-            );
-            Ok(())
-        }),
-        Check::UnusedPub => rust(root, cargo, |checkout| {
-            let unused = check::unused_pub(checkout.runner, checkout.cargo.program())?;
-            if !unused.is_empty() {
-                println!("{unused}");
-            }
-            Ok(())
-        }),
-        Check::Security { check, offline } => {
-            let online = if offline {
-                Online::Offline
-            } else if ["GH_TOKEN", "GITHUB_TOKEN"]
-                .iter()
-                .any(|name| std::env::var_os(name).is_some_and(|token| !token.is_empty()))
-            {
-                Online::WithToken
-            } else {
-                Online::NoToken
-            };
-            let checks = check.map_or(vec![Security::Audit, Security::Zizmor], |one| vec![one]);
-            rust(root, cargo, |checkout| {
-                checks.iter().try_for_each(|one| {
-                    check::security(&checkout.cargo, checkout.runner, *one, online)
-                })
-            })
-        }
-        Check::Automation { check } => {
-            let checks =
-                check.map_or_else(|| Automation::value_variants().to_vec(), |one| vec![one]);
-            outcome(
-                checks
-                    .iter()
-                    .try_for_each(|one| check::automation(&System, *one)),
-            )
-        }
-        Check::Man => match check::man(&System, std::env::var_os("CI").is_some()) {
-            Ok(summary) => {
-                println!("{summary}");
-                ExitCode::SUCCESS
-            }
-            Err(findings) => {
-                eprint!("{findings}");
-                if !findings.ends_with('\n') {
-                    eprintln!();
-                }
-                ExitCode::FAILURE
-            }
-        },
-    }
-}
-
-/// Runs `task` with the pinned toolchain's Cargo.
-fn rust(
-    root: &std::path::Path,
-    cargo_override: Option<&OsStr>,
-    task: impl FnOnce(&Checkout<'_>) -> Result<(), String>,
-) -> ExitCode {
-    let toolchain = match policy::toolchain(&System, root, cargo_override) {
-        Ok(toolchain) => toolchain,
-        Err(problem) => return fail(&problem),
-    };
-    let target = std::env::var_os("TARGET").filter(|target| !target.is_empty());
-    let checkout = Checkout {
-        runner: &System,
-        cargo: Cargo::new(&System, &toolchain.cargo),
-        root,
-        os: Os::current(),
-        ci: std::env::var_os("CI").is_some(),
-        target: target.as_deref(),
-    };
-    outcome(task(&checkout))
 }
 
 fn outcome(result: Result<(), String>) -> ExitCode {
@@ -359,6 +196,22 @@ mod tests {
                 matches!(
                     Xtask::parse_from(line).stage,
                     Stage::Build(Build::Run { args }) if args == [OsString::from("--version")]
+                ),
+                "{line:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn verify_and_its_check_alias_parse_identically() {
+        for line in [
+            ["cargo xtask", "verify", "fmt"].as_slice(),
+            ["cargo xtask", "check", "fmt"].as_slice(),
+        ] {
+            assert!(
+                matches!(
+                    Xtask::parse_from(line).stage,
+                    Stage::Verify(verify::Task::Fmt)
                 ),
                 "{line:?}"
             );
