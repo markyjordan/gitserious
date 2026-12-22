@@ -28,13 +28,13 @@ fn an_uninitialized_project_matches_the_open_bone_overview()
         assert!(
             rows[usize::from(button)]
                 .chars()
-                .skip(17)
+                .skip(16)
                 .collect::<String>()
                 .starts_with(" initialize gitserious")
         );
-        assert!(rows[usize::from(button)].ends_with("enter    "));
+        assert!(rows[usize::from(button)].ends_with("enter   "));
         let buffer = terminal.backend().buffer();
-        for x in 17..width - 3 {
+        for x in 16..width - 2 {
             assert_eq!(buffer[(x, button)].bg, theme().cursor);
             assert_eq!(buffer[(x, button)].fg, theme().ground);
             assert!(buffer[(x, button)].modifier.contains(Modifier::BOLD));
