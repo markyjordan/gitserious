@@ -103,6 +103,12 @@ protected_path_cases=(
   scripts/status/publish-downloads.sh
   scripts/archive/example.sh
   scripts/setup/bootstrap.sh
+  scripts/shared/rust-toolchain.sh
+  scripts/verify/example.sh
+  scripts/build/example.sh
+  scripts/tools/example.sh
+  scripts/just/verify.just
+  scripts/just/nested/module.just
   scripts/govern/validate-trusted-automation-review.sh
   scripts/ops/tree.sh
   Cargo.toml
