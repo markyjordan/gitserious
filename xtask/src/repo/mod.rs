@@ -1,12 +1,12 @@
 //! gitserious's own tasks and policy, one module per lifecycle stage.
 
 pub mod build;
-pub mod check;
 pub mod cli;
 pub mod ops;
 pub mod policy;
 pub mod release;
 pub mod setup;
+pub mod verify;
 
 #[cfg(test)]
 mod tests {

@@ -6,7 +6,7 @@ release_workflow="$repo_root/.github/workflows/release.yml"
 builder_workflow="$repo_root/.github/workflows/build-release-binaries.yml"
 prepare_workflow="$repo_root/.github/workflows/prepare-release.yml"
 homebrew_workflow="$repo_root/.github/workflows/update-homebrew-tap.yml"
-automation_runner="$repo_root/xtask/src/repo/check.rs"
+automation_runner="$repo_root/xtask/src/repo/verify/mod.rs"
 
 grep -F '"scripts/release/tests/run.sh"' "$automation_runner" >/dev/null
 if rg -n 'scripts/release/test-[^/[:space:]]+\.sh' \
