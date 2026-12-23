@@ -518,7 +518,7 @@ which runs on glibc too. It installs only after the archive matches its
 sibling `.sha256`. It installs into `~/.local/bin` and adds that directory to
 `PATH` once, in the startup file of the user's shell. Windows and other
 architectures stop with a pointer to the release page. The script is POSIX
-`sh`, so it needs no bash; `cargo xtask check automation release-fixtures`
+`sh`, so it needs no bash; `cargo xtask verify automation release-fixtures`
 runs its fixtures under `sh`, and under `dash` and `ksh` where installed.
 
 | Variable | Effect |

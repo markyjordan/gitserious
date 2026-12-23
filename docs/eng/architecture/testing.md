@@ -38,7 +38,7 @@ Every test in `crates/gitserious/tests/` that spawns the built binary does so th
 - Fixtures that change for different reasons stay apart, even when they look alike. App's store fakes and `FakeError` each record, fail, or count in their own way. The locator in `tests/init.rs` records its calls, and the one in `tests/configuration.rs` is never called.
 - No workspace crate exists for test support. Each crate's fixtures live in that crate.
 - No crate exports a test-only public item or declares a Cargo feature for tests. Inside a library, test-only items use `#[cfg(test)]` and `pub(super)` or `pub(crate)` visibility.
-- No workspace crate declares a development dependency on another workspace crate. `cargo xtask check deps` rejects any workspace edge outside the permitted edges of `CRATE_LAYERS` in `xtask/src/repo/policy.rs`, a self edge included. It does not reject a development dependency along an edge that the table lists, such as FS on App, so review enforces that case.
+- No workspace crate declares a development dependency on another workspace crate. `cargo xtask verify deps` rejects any workspace edge outside the permitted edges of `CRATE_LAYERS` in `xtask/src/repo/policy/crates.rs`, a self edge included. It does not reject a development dependency along an edge that the table lists, such as FS on App, so review enforces that case.
 - No source file compiles a file from another crate with `#[path]` or `include!`. The same script rejects that inclusion.
 
 The FS fixture in `crates/gitserious-fs/tests/support/mod.rs` and the executable fixture in `crates/gitserious/tests/support/mod.rs` are two copies on purpose. An integration test cannot import another crate's `tests/` directory, and sharing would need a test-support crate, a public test-only API, or a cross-crate include, which the rules above forbid. The copies also differ. The executable's `repository()` creates its directory with a space in the name, keeps Git's default branch, and does not refuse a leaked repository variable. Its `git` reports stdout as well as stderr, and only it has `Home`.
@@ -89,18 +89,18 @@ The test prints one line per seed on stderr with its depth, states, transitions,
 
 ## Verification
 
-`cargo xtask check <component>` runs one component, and `cargo xtask check gate dev` runs `rust`, `drift`, `fmt`, `lint`, and `test` in order; the `main` and `release` gates add `package`. CI runs `rust`, `drift`, and `test` on Ubuntu, macOS, and Windows.
+`cargo xtask verify <component>` runs one component, and `cargo xtask verify gate dev` runs `rust`, `drift`, `fmt`, `lint`, and `test` in order; the `main` and `release` gates add `package`. CI runs `rust`, `drift`, and `test` on Ubuntu, macOS, and Windows.
 
 | Component | Commands |
 |---|---|
 | `fmt` | `cargo fmt --all --check` |
-| `rust` | `cargo xtask check deps`, then `cargo check --locked --workspace --all-targets --all-features`, then `cargo xtask check compiled-sources`, on every OS. On Linux only, it runs `cargo xtask check dead-code`. |
-| `drift` | `cargo xtask check brand`, which fails when `assets/brand` no longer matches the TUI wordmark, on every OS. Outside Windows, `cargo xtask check completions` parses the bash, zsh, and fish completions with each shell it finds; CI must have bash. On Linux only, `cargo xtask check man` lints every man page with the `mandoc` the workflow installs. |
+| `rust` | `cargo xtask verify deps`, then `cargo check --locked --workspace --all-targets --all-features`, then `cargo xtask verify compiled-sources`, on every OS. On Linux only, it runs `cargo xtask verify dead-code`. |
+| `drift` | `cargo xtask verify brand`, which fails when `assets/brand` no longer matches the TUI wordmark, on every OS. Outside Windows, `cargo xtask verify completions` parses the bash, zsh, and fish completions with each shell it finds; CI must have bash. On Linux only, `cargo xtask verify man` lints every man page with the `mandoc` the workflow installs. |
 | `lint` | `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` |
 | `test` | `cargo test --locked --workspace --all-targets --all-features`, then `cargo test --locked --workspace --doc` |
 | `package` | `cargo build --locked --workspace --all-targets --all-features --release`, then `cargo package --locked --workspace --list` |
 
-`rust` skips the dead-code scan and `drift` the man-page lint on macOS and Windows, so a local pass on a Mac does not cover them. Run `cargo xtask check man` to lint the man pages locally; without `mandoc` or `groff` it says so and passes, and in CI it fails instead. `cargo xtask check dead-code` runs anywhere, and looks for `allow(dead_code)` only under `crates/*/src`, so in `tests/` only the compiler reports an unused fixture. The `#![allow(dead_code)]` at the top of `crates/gitserious-fs/tests/support/mod.rs` hides every unused FS fixture from it. `crates/gitserious/tests/support/mod.rs` has no blanket allow. Each executable test target compiles its own copy of the module, so each public item that some target leaves unused carries its own `#[allow(dead_code)]`. The compiler reports any other unused item, but not an allowed item that no target uses.
+`rust` skips the dead-code scan and `drift` the man-page lint on macOS and Windows, so a local pass on a Mac does not cover them. Run `cargo xtask verify man` to lint the man pages locally; without `mandoc` or `groff` it says so and passes, and in CI it fails instead. `cargo xtask verify dead-code` runs anywhere, and looks for `allow(dead_code)` only under `crates/*/src`, so in `tests/` only the compiler reports an unused fixture. The `#![allow(dead_code)]` at the top of `crates/gitserious-fs/tests/support/mod.rs` hides every unused FS fixture from it. `crates/gitserious/tests/support/mod.rs` has no blanket allow. Each executable test target compiles its own copy of the module, so each public item that some target leaves unused carries its own `#[allow(dead_code)]`. The compiler reports any other unused item, but not an allowed item that no target uses.
 
 A change that moves, adds, or removes tests reports the test list before and after. On macOS at `f6a082c` with the follow-ups, `cargo test --workspace -- --list` lists 605 tests. No crate has a doc test.
 
