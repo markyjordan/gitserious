@@ -3,11 +3,15 @@
 
 pub mod cli;
 mod clippy;
+mod compiled_sources;
+mod crate_layers;
+mod dead_code;
 mod fmt;
 pub mod gate;
 mod package;
 mod rust;
 mod test;
+mod unused_pub;
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -21,7 +25,6 @@ use crate::kit::cmd::{self, Cmd, System};
 use crate::kit::completions::{self, Parsed};
 use crate::kit::generated;
 use crate::kit::man::{self, Lint};
-use crate::kit::rust::{self as kit_rust, compiled_sources, crate_layers, dead_code, unused_pub};
 use crate::kit::tools;
 
 pub use cli::{Automation, Security, Task};
@@ -52,22 +55,28 @@ pub fn dispatch(root: &Path, cargo: Option<&OsStr>, task: Task) -> ExitCode {
         )),
         Task::Brand => outcome(brand(root).map(|summary| println!("{summary}"))),
         Task::Deps => with_rust(root, cargo, |checkout| {
-            println!("{}", deps(checkout.runner, checkout.cargo.program())?);
+            println!(
+                "{}",
+                crate_layers::run(checkout.runner, checkout.cargo.program())?
+            );
             Ok(())
         }),
         Task::CompiledSources => with_rust(root, cargo, |checkout| {
             println!(
                 "{}",
-                compiled_sources(checkout.runner, checkout.cargo.program())?
+                compiled_sources::run(checkout.runner, checkout.cargo.program())?
             );
             Ok(())
         }),
         Task::DeadCode => with_rust(root, cargo, |checkout| {
-            println!("{}", dead_code(checkout.runner, checkout.cargo.program())?);
+            println!(
+                "{}",
+                dead_code::run(checkout.runner, checkout.cargo.program())?
+            );
             Ok(())
         }),
         Task::UnusedPub => with_rust(root, cargo, |checkout| {
-            let unused = unused_pub(checkout.runner, checkout.cargo.program())?;
+            let unused = unused_pub::run(checkout.runner, checkout.cargo.program())?;
             if !unused.is_empty() {
                 println!("{unused}");
             }
@@ -164,139 +173,6 @@ pub fn drift(runner: &dyn Cmd, root: &Path, os: Os, ci: bool) -> Result<(), Stri
         println!("Skipping the man-page lint; it runs on the Linux leg.");
     }
     Ok(())
-}
-
-/// Checks that every workspace crate depends only on what the architecture allows.
-pub fn deps(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
-    let workspace = kit_rust::workspace(runner, cargo)?;
-    let errors = crate_layers::check(&workspace.packages, &policy::CRATE_LAYERS, &workspace.root)
-        .map_err(|error| format!("cannot read the sources: {error}"))?;
-    if errors.is_empty() {
-        Ok(format!(
-            "Crate dependencies of {} workspace crates follow the architecture.",
-            workspace.packages.len()
-        ))
-    } else {
-        Err(errors.join("\nerror: "))
-    }
-}
-
-/// Checks that some build compiles every tracked Rust file under `crates/` and `xtask/`.
-pub fn compiled_sources(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
-    let workspace = kit_rust::workspace(runner, cargo)?;
-    let mut args = vec![OsStr::new("ls-files"), OsStr::new("--")];
-    args.extend(policy::SOURCES.map(OsStr::new));
-    let listed = runner
-        .run("git", &args)
-        .map_err(|error| format!("cannot run git: {error}"))?;
-    if !listed.success {
-        return Err(format!(
-            "`{}` failed: {}",
-            cmd::command_line("git", &args),
-            listed.stderr.trim()
-        ));
-    }
-    let tracked: Vec<String> = listed.stdout.lines().map(str::to_owned).collect();
-    let offenders = compiled_sources::offenders(&workspace.packages, &workspace.root, &tracked)
-        .map_err(|error| format!("cannot read the sources: {error}"))?;
-    if offenders.is_empty() {
-        return Ok("Every Rust source under crates/ and xtask/ is compiled.".to_owned());
-    }
-    Err(offenders
-        .iter()
-        .map(|(path, reason)| {
-            format!("{path} is left out of the build ({reason}); compile it or delete it")
-        })
-        .collect::<Vec<_>>()
-        .join("\nerror: "))
-}
-
-/// The files `git` sees in the working tree: tracked, and untracked but not ignored.
-fn working_tree(runner: &dyn Cmd) -> Result<Vec<String>, String> {
-    let args = [
-        "ls-files",
-        "-z",
-        "--cached",
-        "--others",
-        "--exclude-standard",
-    ]
-    .map(OsStr::new);
-    let listed = runner
-        .run("git", &args)
-        .map_err(|error| format!("cannot run git: {error}"))?;
-    if !listed.success {
-        return Err(format!(
-            "`{}` failed: {}",
-            cmd::command_line("git", &args),
-            listed.stderr.trim()
-        ));
-    }
-    Ok(listed
-        .stdout
-        .split('\0')
-        .filter(|path| !path.is_empty() && Path::new(path).is_file())
-        .map(str::to_owned)
-        .collect())
-}
-
-/// The unused public items of the library crates policy names.
-fn unused_pub_items(
-    runner: &dyn Cmd,
-    cargo: &str,
-    files: &[String],
-) -> Result<std::collections::BTreeSet<unused_pub::Unused>, String> {
-    let root = std::env::current_dir()
-        .map_err(|error| format!("cannot read the current folder: {error}"))?;
-    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
-        .map_or_else(|| root.join("target/unused-pub"), std::path::PathBuf::from);
-    unused_pub::scan(
-        runner,
-        cargo,
-        &root,
-        files,
-        &policy::UNUSED_PUB_CRATES,
-        &target_dir,
-    )
-}
-
-/// Lists each public item of the scanned library crates that no workspace target uses.
-pub fn unused_pub(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
-    let files = working_tree(runner)?;
-    Ok(unused_pub_items(runner, cargo, &files)?
-        .iter()
-        .map(|(path, item)| format!("{path}\t{item}"))
-        .collect::<Vec<_>>()
-        .join("\n"))
-}
-
-/// Checks that crate sources neither suppress dead-code warnings nor hold public items no
-/// target uses, except the entries policy accepts.
-pub fn dead_code(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
-    let files = working_tree(runner)?;
-    let sources: Vec<String> = files
-        .iter()
-        .filter(|path| {
-            let parts: Vec<&str> = path.split('/').collect();
-            parts.len() > 3 && parts[0] == "crates" && parts[2] == "src"
-        })
-        .cloned()
-        .collect();
-    let mut found = dead_code::suppressions(Path::new("."), &sources)
-        .map_err(|error| format!("cannot read the sources: {error}"))?;
-    found.extend(unused_pub_items(runner, cargo, &files)?);
-    let errors = dead_code::compare(
-        &found,
-        policy::DEAD_CODE_ALLOWED,
-        policy::DEAD_CODE_ALLOWLIST,
-    );
-    if errors.is_empty() {
-        Ok(format!(
-            "No dead-code suppressions or unused public items outside {}.",
-            policy::DEAD_CODE_ALLOWLIST
-        ))
-    } else {
-        Err(errors.join("\nerror: "))
-    }
 }
 
 /// Checks that the brand assets under `root` match the TUI Home wordmark.

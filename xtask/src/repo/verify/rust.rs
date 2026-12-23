@@ -7,11 +7,11 @@ use super::gate::Checkout;
 /// nothing is dead.
 pub(super) fn run(checkout: &Checkout<'_>) -> Result<(), String> {
     let cargo = checkout.cargo.program();
-    println!("{}", super::deps(checkout.runner, cargo)?);
+    println!("{}", super::crate_layers::run(checkout.runner, cargo)?);
     checkout.cargo.check()?;
-    println!("{}", super::compiled_sources(checkout.runner, cargo)?);
+    println!("{}", super::compiled_sources::run(checkout.runner, cargo)?);
     if checkout.os.checks_dead_code_and_man() {
-        println!("{}", super::dead_code(checkout.runner, cargo)?);
+        println!("{}", super::dead_code::run(checkout.runner, cargo)?);
     } else {
         println!("Skipping the dead-code check; it runs on the Linux leg.");
     }
