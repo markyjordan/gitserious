@@ -334,7 +334,7 @@ fn check(
     cmd::succeed(
         runner,
         &program,
-        &["xtask", "check", "gate", "release"].map(OsStr::new),
+        &["xtask", "verify", "gate", "release"].map(OsStr::new),
     )
 }
 
@@ -385,7 +385,7 @@ mod tests {
             )),
             Ok(())
         );
-        assert_eq!(runner.calls(), ["cargo xtask check gate release"]);
+        assert_eq!(runner.calls(), ["cargo xtask verify gate release"]);
         Ok(())
     }
 

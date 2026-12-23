@@ -67,7 +67,7 @@ PY
           printf '# %s completions\n' "$script" >"$out/$script"
         done
         ;;
-      "check gate")
+      "verify gate")
         ;;
       *) exit 2 ;;
     esac

@@ -23,7 +23,7 @@ output: source_ref=
 cargo --version
 cargo metadata --locked --no-deps --format-version 1
 Validated release candidate v0.1.0-rc1 from release/0.1.
-cargo xtask check gate release
+cargo xtask verify gate release
 
 == build-release-binary x86_64-unknown-linux-gnu
 cargo --version
@@ -303,7 +303,7 @@ output: source_ref=
 cargo --version
 cargo metadata --locked --no-deps --format-version 1
 Validated stable release v0.1.0 from release/0.1.
-cargo xtask check gate release
+cargo xtask verify gate release
 
 == build-release-binary x86_64-unknown-linux-gnu
 cargo --version
