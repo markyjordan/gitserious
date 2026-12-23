@@ -163,7 +163,7 @@ grep -F "repos/\${SOURCE_REPOSITORY}/commits/\${RELEASE_TAG}" \
   "$homebrew_workflow" >/dev/null
 
 if rg -n -- '--clobber|gh release upload' \
-  "$repo_root/xtask/src/repo/release/publish.rs" \
+  "$repo_root/xtask/src/repo/release/publish" \
   "$release_workflow" >/dev/null; then
   echo "Release path still permits mutable asset uploads." >&2
   exit 1
