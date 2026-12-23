@@ -49,4 +49,4 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          cargo xtask check test
+          cargo xtask verify test

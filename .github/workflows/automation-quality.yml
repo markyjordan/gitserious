@@ -47,7 +47,7 @@ jobs:
       - name: Validate workflow syntax and expressions
         run: |
           set -euo pipefail
-          cargo xtask check automation actionlint
+          cargo xtask verify automation actionlint
 
   shellcheck:
     name: shellcheck
@@ -83,7 +83,7 @@ jobs:
       - name: Validate shell scripts
         run: |
           set -euo pipefail
-          cargo xtask check automation shellcheck
+          cargo xtask verify automation shellcheck
 
   release-policy-fixtures:
     name: release-policy-fixtures
@@ -106,7 +106,7 @@ jobs:
       - name: Exercise release policy fixtures
         run: |
           set -euo pipefail
-          cargo xtask check automation release-fixtures
+          cargo xtask verify automation release-fixtures
 
   ci-script-fixtures:
     name: ci-script-fixtures
@@ -144,7 +144,7 @@ jobs:
       - name: Exercise CI script fixtures
         run: |
           set -euo pipefail
-          cargo xtask check automation script-fixtures
+          cargo xtask verify automation script-fixtures
 
   zizmor:
     name: zizmor

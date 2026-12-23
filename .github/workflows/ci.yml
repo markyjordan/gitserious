@@ -113,7 +113,7 @@ jobs:
       - name: Build and inspect release packages
         run: |
           set -euo pipefail
-          cargo xtask check package
+          cargo xtask verify package
 
   native-binaries:
     name: native-binaries

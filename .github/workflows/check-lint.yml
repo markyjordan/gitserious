@@ -32,4 +32,4 @@ jobs:
       - name: Lint Rust workspace
         run: |
           set -euo pipefail
-          cargo xtask check lint
+          cargo xtask verify lint
