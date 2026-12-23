@@ -31,7 +31,7 @@ enum Stage {
     /// Prepare, check, and make a release, one workflow step at a time.
     #[command(subcommand)]
     Release(release::Task),
-    /// Operate the repository: its download count and topic archives.
+    /// Operate the repository: its download count, topic archives, and CI reruns.
     #[command(subcommand)]
     Ops(ops::Task),
     /// Local developer-experience utilities.
@@ -136,5 +136,64 @@ mod tests {
             Stage::Verify(verify::Task::Fmt)
         ));
         assert!(Xtask::try_parse_from(["cargo xtask", "check", "fmt"]).is_err());
+    }
+
+    #[test]
+    fn ops_rerun_queued_ci_parses_flags() {
+        assert!(matches!(
+            Xtask::parse_from([
+                "cargo xtask",
+                "ops",
+                "rerun-queued-ci",
+                "--run-id",
+                "42",
+                "--repo",
+                "owner/name",
+                "--expected-attempt",
+                "2",
+                "--dry-run",
+            ])
+            .stage,
+            Stage::Ops(ops::Task::RerunQueuedCi {
+                run_id,
+                repo: Some(repo),
+                expected_attempt: Some(expected_attempt),
+                dry_run: true,
+            }) if run_id.get() == 42 && repo == "owner/name" && expected_attempt.get() == 2
+        ));
+        assert!(matches!(
+            Xtask::parse_from(["cargo xtask", "ops", "rerun-queued-ci", "--run-id", "42"]).stage,
+            Stage::Ops(ops::Task::RerunQueuedCi {
+                run_id,
+                repo: None,
+                expected_attempt: None,
+                dry_run: false,
+            }) if run_id.get() == 42
+        ));
+        for invalid in [
+            ["cargo xtask", "ops", "rerun-queued-ci", "--run-id", "0"].as_slice(),
+            [
+                "cargo xtask",
+                "ops",
+                "rerun-queued-ci",
+                "--run-id",
+                "42",
+                "--expected-attempt",
+                "0",
+            ]
+            .as_slice(),
+            [
+                "cargo xtask",
+                "ops",
+                "rerun-queued-ci",
+                "--run-id",
+                "42",
+                "--max-attempts",
+                "3",
+            ]
+            .as_slice(),
+        ] {
+            assert!(Xtask::try_parse_from(invalid).is_err(), "{invalid:?}");
+        }
     }
 }
