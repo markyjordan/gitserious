@@ -29,29 +29,12 @@ pub fn gate(checkout: &Checkout<'_>, gate: Gate) -> Result<(), String> {
 }
 
 pub fn run(checkout: &Checkout<'_>, component: Component) -> Result<(), String> {
-    let cargo = &checkout.cargo;
     match component {
-        Component::Rust => rust(checkout),
+        Component::Rust => super::rust::run(checkout),
         Component::Drift => super::drift(checkout.runner, checkout.root, checkout.os, checkout.ci),
-        Component::Fmt => cargo.fmt_check(),
-        Component::Lint => cargo.clippy(),
-        Component::Test => cargo.test(checkout.target),
-        Component::Package => cargo.package(),
+        Component::Fmt => super::fmt::run(checkout),
+        Component::Lint => super::clippy::run(checkout),
+        Component::Test => super::test::run(checkout),
+        Component::Package => super::package::run(checkout),
     }
-}
-
-/// Checks that crates depend only as the architecture allows, that the workspace builds for
-/// every target and feature, and that some build compiles every source; on Linux also that
-/// nothing is dead.
-fn rust(checkout: &Checkout<'_>) -> Result<(), String> {
-    let cargo = checkout.cargo.program();
-    println!("{}", super::deps(checkout.runner, cargo)?);
-    checkout.cargo.check()?;
-    println!("{}", super::compiled_sources(checkout.runner, cargo)?);
-    if checkout.os.checks_dead_code_and_man() {
-        println!("{}", super::dead_code(checkout.runner, cargo)?);
-    } else {
-        println!("Skipping the dead-code check; it runs on the Linux leg.");
-    }
-    Ok(())
 }

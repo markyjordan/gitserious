@@ -2,7 +2,12 @@
 //! workspace root and stops at its first failure.
 
 pub mod cli;
+mod clippy;
+mod fmt;
 pub mod gate;
+mod package;
+mod rust;
+mod test;
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -16,7 +21,7 @@ use crate::kit::cmd::{self, Cmd, System};
 use crate::kit::completions::{self, Parsed};
 use crate::kit::generated;
 use crate::kit::man::{self, Lint};
-use crate::kit::rust::{self, compiled_sources, crate_layers, dead_code, unused_pub};
+use crate::kit::rust::{self as kit_rust, compiled_sources, crate_layers, dead_code, unused_pub};
 use crate::kit::tools;
 
 pub use cli::{Automation, Security, Task};
@@ -163,7 +168,7 @@ pub fn drift(runner: &dyn Cmd, root: &Path, os: Os, ci: bool) -> Result<(), Stri
 
 /// Checks that every workspace crate depends only on what the architecture allows.
 pub fn deps(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
-    let workspace = rust::workspace(runner, cargo)?;
+    let workspace = kit_rust::workspace(runner, cargo)?;
     let errors = crate_layers::check(&workspace.packages, &policy::CRATE_LAYERS, &workspace.root)
         .map_err(|error| format!("cannot read the sources: {error}"))?;
     if errors.is_empty() {
@@ -178,7 +183,7 @@ pub fn deps(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
 
 /// Checks that some build compiles every tracked Rust file under `crates/` and `xtask/`.
 pub fn compiled_sources(runner: &dyn Cmd, cargo: &str) -> Result<String, String> {
-    let workspace = rust::workspace(runner, cargo)?;
+    let workspace = kit_rust::workspace(runner, cargo)?;
     let mut args = vec![OsStr::new("ls-files"), OsStr::new("--")];
     args.extend(policy::SOURCES.map(OsStr::new));
     let listed = runner
