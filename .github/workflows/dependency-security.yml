@@ -79,7 +79,7 @@ jobs:
       - name: Audit committed dependency graph
         run: |
           set -euo pipefail
-          cargo xtask check security audit
+          cargo xtask verify security audit
 
   dependency-security:
     name: dependency-security

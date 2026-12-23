@@ -48,10 +48,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo xtask check rust
+          cargo xtask verify rust
 
       - name: Check generated files
         shell: bash
         run: |
           set -euo pipefail
-          cargo xtask check drift
+          cargo xtask verify drift

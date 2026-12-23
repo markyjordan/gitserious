@@ -32,4 +32,4 @@ jobs:
       - name: Check Rust formatting
         run: |
           set -euo pipefail
-          cargo xtask check fmt
+          cargo xtask verify fmt
