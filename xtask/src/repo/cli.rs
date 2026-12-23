@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 use super::policy;
-use super::{build, ops, release, setup, verify};
+use super::{build, ops, release, setup, tools, verify};
 use crate::kit::cargo::workspace_root;
 use crate::kit::cmd::System;
 
@@ -31,9 +31,12 @@ enum Stage {
     /// Prepare, check, and make a release, one workflow step at a time.
     #[command(subcommand)]
     Release(release::Task),
-    /// Operate the repository: its download count, topic archives, and tree.
+    /// Operate the repository: its download count and topic archives.
     #[command(subcommand)]
     Ops(ops::Task),
+    /// Local developer-experience utilities.
+    #[command(subcommand)]
+    Tools(tools::Task),
 }
 
 /// Runs the task the command line names.
@@ -67,7 +70,10 @@ pub fn run() -> ExitCode {
     }
     // An archive is of the checkout the job runs in, as a release step's is.
     if let Stage::Ops(task) = stage {
-        return outcome(ops::run(&System, &root, task));
+        return outcome(ops::run(&System, task));
+    }
+    if let Stage::Tools(task) = stage {
+        return outcome(tools::run(&root, task));
     }
     if let Err(error) = std::env::set_current_dir(&root) {
         return fail(&format!("cannot enter {}: {error}", root.display()));
@@ -76,7 +82,9 @@ pub fn run() -> ExitCode {
         Stage::Setup(task) => setup::run(&System, &root, cargo.as_deref(), task),
         Stage::Build(task) => build::dispatch(&System, &root, cargo.as_deref(), task),
         Stage::Verify(task) => verify::dispatch(&root, cargo.as_deref(), task),
-        Stage::Release(_) | Stage::Ops(_) => unreachable!("release and ops tasks return above"),
+        Stage::Release(_) | Stage::Ops(_) | Stage::Tools(_) => {
+            unreachable!("release, ops, and tools tasks return above")
+        }
     }
 }
 
