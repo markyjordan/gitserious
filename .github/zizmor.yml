@@ -7,6 +7,10 @@ rules:
       # and never executes pull-request code. Keep this line-specific so trigger
       # movement or another dangerous trigger requires a new review.
       - trusted-automation-review.yml:3
+      # Checks out only the protected default branch, never executes PR code or
+      # downloads PR artifacts, and uses job-scoped actions: write solely to call
+      # rerun-failed-jobs on eligible CI runs.
+      - rerun-queued-ci.yml:3
   dependabot-cooldown:
     ignore:
       - dependabot.yml
