@@ -26,7 +26,7 @@ enum Stage {
     #[command(subcommand)]
     Build(build::Task),
     /// Check the repository, and change nothing in it.
-    #[command(subcommand, visible_alias = "check")]
+    #[command(subcommand)]
     Verify(verify::Task),
     /// Prepare, check, and make a release, one workflow step at a time.
     #[command(subcommand)]
@@ -130,18 +130,11 @@ mod tests {
     }
 
     #[test]
-    fn verify_and_its_check_alias_parse_identically() {
-        for line in [
-            ["cargo xtask", "verify", "fmt"].as_slice(),
-            ["cargo xtask", "check", "fmt"].as_slice(),
-        ] {
-            assert!(
-                matches!(
-                    Xtask::parse_from(line).stage,
-                    Stage::Verify(verify::Task::Fmt)
-                ),
-                "{line:?}"
-            );
-        }
+    fn verify_parses_and_retired_check_alias_is_rejected() {
+        assert!(matches!(
+            Xtask::parse_from(["cargo xtask", "verify", "fmt"]).stage,
+            Stage::Verify(verify::Task::Fmt)
+        ));
+        assert!(Xtask::try_parse_from(["cargo xtask", "check", "fmt"]).is_err());
     }
 }
