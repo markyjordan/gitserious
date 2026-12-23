@@ -6,6 +6,7 @@ pub mod ops;
 pub mod policy;
 pub mod release;
 pub mod setup;
+pub mod tools;
 pub mod verify;
 
 #[cfg(test)]

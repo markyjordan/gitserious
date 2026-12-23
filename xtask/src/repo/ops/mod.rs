@@ -1,8 +1,7 @@
-//! Operating the repository: its download count, topic archives, and tree.
+//! Operating the repository: its download count and topic archives.
 
 pub mod downloads;
 pub mod topic;
-pub mod tree;
 
 use std::path::{Path, PathBuf};
 
@@ -32,18 +31,6 @@ pub enum Task {
         #[arg(long, value_name = "NUMBER")]
         pr_number: Option<String>,
     },
-    /// Print the tree under PATH, or the repository root. `TREE_NO_IGNORE=1` is
-    /// `--no-ignore`, and `TREE_IGNORE_GLOB` replaces the ignores with `|`-separated globs.
-    Tree {
-        /// Show hidden files and folders, but not what .git, .gradle, and .idea hold.
-        #[arg(short, long)]
-        all: bool,
-        /// Ignore nothing.
-        #[arg(long)]
-        no_ignore: bool,
-        /// A folder or file from the root, or a folder's name or trailing folders.
-        path: Option<String>,
-    },
 }
 
 /// The variable `name`, unless unset or empty.
@@ -51,8 +38,8 @@ fn env(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
 }
 
-/// Runs `task` on the checkout in the current folder; the tree draws the workspace `root`.
-pub fn run(runner: &dyn Cmd, root: &Path, task: Task) -> Result<(), String> {
+/// Runs `task` on the checkout in the current folder.
+pub fn run(runner: &dyn Cmd, task: Task) -> Result<(), String> {
     match task {
         Task::Downloads => {
             let work = tempfile::tempdir()
@@ -109,16 +96,6 @@ pub fn run(runner: &dyn Cmd, root: &Path, task: Task) -> Result<(), String> {
             )
             .map_err(|error| format!("cannot write the step outputs: {error}"))?;
             println!("Built topic archive artifact: {}", built.name);
-        }
-        Task::Tree {
-            all,
-            no_ignore,
-            path,
-        } => {
-            let no_ignore =
-                no_ignore || matches!(env("TREE_NO_IGNORE").as_deref(), Some("1" | "true"));
-            let rules = tree::Rules::new(all, no_ignore, env("TREE_IGNORE_GLOB").as_deref());
-            print!("{}", tree::tree(root, path.as_deref(), &rules)?);
         }
     }
     Ok(())
