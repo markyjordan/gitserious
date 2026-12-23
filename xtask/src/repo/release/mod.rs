@@ -21,17 +21,8 @@ use cargo_metadata::MetadataCommand;
 use crate::kit::cmd::{self, Cmd};
 use crate::kit::{github, rust, tools};
 
+pub use crate::repo::policy::TARGETS;
 pub use cli::Task;
-
-/// The targets every release ships, in the order the bundle and manifest list them.
-pub const TARGETS: [&str; 6] = [
-    "x86_64-unknown-linux-gnu",
-    "x86_64-unknown-linux-musl",
-    "aarch64-unknown-linux-musl",
-    "x86_64-apple-darwin",
-    "aarch64-apple-darwin",
-    "x86_64-pc-windows-msvc",
-];
 
 /// The first of `names` set to something, else empty.
 fn env(names: &[&str]) -> String {
