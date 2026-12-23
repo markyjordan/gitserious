@@ -1,16 +1,92 @@
 //! `cargo xtask build`: files made from the repository.
 
-pub mod brand;
-pub mod completions;
-pub mod man;
+pub(crate) mod brand;
+pub mod cli;
+pub(crate) mod completions;
+pub(crate) mod man;
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::Path;
+use std::process::ExitCode;
 
 use crate::kit::cargo::Cargo;
 use crate::kit::cmd::{Cmd, Exit};
+use crate::kit::generated;
+
+pub use cli::Task;
 
 use super::policy;
+
+/// Runs the `build` task the command line names, from the workspace root.
+pub fn dispatch(
+    runner: &dyn Cmd,
+    root: &Path,
+    cargo_override: Option<&OsStr>,
+    task: Task,
+) -> ExitCode {
+    match task {
+        Task::Bin => exit(bin(runner, root, cargo_override)),
+        Task::Run { args } => {
+            let args: Vec<&OsStr> = args.iter().map(OsString::as_os_str).collect();
+            exit(run(runner, root, cargo_override, &args))
+        }
+        Task::Brand => outcome(brand::assets(root).and_then(|assets| {
+            generated::write(&assets)
+                .map_err(|error| format!("cannot write the brand assets: {error}"))?;
+            for asset in &assets {
+                println!("{}", asset.path.display());
+            }
+            Ok(())
+        })),
+        Task::Completions { out } => outcome(
+            completions::build(&out)
+                .map(|written| {
+                    for path in written {
+                        println!("{}", path.display());
+                    }
+                })
+                .map_err(|error| {
+                    format!("cannot write the completions to {}: {error}", out.display())
+                }),
+        ),
+        Task::Man { out } => match man::build(&out) {
+            Ok(written) => {
+                for path in written {
+                    println!("{}", path.display());
+                }
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!(
+                    "error: cannot write the man pages to {}: {error}",
+                    out.display()
+                );
+                ExitCode::FAILURE
+            }
+        },
+    }
+}
+
+fn outcome(result: Result<(), String>) -> ExitCode {
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(problem) => {
+            eprintln!("error: {problem}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn exit(result: Result<Exit, String>) -> ExitCode {
+    match result {
+        Ok(Exit { code: Some(code) }) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
+        Ok(Exit { code: None }) => ExitCode::FAILURE,
+        Err(problem) => {
+            eprintln!("error: {problem}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
 /// Builds every workspace member with the pinned toolchain.
 pub fn bin(runner: &dyn Cmd, root: &Path, cargo_override: Option<&OsStr>) -> Result<Exit, String> {
