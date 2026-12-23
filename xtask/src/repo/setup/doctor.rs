@@ -1,31 +1,20 @@
-//! `cargo xtask setup`: whether this machine can work on gitserious.
+//! Machine readiness checks for `cargo xtask setup doctor`.
 
 use std::ffi::OsStr;
 use std::path::Path;
 
 use crate::kit::cmd::Cmd;
-use crate::kit::tools;
 
-use super::policy;
+use super::{toolchain, tools};
 
 /// One line per requirement: what was found, or what to do about it.
-pub fn doctor(
+pub fn run(
     runner: &dyn Cmd,
     root: &Path,
     cargo_override: Option<&OsStr>,
 ) -> Vec<Result<String, String>> {
-    let toolchain = policy::toolchain(runner, root, cargo_override).map(|toolchain| {
-        format!(
-            "Rust toolchain with clippy and rustfmt in {}",
-            toolchain.bin.display()
-        )
-    });
-    std::iter::once(toolchain)
-        .chain(
-            policy::REQUIRED_TOOLS
-                .iter()
-                .map(|tool| tools::require(runner, tool)),
-        )
+    std::iter::once(toolchain::check(runner, root, cargo_override))
+        .chain(tools::check(runner))
         .collect()
 }
 
@@ -56,7 +45,7 @@ mod tests {
         ]);
 
         assert_eq!(
-            doctor(&runner, root.path(), None),
+            run(&runner, root.path(), None),
             vec![
                 Err("install rustup and add it to PATH".to_owned()),
                 Ok("git version 2.47.1".to_owned()),
