@@ -1,5 +1,6 @@
 //! `cargo xtask ops` CLI definitions.
 
+use std::num::{NonZeroU32, NonZeroU64};
 use std::path::PathBuf;
 
 use clap::Subcommand;
@@ -24,5 +25,21 @@ pub enum Task {
         /// The pull request to archive, which must target dev.
         #[arg(long, value_name = "NUMBER")]
         pr_number: Option<String>,
+    },
+    /// Rerun a completed CI workflow run when every non-passing non-aggregator job was
+    /// cancelled by a hosted-runner acquisition timeout.
+    RerunQueuedCi {
+        /// GitHub Actions workflow run ID to inspect.
+        #[arg(long, value_name = "ID")]
+        run_id: NonZeroU64,
+        /// Repository slug (`OWNER/NAME`); resolved via `gh repo view` when unset.
+        #[arg(long, value_name = "OWNER/NAME")]
+        repo: Option<String>,
+        /// Refuse to act when the live run has moved to a different attempt.
+        #[arg(long, value_name = "N")]
+        expected_attempt: Option<NonZeroU32>,
+        /// Report eligibility without triggering a rerun.
+        #[arg(long)]
+        dry_run: bool,
     },
 }

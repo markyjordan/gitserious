@@ -1,7 +1,8 @@
-//! Operating the repository: its download count and topic archives.
+//! Operating the repository: its download count, topic archives, and CI reruns.
 
 pub mod cli;
 pub mod downloads;
+pub mod rerun;
 pub mod topic;
 
 use std::path::{Path, PathBuf};
@@ -74,6 +75,23 @@ pub fn run(runner: &dyn Cmd, task: Task) -> Result<(), String> {
             )
             .map_err(|error| format!("cannot write the step outputs: {error}"))?;
             println!("Built topic archive artifact: {}", built.name);
+        }
+        Task::RerunQueuedCi {
+            run_id,
+            repo,
+            expected_attempt,
+            dry_run,
+        } => {
+            let outcome = rerun::retry(
+                runner,
+                &rerun::Request {
+                    repository: repo.as_deref(),
+                    run_id,
+                    expected_attempt,
+                    dry_run,
+                },
+            )?;
+            println!("{outcome}");
         }
     }
     Ok(())

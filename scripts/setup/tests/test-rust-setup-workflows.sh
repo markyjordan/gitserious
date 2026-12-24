@@ -12,7 +12,7 @@ expected = {
     'build-release-binaries.yml': 1, 'check-code.yml': 1, 'check-fmt.yml': 1,
     'check-lint.yml': 1, 'ci.yml': 1, 'dependency-security.yml': 1,
     'prepare-release.yml': 1, 'publish-status.yml': 1, 'release-readiness.yml': 1,
-    'release.yml': 5, 'test.yml': 1, 'update-homebrew-tap.yml': 1,
+    'release.yml': 5, 'rerun-queued-ci.yml': 1, 'test.yml': 1, 'update-homebrew-tap.yml': 1,
 }
 command = 'bash scripts/setup/setup-rust-toolchain.sh'
 target_suffixes = {
