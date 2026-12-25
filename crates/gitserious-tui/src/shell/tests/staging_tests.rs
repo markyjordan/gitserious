@@ -211,10 +211,8 @@ fn a_stages_tracked_changes_only_when_some_exist() -> Result<(), Box<dyn std::er
         terminal.draw(|frame| root.render(frame))?;
         terminal
     });
-    assert!(
-        page.contains("a stage all tracked changes  enter start commit"),
-        "{page}"
-    );
+    assert!(page.contains("a stage all tracked changes"), "{page}");
+    assert!(!page.contains("enter start commit"), "{page}");
     assert!(hinted(&root).contains(&"a"));
 
     press(&mut root, &workspace, KeyCode::Char('a'));

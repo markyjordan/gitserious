@@ -28,7 +28,10 @@ fn a_repository_without_gitserious_toml_initializes_from_commit_and_comes_back()
     assert!(workspace.created.borrow().is_some(), "gitserious init ran");
     assert_eq!(root.section, Section::Commit);
     assert_eq!(root.commit.blocker(), None);
-    assert!(page(&mut root)?.contains("enter start commit"));
+    let after = page(&mut root)?;
+    assert!(!after.contains("enter initialize gitserious"), "{after}");
+    assert!(!after.contains("enter start commit"), "{after}");
+    assert!(after.contains("Staged  0"), "{after}");
     Ok(())
 }
 

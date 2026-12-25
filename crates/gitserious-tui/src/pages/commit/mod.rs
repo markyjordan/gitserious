@@ -841,12 +841,9 @@ impl CommitView {
                 .as_ref()
                 .is_some_and(RepositoryStatus::has_staged_changes)
         {
-            Some(vec![
-                Hint::new("a", "stage all tracked changes"),
-                Hint::new("enter", "start commit"),
-            ])
+            Some(vec![Hint::new("a", "stage all tracked changes")])
         } else {
-            Some(vec![Hint::new("enter", "start commit")])
+            Some(Vec::new())
         };
         if !self.notice.is_empty() {
             if let Some(hints) = &mut hints {
@@ -1265,8 +1262,8 @@ mod tests {
         assert_eq!(row_text(&buffer, 27), "▔".repeat(100), "bottom status rule");
         assert_eq!(
             row_text(&buffer, 28),
-            "enter start commit",
-            "the panel status row carries the action"
+            "",
+            "the ready panel status row omits the enter start commit hint"
         );
         Ok(())
     }
@@ -1369,7 +1366,7 @@ mod tests {
         // Body inside a 70x23 terminal is 66x17.
         let buffer = drawn(&mut view, 66, 17)?;
         let status = row_text(&buffer, 15);
-        assert!(status.ends_with("enter start commit"), "{status}");
+        assert!(!status.contains("enter start commit"), "{status}");
         assert!(status.starts_with('…'), "{status}");
         assert!(status.contains("backoff.rs"), "{status}");
 

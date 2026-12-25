@@ -201,7 +201,8 @@ fn a_created_commit_names_itself_on_the_page() -> Result<(), Box<dyn std::error:
         text.contains("Committed 1a2b3c4 feat: open the commit page"),
         "{text}"
     );
-    assert!(text.contains("enter start commit  o result"), "{text}");
+    assert!(text.contains("o result"), "{text}");
+    assert!(!text.contains("enter start commit"), "{text}");
     assert!(!text.contains("Start commit unavailable"), "{text}");
     assert!(!text.contains("Commit created."), "{text}");
     Ok(())
