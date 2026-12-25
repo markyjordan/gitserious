@@ -377,7 +377,10 @@ fn executable_commands_select_the_initial_page_without_authoring_or_git_writes()
         record(&session, &[&["initial"][..], &arguments].concat().join("-"))?;
         if page == "Commit" {
             session.send(b"\x1b")?;
-            session.wait_for(|screen| screen.contents().contains("enter start commit"))?;
+            session.wait_for(|screen| {
+                screen.contents().contains("Staged  1") && screen.contents().contains("r refresh")
+            })?;
+            assert!(!session.contents().contains("enter start commit"));
         }
         quit(&mut session)?;
         assert_eq!(
@@ -402,7 +405,9 @@ fn executable_commit_entry_opens_the_type_picker_over_the_page_navigation_shows(
     record(&direct, "commit-direct-picker")?;
     direct.send(b"\x1b")?;
     direct.wait_for(|screen| {
-        active_page(screen, "Commit") && screen.contents().contains("enter start commit")
+        active_page(screen, "Commit")
+            && screen.contents().contains("Staged  1")
+            && screen.contents().contains("r refresh")
     })?;
     let expected = direct.contents();
     record(&direct, "commit-direct")?;
@@ -414,20 +419,19 @@ fn executable_commit_entry_opens_the_type_picker_over_the_page_navigation_shows(
     })?;
     navigated.send(b"\t")?;
     navigated.wait_for(|screen| {
-        active_page(screen, "Commit") && screen.contents().contains("enter start commit")
+        active_page(screen, "Commit")
+            && screen.contents().contains("Staged  1")
+            && screen.contents().contains("r refresh")
     })?;
-    for contract in [
-        "Staged  1",
-        "staged-file",
-        "Unstaged  0",
-        "enter start commit",
-    ] {
+    for contract in ["Staged  1", "staged-file", "Unstaged  0"] {
         assert!(expected.contains(contract), "direct entry lacks {contract}");
         assert!(
             navigated.contents().contains(contract),
             "navigation lacks {contract}"
         );
     }
+    assert!(!expected.contains("enter start commit"));
+    assert!(!navigated.contents().contains("enter start commit"));
     record(&navigated, "commit-navigated")?;
     quit(&mut navigated)?;
     Ok(())
@@ -522,7 +526,10 @@ fn quitting_mid_draft_and_running_commit_again_offers_the_draft_back() -> Result
     second.send(b"y")?;
     second.wait_for(|screen| screen.contents().contains("enter select"))?;
     second.send(b"\x1b")?;
-    second.wait_for(|screen| screen.contents().contains("enter start commit"))?;
+    second.wait_for(|screen| {
+        screen.contents().contains("Staged  ") && screen.contents().contains("r refresh")
+    })?;
+    assert!(!second.contents().contains("enter start commit"));
     quit(&mut second)?;
     Ok(())
 }
