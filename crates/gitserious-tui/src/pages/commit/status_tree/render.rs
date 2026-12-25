@@ -5,9 +5,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::{PanelHeader, RowKind, StatusTree, TreeRow};
-use crate::pages::commit::author::components::selection_panel::{
-    SelectionPanel, rule, visible_offset,
-};
+use crate::pages::commit::author::components::selection_panel::{SelectionPanel, visible_offset};
+use crate::pages::commit::panel::lower_rule;
 use crate::ui::format::paths::keep_end;
 use crate::ui::theme::theme;
 
@@ -28,7 +27,7 @@ impl StatusTree {
     ) {
         let surface = SelectionPanel::draw(frame, area);
         let list_height = area.height.saturating_sub(panel_height(0));
-        let [_, header_row, rule_row, list, _] =
+        let [_, header_row, rule_row, _, list, _] =
             Layout::vertical(panel_rows(list_height).map(Constraint::Length))
                 .areas(surface.content());
         if let Some(header) = header {
@@ -37,7 +36,7 @@ impl StatusTree {
                 header_row,
             );
         }
-        rule(frame, rule_row);
+        lower_rule(frame, surface.row(rule_row.y));
         let lines = self.lines();
         let rows = usize::from(list.height);
         let selected = lines
@@ -79,8 +78,8 @@ impl StatusTree {
     }
 }
 
-const fn panel_rows(list_height: u16) -> [u16; 5] {
-    [1, 1, 1, list_height, 1]
+const fn panel_rows(list_height: u16) -> [u16; 6] {
+    [1, 1, 1, 1, list_height, 1]
 }
 
 fn panel_height(list_height: u16) -> u16 {

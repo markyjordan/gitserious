@@ -1182,8 +1182,8 @@ mod tests {
 
         let tall = drawn(&mut view, 100, 40)?;
         assert_eq!(
-            row_text(&tall, 3),
-            "M file01.rs",
+            row_text(&tall, 4),
+            "M file02.rs",
             "a taller panel scrolls back up rather than leave blank rows below the last"
         );
         let row = row_at(&tall, "Unstaged  0").ok_or("missing unstaged heading")?;
@@ -1227,13 +1227,14 @@ mod tests {
             "{header}"
         );
         assert_eq!(
-            (0..13)
+            (0..14)
                 .filter(|y| *y != 1)
                 .map(|y| row_text(&buffer, y))
                 .collect::<Vec<_>>(),
             [
                 String::new(),
-                "─".repeat(96),
+                "▁".repeat(100),
+                String::new(),
                 "Staged  1".to_owned(),
                 "▾ src/".to_owned(),
                 "M a.rs".to_owned(),
@@ -1247,18 +1248,18 @@ mod tests {
             ]
         );
         assert_eq!(highlighted(&buffer), ["Staged  1"]);
-        for y in (0..30).filter(|y| *y != 3) {
+        for y in (0..30).filter(|y| *y != 4) {
             assert_eq!(buffer[(0, y)].bg, theme().band, "panel row {y}");
         }
         let style = |x: u16, y: u16| (buffer[(x, y)].fg, buffer[(x, y)].modifier);
         let (text, dim) = (theme().text, theme().dim);
-        assert_eq!(style(2, 7), (text, Modifier::BOLD), "heading");
-        assert_eq!(style(12, 7), (dim, Modifier::empty()), "heading count");
-        assert_eq!(style(4, 4), (dim, Modifier::empty()), "directory mark");
-        assert_eq!(style(6, 4), (text, Modifier::empty()), "directory name");
-        assert_eq!(style(6, 5), (theme().done, Modifier::empty()), "staged");
-        assert_eq!(style(8, 5), (text, Modifier::empty()), "staged name");
-        for (x, y) in [(4, 8), (6, 8), (4, 11), (6, 11)] {
+        assert_eq!(style(2, 8), (text, Modifier::BOLD), "heading");
+        assert_eq!(style(12, 8), (dim, Modifier::empty()), "heading count");
+        assert_eq!(style(4, 5), (dim, Modifier::empty()), "directory mark");
+        assert_eq!(style(6, 5), (text, Modifier::empty()), "directory name");
+        assert_eq!(style(6, 6), (theme().done, Modifier::empty()), "staged");
+        assert_eq!(style(8, 6), (text, Modifier::empty()), "staged name");
+        for (x, y) in [(4, 9), (6, 9), (4, 12), (6, 12)] {
             assert_eq!(style(x, y), (dim, Modifier::empty()), "({x}, {y})");
         }
         assert_eq!(row_text(&buffer, 27), "▔".repeat(100), "bottom status rule");
@@ -1300,8 +1301,12 @@ mod tests {
             ] {
                 assert_eq!(buffer[(x, 1)].fg, fg, "{width}: column {x}");
             }
-            assert_eq!(buffer[(width - 3, 2)].symbol(), "─", "{width}: rule edge");
-            assert_eq!(buffer[(width - 2, 2)].symbol(), " ", "{width}: rule edge");
+            assert_eq!(buffer[(0, 2)].symbol(), "▁", "{width}: rule left edge");
+            assert_eq!(
+                buffer[(width - 1, 2)].symbol(),
+                "▁",
+                "{width}: rule right edge"
+            );
         }
         Ok(())
     }
