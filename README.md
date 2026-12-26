@@ -14,6 +14,10 @@
   <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-ffffff?style=flat&labelColor=edebdd" alt="License: MIT OR Apache-2.0">
 </p>
 
+> [!NOTE]
+> `gitserious` is pre-`v0.1.0` and under active development. It is not ready for
+> use yet. Commands and configuration may change before the first release.
+
 `gitserious` is a Git-native CLI for structured commit messages that keep what
 the diff leaves out. Each project defines a commit taxonomy in
 `gitserious.toml`: the commit types it accepts and the fields each one
