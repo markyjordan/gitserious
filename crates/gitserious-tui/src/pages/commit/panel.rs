@@ -202,7 +202,7 @@ fn upper_rule(frame: &mut Frame<'_>, area: Rect) {
     );
 }
 
-pub(in crate::pages::commit) fn lower_rule(frame: &mut Frame<'_>, area: Rect) {
+fn lower_rule(frame: &mut Frame<'_>, area: Rect) {
     frame.render_widget(
         Paragraph::new("▁".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
         area,

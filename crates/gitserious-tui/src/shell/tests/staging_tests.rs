@@ -320,7 +320,7 @@ fn the_staging_view_starts_under_a_blank_row_and_its_footer_follows_the_cursor()
         rows[4].ends_with("branch main (no commits yet)   "),
         "{page}"
     );
-    assert_eq!(rows[5], format!(" {} ", "▁".repeat(98)), "{page}");
+    assert_eq!(rows[5], format!(" {} ", "⎽".repeat(98)), "{page}");
     assert!(rows[6].trim().is_empty(), "{page}");
     assert_eq!(rows[7].trim(), "Staged  1", "{page}");
     assert_eq!(
