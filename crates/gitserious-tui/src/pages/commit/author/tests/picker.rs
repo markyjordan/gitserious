@@ -156,7 +156,7 @@ fn clicking_a_taxonomy_or_a_type_row_selects_it() -> Result<(), Box<dyn Error>> 
         assert!(cell.modifier.contains(Modifier::BOLD));
         assert!(!cell.modifier.contains(Modifier::UNDERLINED));
     }
-    assert_eq!(row_text(&buffer, 100, 3), "▁".repeat(100));
+    assert_eq!(row_text(&buffer, 100, 3), "⎽".repeat(100));
     for x in 0..100 {
         let expected_fg = if (conventional.0..conventional.0 + 12).contains(&x) {
             theme().text
@@ -191,7 +191,7 @@ fn clicking_a_taxonomy_or_a_type_row_selects_it() -> Result<(), Box<dyn Error>> 
         assert!(cell.modifier.contains(Modifier::BOLD));
         assert!(!cell.modifier.contains(Modifier::UNDERLINED));
     }
-    assert_eq!(row_text(&buffer, 100, 3), "▁".repeat(100));
+    assert_eq!(row_text(&buffer, 100, 3), "⎽".repeat(100));
     for x in 0..100 {
         let expected_fg = if (research.0..research.0 + 8).contains(&x) {
             theme().text
@@ -344,8 +344,8 @@ fn the_panel_spans_the_width_with_a_rule_under_the_tabs() -> Result<(), Box<dyn 
         );
         assert_eq!(
             row_text(&buffer, width, 3),
-            "▁".repeat(usize::from(width)),
-            "the U+2581 rule with integrated active bar at {width} columns"
+            "⎽".repeat(usize::from(width)),
+            "the U+23BD rule with integrated active bar at {width} columns"
         );
         for x in 0..width {
             let expected_fg = if (2..14).contains(&x) {
