@@ -197,7 +197,7 @@ fn render_header(frame: &mut Frame<'_>, area: Rect, header: &PanelTop<'_>) {
 
 fn upper_rule(frame: &mut Frame<'_>, area: Rect) {
     frame.render_widget(
-        Paragraph::new("▔".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
+        Paragraph::new("‾".repeat(usize::from(area.width))).style(Style::new().fg(theme().rule)),
         area,
     );
 }

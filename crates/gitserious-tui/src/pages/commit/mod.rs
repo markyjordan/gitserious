@@ -1259,7 +1259,7 @@ mod tests {
         for (x, y) in [(4, 9), (6, 9), (4, 12), (6, 12)] {
             assert_eq!(style(x, y), (dim, Modifier::empty()), "({x}, {y})");
         }
-        assert_eq!(row_text(&buffer, 27), "▔".repeat(100), "bottom status rule");
+        assert_eq!(row_text(&buffer, 27), "‾".repeat(100), "bottom status rule");
         assert_eq!(
             row_text(&buffer, 28),
             "",
