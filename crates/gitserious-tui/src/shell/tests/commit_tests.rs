@@ -312,7 +312,7 @@ fn every_authoring_stage_starts_inside_the_full_body_panel()
     assert_eq!(rows[5], format!(" {} ", "▁".repeat(98)), "{text}");
     assert!(rows[6].trim().is_empty(), "{text}");
     assert_eq!(row_of(&text, "feat: retry sooner"), Some(7), "{text}");
-    assert_eq!(rows[24], format!(" {} ", "▔".repeat(98)), "{text}");
+    assert_eq!(rows[24], format!(" {} ", "‾".repeat(98)), "{text}");
     assert_eq!(
         row_of(&text, "to go"),
         Some(25),
@@ -382,7 +382,7 @@ fn enter_opens_the_editor_one_ground_row_under_the_nav_bar_with_the_select_badge
     assert!(rows[3].trim().is_empty(), "{text}");
     assert_eq!(terminal.backend().buffer()[(2, 3)].bg, theme().band);
     assert!(rows[4].trim_start().starts_with("conventional"), "{text}");
-    assert_eq!(rows[24], format!(" {} ", "▔".repeat(98)), "{text}");
+    assert_eq!(rows[24], format!(" {} ", "‾".repeat(98)), "{text}");
     assert!(rows[25].trim().is_empty(), "{text}");
     assert!(!text.contains("2 staged"), "{text}");
     assert!(!text.contains("nothing staged"), "{text}");
@@ -531,7 +531,7 @@ fn review_draws_the_message_without_provenance_and_approves_it_with_provenance()
         "{text}"
     );
     assert!(!text.contains("Gitserious-"), "{text}");
-    assert_eq!(rows[24], format!(" {} ", "▔".repeat(98)), "{text}");
+    assert_eq!(rows[24], format!(" {} ", "‾".repeat(98)), "{text}");
     assert!(
         rows[25].starts_with("   2 staged ") && rows[25].ends_with(" enter commit   "),
         "{text}"
