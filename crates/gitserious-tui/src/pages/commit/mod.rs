@@ -1230,7 +1230,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             [
                 String::new(),
-                "▁".repeat(100),
+                "⎽".repeat(100),
                 String::new(),
                 "Staged  1".to_owned(),
                 "▾ src/".to_owned(),
@@ -1298,10 +1298,10 @@ mod tests {
             ] {
                 assert_eq!(buffer[(x, 1)].fg, fg, "{width}: column {x}");
             }
-            assert_eq!(buffer[(0, 2)].symbol(), "▁", "{width}: rule left edge");
+            assert_eq!(buffer[(0, 2)].symbol(), "⎽", "{width}: rule left edge");
             assert_eq!(
                 buffer[(width - 1, 2)].symbol(),
-                "▁",
+                "⎽",
                 "{width}: rule right edge"
             );
         }
