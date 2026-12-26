@@ -711,7 +711,7 @@ fn picker_and_review_draw_without_frames_inside_the_page() -> Result<(), Box<dyn
     for frame in ["┌", "┐", "└", "┘", "│"] {
         assert_eq!(find_symbol(&picker_buffer, 100, 24, frame), None, "{frame}");
     }
-    assert_eq!(row_text(&picker_buffer, 100, 3), "▁".repeat(100));
+    assert_eq!(row_text(&picker_buffer, 100, 3), "⎽".repeat(100));
     assert_eq!(row_text(&picker_buffer, 100, 4).trim(), "");
     assert_eq!(
         find_ascii(&picker_buffer, 100, 24, "conventional"),

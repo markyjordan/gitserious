@@ -82,7 +82,7 @@ fn tab_rule(frame: &mut Frame<'_>, area: Rect, active_tab: Option<Rect>) {
     let active_style = Style::new().fg(theme().text);
     let Some(tab) = active_tab else {
         frame.render_widget(
-            Paragraph::new("▁".repeat(usize::from(area.width))).style(base_style),
+            Paragraph::new("⎽".repeat(usize::from(area.width))).style(base_style),
             area,
         );
         return;
@@ -93,9 +93,9 @@ fn tab_rule(frame: &mut Frame<'_>, area: Rect, active_tab: Option<Rect>) {
     let mid = usize::from(bar_end.saturating_sub(bar_start));
     let right = usize::from(area.right().saturating_sub(bar_end));
     let line = Line::from(vec![
-        Span::styled("▁".repeat(left), base_style),
-        Span::styled("▁".repeat(mid), active_style),
-        Span::styled("▁".repeat(right), base_style),
+        Span::styled("⎽".repeat(left), base_style),
+        Span::styled("⎽".repeat(mid), active_style),
+        Span::styled("⎽".repeat(right), base_style),
     ]);
     frame.render_widget(Paragraph::new(line), area);
 }
