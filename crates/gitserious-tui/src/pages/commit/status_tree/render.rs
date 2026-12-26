@@ -6,6 +6,7 @@ use ratatui::widgets::Paragraph;
 
 use super::{PanelHeader, RowKind, StatusTree, TreeRow};
 use crate::pages::commit::author::components::selection_panel::{SelectionPanel, visible_offset};
+use crate::pages::commit::panel::lower_rule;
 use crate::ui::format::paths::keep_end;
 use crate::ui::theme::theme;
 
@@ -35,12 +36,7 @@ impl StatusTree {
                 header_row,
             );
         }
-        let rule_area = surface.row(rule_row.y);
-        frame.render_widget(
-            Paragraph::new("⎽".repeat(usize::from(rule_area.width)))
-                .style(Style::new().fg(theme().rule)),
-            rule_area,
-        );
+        lower_rule(frame, surface.row(rule_row.y));
         let lines = self.lines();
         let rows = usize::from(list.height);
         let selected = lines
